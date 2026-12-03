@@ -106,13 +106,52 @@ List<BhaktiDeity> mergeDeityCatalogs(
   List<BhaktiDeity> remote, {
   Map<String, int> deitySort = const {},
 }) {
-  final seen = <String>{for (final item in local) item.key};
+  final remoteByKey = <String, BhaktiDeity>{
+    for (final item in remote) item.key: item,
+  };
+  final seen = <String>{};
   final merged = <BhaktiDeity>[
-    ...local,
+    for (final item in local)
+      if (seen.add(item.key))
+        remoteByKey.containsKey(item.key)
+            ? _mergeLocalWithRemoteDeity(item, remoteByKey[item.key]!)
+            : item,
     for (final item in remote)
       if (seen.add(item.key)) item,
   ];
   return applyDeitySortOrder(merged, deitySort);
+}
+
+BhaktiDeity _mergeLocalWithRemoteDeity(BhaktiDeity local, BhaktiDeity remote) {
+  List<String> union(List<String> a, List<String> b) {
+    final out = <String>[];
+    final seen = <String>{};
+    for (final v in [...a, ...b]) {
+      final t = v.trim();
+      if (t.isNotEmpty && seen.add(t)) out.add(t);
+    }
+    return out;
+  }
+
+  return BhaktiDeity(
+    key: local.key,
+    aliases: union(local.aliases, remote.aliases),
+    nameEn: remote.nameEn.trim().isNotEmpty ? remote.nameEn : local.nameEn,
+    nameHi: remote.nameHi.trim().isNotEmpty ? remote.nameHi : local.nameHi,
+    nameMr: remote.nameMr.trim().isNotEmpty ? remote.nameMr : local.nameMr,
+    imageAsset: local.imageAsset,
+    imageUrl: remote.imageUrl.trim().isNotEmpty ? remote.imageUrl : local.imageUrl,
+    sortOrder: local.sortOrder,
+    states: union(local.states, remote.states),
+    searchTerms: union(local.searchTerms, remote.searchTerms),
+    devotionalCategories: local.devotionalCategories.isNotEmpty
+        ? local.devotionalCategories
+        : remote.devotionalCategories,
+    commonAcrossIndia: local.commonAcrossIndia || remote.commonAcrossIndia,
+    shrineEn: remote.shrineEn.trim().isNotEmpty ? remote.shrineEn : local.shrineEn,
+    shrineHi: remote.shrineHi.trim().isNotEmpty ? remote.shrineHi : local.shrineHi,
+    shrineMr: remote.shrineMr.trim().isNotEmpty ? remote.shrineMr : local.shrineMr,
+  );
 }
 
 /// Applies admin sort pins and sorts ascending (stable for unset).

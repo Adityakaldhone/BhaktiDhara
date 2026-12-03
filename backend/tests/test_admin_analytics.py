@@ -68,6 +68,8 @@ def setup_module(_):
         {"name": "aarti_open", "props": {"item": "ganpati_sukhakarta"}, "ts": now},
         {"name": "jaap_mala_complete", "props": {"item": "om_namah_shivaya"}, "ts": now},
         {"name": "mandir_ritual", "props": {"item": "Lord Shiva", "ritual": "diya"}, "ts": now},
+        {"name": "mandir_ritual", "props": {"item": "Lord Shiva", "ritual": "jalabhishek"}, "ts": now},
+        {"name": "mandir_ritual", "props": {"item": "Lord Ganesha", "ritual": "dugdhabhishek"}, "ts": now},
     ]))
 
 
@@ -134,13 +136,32 @@ def test_user_detail_includes_subscriptions_and_dashboard_html():
 
     u = client.get("/api/v1/admin/users/dev-paid-1", headers=headers)
     assert u.status_code == 200
-    assert len(u.json()["subscriptions"]) == 1
+    u_data = u.json()
+    assert len(u_data["subscriptions"]) == 1
+    assert u_data["rituals"]["diya"] == 1
+    assert u_data["rituals"]["jalabhishek"] == 1
+    assert u_data["rituals"]["dugdhabhishek"] == 1
+
+    eng = client.get("/api/v1/admin/engagement?days=30", headers=headers)
+    assert eng.status_code == 200
+    eng_data = eng.json()
+    by_ritual = {r["ritual"]: r for r in eng_data["rituals"]}
+    assert by_ritual["jalabhishek"]["count"] == 1
+    assert by_ritual["jalabhishek"]["topDeity"] == "Lord Shiva"
+    assert by_ritual["dugdhabhishek"]["topDeity"] == "Lord Ganesha"
+    assert any(
+        r["ritual"] == "jalabhishek" and r["userName"] == "Aarav Joshi"
+        for r in eng_data["recentRituals"]
+    )
 
     html = client.get("/admin")
     assert html.status_code == 200
     assert "view-revenue" in html.text
     assert "view-trends" in html.text
     assert "notify-eta-input" in html.text
+    assert "en-rituals-table" in html.text
+    assert "dr-rituals" in html.text
+    assert "jalabhishek" in html.text
 
 
 def test_deity_request_two_stage_ack_and_live_notify():

@@ -152,4 +152,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noBhajanFound => 'No devotionals found matching your search.';
+
+  @override
+  String get chooseStateAction => 'Choose your state';
+
+  @override
+  String get changeStateAction => 'Change';
+
+  @override
+  String get stateUnknownHint => 'Showing common deities across India';
+
+  @override
+  String popularInStateHeading(String state) {
+    return 'Popular in $state';
+  }
+
+  @override
+  String get commonAcrossIndiaHeading => 'Common across India';
+
+  @override
+  String get nearbyStatesHeading => 'From nearby states';
+
+  @override
+  String get browseAllDeitiesHeading => 'All states, saints & local deities';
+
+  @override
+  String get allStatesFilter => 'All States';
+
+  @override
+  String get allCategoriesFilter => 'All';
+
+  @override
+  String get prayerComingSoonBadge => 'Prayer coming soon';
+
+  @override
+  String get speakDeityHint => 'Speak deity, village or shrine name';
 }

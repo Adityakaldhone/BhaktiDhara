@@ -8,12 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-import '../data/datasources/bhajan_catalog.dart';
-import '../data/datasources/catalog.dart';
-import '../data/datasources/gujarati_deities_catalog.dart';
-import '../data/datasources/marathi_aarti_catalog.dart';
-import '../data/datasources/rajasthani_deities_catalog.dart';
-import '../data/datasources/uttarakhand_deities_catalog.dart';
+import '../data/datasources/resolved_deity_catalog.dart';
 import '../domain/entities/aarti_item.dart';
 import '../domain/entities/app_remote_config.dart';
 import '../domain/entities/horoscope.dart';
@@ -61,7 +56,16 @@ class PushNotificationService {
   );
 
   static const _topicsKey = 'push_subscribed_topics';
-  static const _allTopics = {'all', 'lang_mr', 'lang_hi', 'lang_en', 'vip', 'free', 'android', 'ios'};
+  static const _allTopics = {
+    'all',
+    'lang_mr',
+    'lang_hi',
+    'lang_en',
+    'vip',
+    'free',
+    'android',
+    'ios',
+  };
 
   static final _local = FlutterLocalNotificationsPlugin();
   static bool _initialized = false;
@@ -73,13 +77,16 @@ class PushNotificationService {
 
   static bool get _supported =>
       !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   /// Initializes Firebase + notifications. Safe to call once at startup; never throws.
   static Future<void> init() async {
     if (_initialized || !_supported) return;
     try {
-      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
       await _local.initialize(
@@ -100,10 +107,14 @@ class PushNotificationService {
         },
       );
       await _local
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
           ?.createNotificationChannel(_channel);
       await _local
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
           ?.createNotificationChannel(_jyotChannel);
 
       // Check current permission status non-intrusively without showing a system prompt
@@ -111,7 +122,11 @@ class PushNotificationService {
 
       final messaging = FirebaseMessaging.instance;
       // iOS shows banners natively in the foreground; Android needs a local notification.
-      await messaging.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
+      await messaging.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
 
       FirebaseMessaging.onMessage.listen(_showForegroundNotification);
       FirebaseMessaging.onMessageOpenedApp.listen((m) => _handleTap(m.data));
@@ -129,7 +144,8 @@ class PushNotificationService {
 
   static Future<String?> _safeGetToken(FirebaseMessaging messaging) async {
     try {
-      if (defaultTargetPlatform == TargetPlatform.iOS && await messaging.getAPNSToken() == null) {
+      if (defaultTargetPlatform == TargetPlatform.iOS &&
+          await messaging.getAPNSToken() == null) {
         // APNs token arrives shortly after launch on real devices; null on simulators.
         await Future<void>.delayed(const Duration(seconds: 3));
         if (await messaging.getAPNSToken() == null) return null;
@@ -155,7 +171,9 @@ class PushNotificationService {
       bool granted = false;
       if (defaultTargetPlatform == TargetPlatform.android) {
         final localResult = await _local
-            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >()
             ?.requestNotificationsPermission();
         granted = localResult ?? false;
       }
@@ -166,17 +184,23 @@ class PushNotificationService {
         badge: true,
         sound: true,
       );
-      granted = granted ||
+      granted =
+          granted ||
           settings.authorizationStatus == AuthorizationStatus.authorized ||
           settings.authorizationStatus == AuthorizationStatus.provisional;
 
       _permissionGranted = granted;
       if (_token != null) {
-        await BackendService.registerPushToken(_token!, enabled: _permissionGranted);
+        await BackendService.registerPushToken(
+          _token!,
+          enabled: _permissionGranted,
+        );
       }
       return _permissionGranted;
     } catch (e) {
-      debugPrint('[PushNotificationService] requestNotificationPermission error: $e');
+      debugPrint(
+        '[PushNotificationService] requestNotificationPermission error: $e',
+      );
       return false;
     }
   }
@@ -187,13 +211,17 @@ class PushNotificationService {
     try {
       if (defaultTargetPlatform == TargetPlatform.android) {
         final enabled = await _local
-            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >()
             ?.areNotificationsEnabled();
         _permissionGranted = enabled ?? false;
         return _permissionGranted;
       } else if (defaultTargetPlatform == TargetPlatform.iOS) {
-        final settings = await FirebaseMessaging.instance.getNotificationSettings();
-        _permissionGranted = settings.authorizationStatus == AuthorizationStatus.authorized ||
+        final settings = await FirebaseMessaging.instance
+            .getNotificationSettings();
+        _permissionGranted =
+            settings.authorizationStatus == AuthorizationStatus.authorized ||
             settings.authorizationStatus == AuthorizationStatus.provisional;
         return _permissionGranted;
       }
@@ -210,7 +238,9 @@ class PushNotificationService {
     bool morningReminderEnabled = true,
   }) async {
     if (!_initialized) return;
-    final platform = defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
+    final platform = defaultTargetPlatform == TargetPlatform.iOS
+        ? 'ios'
+        : 'android';
     final allKnown = {
       ..._allTopics,
       'morning_horoscope',
@@ -222,7 +252,8 @@ class PushNotificationService {
       isVip ? 'vip' : 'free',
       platform,
       if (morningReminderEnabled) 'morning_horoscope',
-      if (rashiId != null && rashiId.isNotEmpty) 'rashi_${rashiId.toLowerCase()}',
+      if (rashiId != null && rashiId.isNotEmpty)
+        'rashi_${rashiId.toLowerCase()}',
     }.intersection(allKnown);
 
     try {
@@ -297,17 +328,24 @@ class PushNotificationService {
     final config = BackendService.remoteConfig;
     switch (data['route']?.toString()) {
       case 'panchang':
-        return config.isEnabled(AppRemoteConfig.panchang) ? const PanchangScreen() : null;
+        return config.isEnabled(AppRemoteConfig.panchang)
+            ? const PanchangScreen()
+            : null;
       case 'jaap':
-        return config.isEnabled(AppRemoteConfig.jaap) ? const JaapCounterScreen() : null;
+        return config.isEnabled(AppRemoteConfig.jaap)
+            ? const JaapCounterScreen()
+            : null;
       case 'horoscope':
         if (!config.isEnabled(AppRemoteConfig.horoscope)) return null;
         return HoroscopeScreen(
-          initialRashiId: data['rashi']?.toString() ?? data['rashiId']?.toString(),
+          initialRashiId:
+              data['rashi']?.toString() ?? data['rashiId']?.toString(),
           focusSection: data['focus']?.toString(),
         );
       case 'bhajan':
-        return config.isEnabled(AppRemoteConfig.bhajan) ? const BhajanScreen() : null;
+        return config.isEnabled(AppRemoteConfig.bhajan)
+            ? const BhajanScreen()
+            : null;
       case 'grahan':
         return const GrahanScreen();
       case 'mandir':
@@ -322,7 +360,8 @@ class PushNotificationService {
         }
         return null;
       case 'deity':
-        final deityKey = data['deityKey']?.toString().trim() ??
+        final deityKey =
+            data['deityKey']?.toString().trim() ??
             data['deity']?.toString().trim() ??
             '';
         if (deityKey.isEmpty) return null;
@@ -370,7 +409,10 @@ class PushNotificationService {
             color: const Color(0xFFFF9933),
             styleInformation: BigTextStyleInformation(body),
           ),
-          iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
+          iOS: const DarwinNotificationDetails(
+            presentAlert: true,
+            presentSound: true,
+          ),
         ),
       );
       return true;
@@ -415,7 +457,10 @@ class PushNotificationService {
             color: const Color(0xFFFF9933),
             styleInformation: BigTextStyleInformation(body),
           ),
-          iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
+          iOS: const DarwinNotificationDetails(
+            presentAlert: true,
+            presentSound: true,
+          ),
         ),
       );
       return true;
@@ -441,14 +486,14 @@ class PushNotificationService {
     final title = langCode == 'mr'
         ? '🚩 आजचे राशीभविष्य: $rashiName राशीसाठी मोठे ग्रहसंकेत!'
         : (langCode == 'hi'
-            ? '🚩 आज का राशिफल: $rashiName राशि के लिए बड़े ग्रह संकेत!'
-            : '🚩 Daily Horoscope: Auspicious signs for $rashiName!');
+              ? '🚩 आज का राशिफल: $rashiName राशि के लिए बड़े ग्रह संकेत!'
+              : '🚩 Daily Horoscope: Auspicious signs for $rashiName!');
 
     final body = langCode == 'mr'
         ? 'आज धनलाभ व प्रगतीचे शुभ योग! जाणून घ्या आजचा भाग्यशाली काळ व सिद्ध उपाय ➔ ॲपमध्ये पहा'
         : (langCode == 'hi'
-            ? 'आज धन लाभ व उन्नति के शुभ योग! जानें आज का शुभ समय व विशेष उपाय ➔ ऐप में देखें'
-            : 'Planetary alignments favor growth and blessings today! Discover your auspicious timing & remedy ➔ Open');
+              ? 'आज धन लाभ व उन्नति के शुभ योग! जानें आज का शुभ समय व विशेष उपाय ➔ ऐप में देखें'
+              : 'Planetary alignments favor growth and blessings today! Discover your auspicious timing & remedy ➔ Open');
 
     await _local.show(
       id: 60000 + rashiId.hashCode.abs() % 1000,
@@ -475,19 +520,10 @@ class PushNotificationService {
 
   static AartiItem? _findAarti(String? id) => findAartiById(id);
 
-  /// Looks [id] up across every bundled catalog, including regional ones,
-  /// then the cached remote catalog.
+  /// Looks [id] up across the unified bundled and cached remote catalog.
   static AartiItem? findAartiById(String? id) {
     if (id == null || id.isEmpty) return null;
-    for (final item in [
-      ...kDevotionalCatalog,
-      ...kMarathiAartiCatalog,
-      ...kBhajanCatalog,
-      ...kGujaratiDeitiesCatalog,
-      ...kRajasthaniDeitiesCatalog,
-      ...kUttarakhandDeitiesCatalog,
-      ...BackendService.remoteCatalog.aartis,
-    ]) {
+    for (final item in BackendService.remoteCatalog.allAartis) {
       if (item.id == id) return item;
     }
     return null;

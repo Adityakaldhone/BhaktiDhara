@@ -375,6 +375,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No devotionals found matching your search.'**
   String get noBhajanFound;
+
+  /// No description provided for @chooseStateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your state'**
+  String get chooseStateAction;
+
+  /// No description provided for @changeStateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get changeStateAction;
+
+  /// No description provided for @stateUnknownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing common deities across India'**
+  String get stateUnknownHint;
+
+  /// No description provided for @popularInStateHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular in {state}'**
+  String popularInStateHeading(String state);
+
+  /// No description provided for @commonAcrossIndiaHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Common across India'**
+  String get commonAcrossIndiaHeading;
+
+  /// No description provided for @nearbyStatesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'From nearby states'**
+  String get nearbyStatesHeading;
+
+  /// No description provided for @browseAllDeitiesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'All states, saints & local deities'**
+  String get browseAllDeitiesHeading;
+
+  /// No description provided for @allStatesFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'All States'**
+  String get allStatesFilter;
+
+  /// No description provided for @allCategoriesFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get allCategoriesFilter;
+
+  /// No description provided for @prayerComingSoonBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer coming soon'**
+  String get prayerComingSoonBadge;
+
+  /// No description provided for @speakDeityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak deity, village or shrine name'**
+  String get speakDeityHint;
 }
 
 class _AppLocalizationsDelegate

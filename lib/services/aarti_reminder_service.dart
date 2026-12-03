@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/entities/aarti_item.dart';
+import '../domain/logic/ishta_devta.dart';
 import 'push_notification_service.dart';
 
 /// Which daily aarti reminders the devotee has switched on.
@@ -63,7 +64,9 @@ class AartiReminderService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_eveningKey, settings.evening);
       await prefs.setBool(_kakadKey, settings.kakad);
-      if (aartiId != null && aartiId.isNotEmpty) {
+      if (aartiId != null &&
+          aartiId.isNotEmpty &&
+          !isSyntheticFallbackPrayerId(aartiId)) {
         await prefs.setString(_aartiKey, aartiId);
       }
     } catch (_) {}
@@ -105,70 +108,79 @@ class AartiReminderService {
     }
   }
 
-  /// First pinned Nitya Aarti, otherwise the aarti saved with the reminder.
+  /// First pinned genuine Nitya item, otherwise the genuine prayer saved with the reminder.
   static Future<AartiItem?> _targetAarti() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       for (final id in prefs.getStringList(_nityaKey) ?? const <String>[]) {
+        if (isSyntheticFallbackPrayerId(id)) continue;
         final item = PushNotificationService.findAartiById(id);
         if (item != null) return item;
       }
-      return PushNotificationService.findAartiById(prefs.getString(_aartiKey));
+      final savedId = prefs.getString(_aartiKey);
+      if (isSyntheticFallbackPrayerId(savedId)) return null;
+      return PushNotificationService.findAartiById(savedId);
     } catch (_) {
       return null;
     }
   }
 
   static Map<String, dynamic> _payload(String campaign, AartiItem? aarti) => {
-        'campaignId': campaign,
-        if (aarti != null) ...{'route': 'aarti', 'aartiId': aarti.id},
-      };
+    'campaignId': campaign,
+    if (aarti != null) ...{'route': 'aarti', 'aartiId': aarti.id},
+  };
 
-  static ({String title, String body}) eveningText(String lang, AartiItem? aarti) {
+  static ({String title, String body}) eveningText(
+    String lang,
+    AartiItem? aarti,
+  ) {
     final name = aarti?.localizedTitle(lang);
     return switch (lang) {
       'en' => (
-          title: '🪔 Time for Sandhya Aarti',
-          body: name == null
-              ? 'Light the diya and start your evening aarti in one tap.'
-              : '$name — start your evening aarti in one tap.',
-        ),
+        title: '🪔 Time for Sandhya Aarti',
+        body: name == null
+            ? 'Light the diya and start your evening aarti in one tap.'
+            : '$name — start your evening aarti in one tap.',
+      ),
       'mr' => (
-          title: '🪔 संध्याकाळच्या आरतीची वेळ झाली',
-          body: name == null
-              ? 'दिवा लावा आणि एका टॅपमध्ये आरती सुरू करा.'
-              : '$name — एका टॅपमध्ये आरती सुरू करा.',
-        ),
+        title: '🪔 संध्याकाळच्या आरतीची वेळ झाली',
+        body: name == null
+            ? 'दिवा लावा आणि एका टॅपमध्ये आरती सुरू करा.'
+            : '$name — एका टॅपमध्ये आरती सुरू करा.',
+      ),
       _ => (
-          title: '🪔 संध्या आरती का समय',
-          body: name == null
-              ? 'दीया जलाइए और एक टैप में आरती शुरू कीजिए।'
-              : '$name — एक टैप में आरती शुरू कीजिए।',
-        ),
+        title: '🪔 संध्या आरती का समय',
+        body: name == null
+            ? 'दीया जलाइए और एक टैप में आरती शुरू कीजिए।'
+            : '$name — एक टैप में आरती शुरू कीजिए।',
+      ),
     };
   }
 
-  static ({String title, String body}) kakadText(String lang, AartiItem? aarti) {
+  static ({String title, String body}) kakadText(
+    String lang,
+    AartiItem? aarti,
+  ) {
     final name = aarti?.localizedTitle(lang);
     return switch (lang) {
       'en' => (
-          title: '🌅 Time for Kakad Aarti',
-          body: name == null
-              ? 'Begin the day with the Lord’s name.'
-              : 'Begin the day with $name.',
-        ),
+        title: '🌅 Time for Kakad Aarti',
+        body: name == null
+            ? 'Begin the day with the Lord’s name.'
+            : 'Begin the day with $name.',
+      ),
       'mr' => (
-          title: '🌅 काकड आरतीची वेळ',
-          body: name == null
-              ? 'दिवसाची सुरुवात देवाच्या नावाने करा.'
-              : 'दिवसाची सुरुवात करा — $name',
-        ),
+        title: '🌅 काकड आरतीची वेळ',
+        body: name == null
+            ? 'दिवसाची सुरुवात देवाच्या नावाने करा.'
+            : 'दिवसाची सुरुवात करा — $name',
+      ),
       _ => (
-          title: '🌅 काकड़ आरती का समय',
-          body: name == null
-              ? 'दिन की शुरुआत प्रभु के नाम से कीजिए।'
-              : 'दिन की शुरुआत कीजिए — $name',
-        ),
+        title: '🌅 काकड़ आरती का समय',
+        body: name == null
+            ? 'दिन की शुरुआत प्रभु के नाम से कीजिए।'
+            : 'दिन की शुरुआत कीजिए — $name',
+      ),
     };
   }
 }

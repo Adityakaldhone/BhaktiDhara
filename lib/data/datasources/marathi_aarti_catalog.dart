@@ -8,6 +8,7 @@ import '../../domain/entities/lyric_stanza.dart';
 final List<AartiItem> kMarathiAartiCatalog = [
   AartiItem(
     id: 'ganesh_prarambhi_vinati',
+    language: 'mr',
     title: 'Shree Ganeshaya Namah',
     titleHi: 'श्री गणेशाय नमः',
     titleMr: 'श्री गणेशाय नमः',
@@ -39,6 +40,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'ganesh_sukhkarta',
+    language: 'mr',
     title: 'Sukhkarta Dukhharta',
     titleHi: 'सुखकर्ता दुःखहर्ता',
     titleMr: 'श्री गणेश आरती १ (सुखकर्ता दुःखहर्ता)',
@@ -80,6 +82,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'ganesh_nana_parimal',
+    language: 'mr',
     title: 'Nana Parimal Durva',
     titleHi: 'नाना परिमळ दूर्वा',
     titleMr: 'श्री गणेश आरती २ (नाना परिमळ दूर्वा)',
@@ -121,6 +124,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'marathi_ganesh_shendur_lal',
+    language: 'hi',
     title: 'Shendur Lal Chadhayo',
     titleHi: 'शेंदुर लाल चढायो',
     titleMr: 'श्री गणेश आरती ३ (शेंदुर लाल चढायो)',
@@ -162,6 +166,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'ganesh_kapol_zarti',
+    language: 'mr',
     title: 'Kapol Zarti Made',
     titleHi: 'कपोल झरती मदें',
     titleMr: 'श्री गणेश आरती ४ (कपोल झरती मदें)',
@@ -203,6 +208,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'ganesh_jay_dev_vakratunda',
+    language: 'mr',
     title: 'Jay Dev Jay Dev Jay Vakratunda',
     titleHi: 'जय देव जय देव जय वक्रतुंडा',
     titleMr: 'श्री गणेश आरती ५ (जय वक्रतुंडा)',
@@ -244,6 +250,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'ganesh_shlok',
+    language: 'sa',
     title: 'Ganapati Shloka',
     titleHi: 'गणपति श्लोक',
     titleMr: 'गणपति श्लोक (ॐ गणानां त्वा)',
@@ -270,6 +277,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'ganesh_mantra_pushpanjali',
+    language: 'sa',
     title: 'Mantra Pushpanjali',
     titleHi: 'मंत्र पुष्पांजली',
     titleMr: 'मंत्र पुष्पांजली',
@@ -311,6 +319,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'marathi_ganesh_ghalin_lotangan',
+    language: 'mr',
     title: 'Ghalin Lotangan',
     titleHi: 'घालीन लोटांगण',
     titleMr: 'घालीन लोटांगण',
@@ -357,6 +366,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vitthal_yuge_atthavis',
+    language: 'mr',
     title: 'Yuge Atthavis Vitevari Ubha',
     titleHi: 'युगे अठ्ठावीस विटेवरी उभा',
     titleMr: 'श्री विठ्ठल आरती १ (युगे अठ्ठावीस)',
@@ -408,6 +418,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vitthal_yei_ho',
+    language: 'mr',
     title: 'Yei Ho Vitthale Majhe Mauli',
     titleHi: 'येई हो विठ्ठले माझे माऊली',
     titleMr: 'श्री विठ्ठल आरती २ (येई हो विठ्ठले)',
@@ -449,6 +460,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vitthal_ovalun_ga_maye',
+    language: 'mr',
     title: 'Ovalun Ga Maye Vitthal',
     titleHi: 'ओवाळूं ग माये विठ्ठल सबाह्य साजिरा',
     titleMr: 'श्री विठ्ठल आरती ३ (ओवाळूं ग माये)',
@@ -500,6 +512,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vitthal_ananta_bhuja',
+    language: 'mr',
     title: 'Aarti Anantabhuja Vitho Pandhariraja',
     titleHi: 'आरती अनंतभुजा विठो पंढरीराजा',
     titleMr: 'श्री विठ्ठल आरती ४ (आरती अनंतभुजा)',
@@ -536,6 +549,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vitthal_dashavatar',
+    language: 'mr',
     title: 'Dashavatar Aarti',
     titleHi: 'दशावतार आरती',
     titleMr: 'दशावतार आरती (आरती सप्रेम)',
@@ -597,6 +611,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vitthal_kakad_utha',
+    language: 'mr',
     title: 'Kakad Aarti Utha Utha Ho Sadhak',
     titleHi: 'काकड आरती उठा उठा हो साधक',
     titleMr: 'कांकड आरती १ (उठा उठा हो साधक)',
@@ -648,6 +663,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vitthal_kakad_bodh',
+    language: 'mr',
     title: 'Kakad Aarti Bhaktichiye Poti',
     titleHi: 'काकड आरती भक्तीचिये पोटी',
     titleMr: 'कांकड आरती २ (भक्तीचिये पोटी)',
@@ -699,6 +715,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vitthal_dhoop_aarti',
+    language: 'mr',
     title: 'Dhoop Aarti Pandhariraya',
     titleHi: 'धूपारती पंढरीराया',
     titleMr: 'धूपारती (जय देव पंढरीराया)',
@@ -735,6 +752,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vitthal_deeparti',
+    language: 'mr',
     title: 'Deeparti Panduranga',
     titleHi: 'दीपारती पांडुरंगा',
     titleMr: 'दीपारती (जय देव जय पांडुरंगा)',
@@ -771,6 +789,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vitthal_naivedya',
+    language: 'mr',
     title: 'Naivedya Aarti Vithabai',
     titleHi: 'नैवेद्य आरती विठाबाई',
     titleMr: 'नैवेद्य आरती (जय विठाबाई)',
@@ -807,6 +826,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'shiv_lavthavti',
+    language: 'mr',
     title: 'Lavthavti Vikrala',
     titleHi: 'लवथवती विक्राळा',
     titleMr: 'श्री शंकर आरती १ (लवथवती विक्राळा)',
@@ -853,6 +873,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'shiv_mangesha',
+    language: 'mr',
     title: 'Jay Dev Jay Dev Shree Mangesha',
     titleHi: 'जय देव जय देव श्रीमंगेशा',
     titleMr: 'श्री शंकर आरती २ (जय श्रीमंगेशा)',
@@ -894,6 +915,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'shiv_tryambakaraj',
+    language: 'mr',
     title: 'Jay Jay Tryambakaraj Girijanatha',
     titleHi: 'जय जय त्र्यंबकराज गिरिजानाथा',
     titleMr: 'श्री शंकर आरती ३ (त्र्यंबकराज)',
@@ -940,6 +962,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'shiv_karpuraarti',
+    language: 'mr',
     title: 'Karpuraarti',
     titleHi: 'कर्पूरारती',
     titleMr: 'कर्पूरारती (कर्पूरगौरा)',
@@ -966,6 +989,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'krishna_ovalun_aarti',
+    language: 'mr',
     title: 'Ovalun Aarti Madanagopala',
     titleHi: 'ओंवाळूं आरती मदनगोपाळा',
     titleMr: 'श्री कृष्णाची आरती १ (ओंवाळूं मदनगोपाळा)',
@@ -1017,6 +1041,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'krishna_hari_chala_mandira',
+    language: 'mr',
     title: 'Hari Chala Mandira',
     titleHi: 'हरि चला मंदिरा',
     titleMr: 'श्री कृष्णाची आरती २ (हरि चला मंदिरा)',
@@ -1058,6 +1083,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'krishna_avatar_gokuli',
+    language: 'mr',
     title: 'Avatar Gokuli Ho',
     titleHi: 'अवतार गोकुळी हो',
     titleMr: 'श्री कृष्णाची आरती ३ (अवतार गोकुळी हो)',
@@ -1109,6 +1135,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'krishna_sahasradeepe',
+    language: 'mr',
     title: 'Sahasradeepe Deep Kaisi',
     titleHi: 'सहस्रदीपें दीप कैसी',
     titleMr: 'श्रीकृष्णाची आरती ४ (सहस्रदीपें दीप)',
@@ -1150,6 +1177,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'krishna_aikoni_kirti',
+    language: 'mr',
     title: 'Aikoni Krishna Kirti',
     titleHi: 'ऐकोनी कृष्णकीर्ती',
     titleMr: 'श्रीकृष्णाची आरती ५ (ऐकोनी कृष्णकीर्ती)',
@@ -1191,6 +1219,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'krishna_bhuvanasundar',
+    language: 'mr',
     title: 'Aarti Bhuvanasundarachi',
     titleHi: 'आरती भुवनसुंदराची',
     titleMr: 'आरती भुवनसुंदराची (इंदिरावर मुकुंदाची)',
@@ -1242,6 +1271,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'krishna_kunj_bihari',
+    language: 'hi',
     title: 'Aarti Kunj Bihari Ki',
     titleHi: 'आरती कुंजबिहारी की',
     titleMr: 'आरती कुंजबिहारीकी (श्री गिरिधर कृष्ण मुरारी)',
@@ -1283,6 +1313,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'krishna_bhagavad_geeta',
+    language: 'mr',
     title: 'Shree Bhagavad Geeta Aarti',
     titleHi: 'श्री भगवद्गीता आरती',
     titleMr: 'श्रीगीतेची आरती (जय भगवद्गीते)',
@@ -1324,6 +1355,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'krishna_bhagwat_aarti',
+    language: 'mr',
     title: 'Shreemad Bhagavata Aarti',
     titleHi: 'श्रीमद्भागवत आरती',
     titleMr: 'भागवताची आरती (श्रीमद्भागवता)',
@@ -1375,6 +1407,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'rama_utkat_sadhuni',
+    language: 'mr',
     title: 'Shree Ramachandra Aarti 1 (Utkat Sadhuni)',
     titleHi: 'श्री रामचंद्र आरती १ (उत्कट साधुनि)',
     titleMr: 'श्रीरामचंद्रांची आरती १ (उत्कट साधुनि)',
@@ -1426,6 +1459,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'rama_tribhuvan_mandit',
+    language: 'mr',
     title: 'Shree Ramachandra Aarti 2 (Tribhuvan Mandit)',
     titleHi: 'श्री रामचंद्र आरती २ (त्रिभुवनमंडित)',
     titleMr: 'श्रीरामचंद्रांची आरती २ (त्रिभुवनमंडित)',
@@ -1477,6 +1511,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'rama_swaswaroop',
+    language: 'mr',
     title: 'Shree Ramachandra Aarti 3 (Swaswaroop)',
     titleHi: 'श्री रामचंद्र आरती ३ (स्वस्वरूप)',
     titleMr: 'श्रीरामचंद्रांची आरती ३ (स्वस्वरूपोन्मुखबुद्धि)',
@@ -1533,6 +1568,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'rama_ratnanchi_kundale',
+    language: 'mr',
     title: 'Shree Ramachandra Aarti 4 (Ratnanchi Kundale)',
     titleHi: 'श्री रामचंद्र आरती ४ (रत्नांचीं कुंडलें)',
     titleMr: 'श्रीरामचंद्रांची आरती ४ (रत्नांचीं कुंडलें)',
@@ -1569,6 +1605,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'rama_kay_karu_ge_maye',
+    language: 'mr',
     title: 'Shree Ramachandra Aarti 5 (Kay Karu Ge Maye)',
     titleHi: 'श्री रामचंद्र आरती ५ (काय करूं गे माय)',
     titleMr: 'श्रीरामचंद्रांची आरती ५ (काय करूं गे माय)',
@@ -1610,6 +1647,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'rama_parshuram',
+    language: 'mr',
     title: 'Bhagwan Parshuram Aarti',
     titleHi: 'भगवान परशुराम आरती',
     titleMr: 'परशुरामांची आरती (जमदग्नीकुळभूषण)',
@@ -1656,6 +1694,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'rama_kakad_aarti_3',
+    language: 'mr',
     title: 'Kakad Aarti Parmatmaya Shree Raghupati',
     titleHi: 'काकड आरती परमात्मया श्रीरघुपती',
     titleMr: 'कांकड आरती ३ (परमात्मया श्रीरघुपती)',
@@ -1697,6 +1736,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'hanuman_satrane',
+    language: 'mr',
     title: 'Satrane Uddane Hunkaar Vadani',
     titleHi: 'सत्राणे उड्डाणे',
     titleMr: 'श्री हनुमान आरती (सत्राणे उड्डाणे)',
@@ -1738,6 +1778,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'datta_aarti',
+    language: 'mr',
     title: 'Shree Datta Aarti',
     titleHi: 'श्री दत्त आरती',
     titleMr: 'श्री दत्त आरती (त्रिगुणात्मक त्रैमूर्ती)',
@@ -1784,6 +1825,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'datta_sripada',
+    language: 'mr',
     title: 'Shreepadavallabha Aarti',
     titleHi: 'श्रीपाद वल्लभ आरती',
     titleMr: 'श्रीपादवल्लभांची आरती (दिगंबरा दिगंबरा)',
@@ -1830,6 +1872,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'datta_durmil_aarti',
+    language: 'mr',
     title: 'Shree Guru Dattaraj Murti Aarti',
     titleHi: 'श्री गुरु दत्तराज मूर्ती आरती',
     titleMr: 'दत्ताची दुर्मिळ आरती (श्री गुरु दत्तराज मूर्ती)',
@@ -1870,6 +1913,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'durga_durge_durghatbhari',
+    language: 'mr',
     title: 'Durge Durghatbhari',
     titleHi: 'दुर्गे दुर्घटभारी',
     titleMr: 'दुर्गा आरती (दुर्गे दुर्घटभारी)',
@@ -1911,6 +1955,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'amba_aarti',
+    language: 'mr',
     title: 'Amba Aarti Sukhasadane',
     titleHi: 'अंबा आरती सुखसदने',
     titleMr: 'अंबा आरती (सुखसदने शशिवदने)',
@@ -1962,6 +2007,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'durga_navratri',
+    language: 'mr',
     title: 'Navratri Aarti Udo Bola Udo',
     titleHi: 'नवरात्र आरती उदो बोला उदो',
     titleMr: 'नवरात्र आरती (उदो बोला उदो - १० दिवस)',
@@ -2038,6 +2084,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'durga_gangamai',
+    language: 'mr',
     title: 'Gangamai Aarti',
     titleHi: 'गंगामाई की आरती',
     titleMr: 'गंगामाईची आरती (जय गंगाबाई)',
@@ -2084,6 +2131,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'durga_haritalika',
+    language: 'mr',
     title: 'Haritalika Aarti',
     titleHi: 'हरितालिका आरती',
     titleMr: 'श्रीहरितालिकेची आरती (जयदेवी हरितालिके)',
@@ -2135,6 +2183,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'mangalagauri_aarti',
+    language: 'mr',
     title: 'Mangalagauri Aarti',
     titleHi: 'मंगळागौरी आरती',
     titleMr: 'श्री मंगळागौरीची आरती (सोळा परींची पत्री)',
@@ -2196,6 +2245,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'durga_vatsavitri',
+    language: 'mr',
     title: 'Vatsavitri Aarti',
     titleHi: 'वटसावित्री आरती',
     titleMr: 'वटसावित्रीची आरती (अश्वपती पुसता झाला)',
@@ -2252,6 +2302,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'lakshmi_aarti',
+    language: 'mr',
     title: 'Jai Devi Jai Devi Jai Mahalakshmi',
     titleHi: 'महालक्ष्मी आरती',
     titleMr: 'आरती महालक्ष्मीची (जय देवी जय देवी जय महालक्ष्मी)',
@@ -2302,6 +2353,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'santoshi_mata_aarti',
+    language: 'mr',
     title: 'Santoshi Mata Aarti',
     titleHi: 'संतोषी माता आरती',
     titleMr: 'श्रीसंतोषीमातेची आरती (जय देवी संतोषी माते)',
@@ -2348,6 +2400,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'tulsi_mata_aarti_hindi',
+    language: 'hi',
     title: 'Tulsi Mata Aarti (Hindi)',
     titleHi: 'माँ तुलसी आरती (हिंदी)',
     titleMr: 'माँ तुलसी आरती (हिंदी)',
@@ -2417,6 +2470,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'tulsi_aarti',
+    language: 'mr',
     title: 'Tulsi Aarti',
     titleHi: 'तुळशीची आरती',
     titleMr: 'तुळशीची आरती (जय देवी जय तुळसी)',
@@ -2459,6 +2513,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
 
   AartiItem(
     id: 'vishnu_aarti',
+    language: 'mr',
     title: 'Shree Vishnu Aarti',
     titleHi: 'श्री विष्णु आरती',
     titleMr: 'श्री विष्णूची आरती (संतसनकादिक भक्त)',
@@ -2500,6 +2555,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'satyanarayan_aarti',
+    language: 'mr',
     title: 'Shree Satyanarayan Aarti',
     titleHi: 'श्री सत्यनारायण आरती',
     titleMr: 'श्री सत्यनारायणाची आरती (जय जय दीनदयाळ)',
@@ -2561,6 +2617,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'ananta_aarti',
+    language: 'mr',
     title: 'Shree Ananta Aarti',
     titleHi: 'श्री अनंत आरती',
     titleMr: 'श्री अनंताची आरती (जय श्रीअनंता)',
@@ -2612,6 +2669,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'panchayatan_aarti',
+    language: 'mr',
     title: 'Panchayatana Aarti',
     titleHi: 'पंचायतन आरती',
     titleMr: 'पंचायतन आरती (अघसंकटभयनाशन)',
@@ -2663,6 +2721,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'niranjan_aarti',
+    language: 'mr',
     title: 'Niranjan Aarti',
     titleHi: 'नीरांजन आरती',
     titleMr: 'नीरांजन आरती (पंचप्राणांचें नीरांजन)',
@@ -2699,6 +2758,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'venkatesh_aarti',
+    language: 'mr',
     title: 'Shree Venkatesh Aarti',
     titleHi: 'श्री व्यंकटेश आरती',
     titleMr: 'श्री व्यंकटेश आरती (शेषाचल अवतार)',
@@ -2735,6 +2795,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'khandoba_aarti',
+    language: 'mr',
     title: 'Shree Khandoba Aarti',
     titleHi: 'श्री खंडोबा आरती',
     titleMr: 'श्री खंडोबाची आरती (पंचानन हयवाहन)',
@@ -2776,6 +2837,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'shani_aarti',
+    language: 'mr',
     title: 'Shree Shani Deva Aarti',
     titleHi: 'श्री शनि देव आरती',
     titleMr: 'श्रीशनिदेवाची आरती (जय जय श्रीशनिदेवा)',
@@ -2837,6 +2899,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'shani_bhaktan_hitkari_aarti',
+    language: 'hi',
     title: 'Jai Jai Shri Shani Dev Bhaktan Hitkari',
     titleHi: 'जय जय श्री शनिदेव भक्तन हितकारी',
     titleMr: 'जय जय श्री शनिदेव भक्तन हितकारी',
@@ -2887,6 +2950,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'sai_aarti',
+    language: 'mr',
     title: 'Ovaloo Aarti Mazhya Sadgurunatha',
     titleHi: 'ओवाळूं आरती माझ्या सद्गुरुनाथा',
     titleMr: 'ओवाळूं आरती माझ्या सद्गुरुनाथा (साईनाथा)',
@@ -2932,6 +2996,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'sai_datta_avadhuta_aarti',
+    language: 'mr',
     title: 'Jai Dev Jai Dev Jai Datta Avadhuta',
     titleHi: 'जय देव जय देव जय दत्ता अवधूता',
     titleMr: 'जय देव जय देव जय दत्ता अवधूता (साई अवधूता)',
@@ -2977,6 +3042,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'gajanan_maharaj_aarti',
+    language: 'mr',
     title: 'Shree Gajanan Maharaj Aarti',
     titleHi: 'श्री गजानन महाराज आरती',
     titleMr: 'गजानन महाराजांची आरती (गण गण गणात बोते)',
@@ -3023,6 +3089,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'pasayadan',
+    language: 'mr',
     title: 'Pasayadan',
     titleHi: 'पसायदान',
     titleMr: 'पसायदान (आता विश्वात्मके देवे)',
@@ -3084,6 +3151,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'dnyaneshwar_aarti',
+    language: 'mr',
     title: 'Sant Dnyaneshwar Aarti',
     titleHi: 'संत ज्ञानेश्वर आरती',
     titleMr: 'श्रीज्ञानेश्वरांची आरती (आरती ज्ञानराजा)',
@@ -3125,6 +3193,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'tukaram_aarti_1',
+    language: 'mr',
     title: 'Sant Tukaram Aarti 1',
     titleHi: 'संत तुकाराम आरती १',
     titleMr: 'श्रीतुकारामांची आरती १ (स्वामी सद्गुरुधामा)',
@@ -3161,6 +3230,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'tukaram_aarti_2',
+    language: 'mr',
     title: 'Sant Tukaram Aarti 2 (Prapancha Rachana)',
     titleHi: 'संत तुकाराम आरती २ (प्रपंचरचना)',
     titleMr: 'श्रीतुकारामांची आरती २ (प्रपंचरचना सर्वहि)',
@@ -3212,6 +3282,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'eknath_aarti',
+    language: 'mr',
     title: 'Sant Eknath Aarti',
     titleHi: 'संत एकनाथ आरती',
     titleMr: 'श्री एकनाथांची आरती (महाराजा समर्था)',
@@ -3248,6 +3319,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'namdev_aarti',
+    language: 'mr',
     title: 'Sant Namdev Aarti',
     titleHi: 'संत नामदेव आरती',
     titleMr: 'श्रीनामदेवांची आरती (जन्मतां पांडुरंगे)',
@@ -3294,6 +3366,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'ramdas_aarti',
+    language: 'mr',
     title: 'Samarth Ramdas Aarti',
     titleHi: 'समर्थ रामदास आरती',
     titleMr: 'श्रीरामदासांची आरती (भक्त विरक्त ईशा)',
@@ -3335,6 +3408,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'dasbodh_aarti',
+    language: 'mr',
     title: 'Dasbodh Aarti',
     titleHi: 'दासबोध आरती',
     titleMr: 'दासबोधांची आरती (ग्रंथराज प्रसिद्धा)',
@@ -3376,6 +3450,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'manobodh_aarti',
+    language: 'mr',
     title: 'Manobodh Aarti',
     titleHi: 'मनोबोध आरती',
     titleMr: 'मनोबोधाची आरती (मनाचे श्लोक)',
@@ -3412,6 +3487,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'sadguru_aarti_1',
+    language: 'mr',
     title: 'Sadguru Aarti 1 (Sagun He Aarti)',
     titleHi: 'सद्गुरु आरती १ (सगुण हे आरती)',
     titleMr: 'श्री सद्गुरूंची आरती १ (सगुण हे आरती)',
@@ -3453,6 +3529,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'sadguru_aarti_2',
+    language: 'mr',
     title: 'Sadguru Aarti 2 (Falale Bhagya Majhe)',
     titleHi: 'सद्गुरु आरती २ (फळलें भाग्य माझें)',
     titleMr: 'श्री सद्गुरूंची आरती २ (फळलें भाग्य माझें)',
@@ -3504,6 +3581,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'sadguru_aarti_3',
+    language: 'mr',
     title: 'Sadguru Aarti 3 (Dhanya Dhanya He Pradakshina)',
     titleHi: 'सद्गुरु आरती ३ (धन्य धन्य हे प्रदक्षिणा)',
     titleMr: 'श्री सद्गुरूंची आरती ३ (धन्य धन्य हे प्रदक्षिणा)',
@@ -3555,6 +3633,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'santjan_aarti',
+    language: 'mr',
     title: 'Santajananchi Aarti',
     titleHi: 'संतजनांची आरती',
     titleMr: 'संतजनांची आरती (आरती संतमंडळी)',
@@ -3606,6 +3685,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'atmaram_aarti',
+    language: 'mr',
     title: 'Shree Atmaram Aarti',
     titleHi: 'श्री आत्माराम आरती',
     titleMr: 'श्री आत्मारामची आरती (नानादेहीं देव एक)',
@@ -3642,6 +3722,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'siddhanath_aarti',
+    language: 'mr',
     title: 'Shree Siddhanath Aarti',
     titleHi: 'श्री सिद्धनाथ आरती',
     titleMr: 'श्री सिद्धनाथांची आरती (उभा माणगंगेतिरी)',
@@ -3685,6 +3766,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'renuka_mata_aarti',
+    language: 'mr',
     title: 'Shree Renuka Mata Aarti',
     titleHi: 'श्री रेणुका माता आरती',
     titleMr: 'श्री रेणुका मातेची आरती (जय देवी जय जय रेणुके)',
@@ -3726,6 +3808,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'balumama_aarti',
+    language: 'mr',
     title: 'Shree Sant Balumama Aarti',
     titleHi: 'श्री संत बाळूमामा आरती',
     titleMr: 'श्री संत बाळूमामा आरती (जयदेव जयदेव जय बाळूमामा)',
@@ -3776,6 +3859,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'gondavalekar_jay_jay_aarti',
+    language: 'mr',
     title: 'Jai Jai Aarti Shree Gururaya',
     titleHi: 'जय जय आरती श्रीगुरुराया',
     titleMr: 'जय जय आरती श्रीगुरुराया (सद्गुरुराया)',
@@ -3817,6 +3901,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'gondavalekar_jaydeva_samartha_aarti',
+    language: 'mr',
     title: 'Jaydeva Jaydeva Jai Jai Samartha',
     titleHi: 'जयदेवा जयदेवा जय जय समर्था',
     titleMr: 'जयदेवा जयदेवा जय जय समर्था (श्रीब्रह्मचैतन्या)',
@@ -3857,6 +3942,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'gondavalekar_ovaloo_aarti',
+    language: 'mr',
     title: 'Ovaloo Aarti Sadguru Chaitanyabrahma',
     titleHi: 'ओवाळूं आरती सद्गुरु चैतन्यब्रह्मा',
     titleMr: 'ओवाळूं आरती सद्गुरु चैतन्यब्रह्मा',
@@ -3902,6 +3988,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'navnath_aarti',
+    language: 'mr',
     title: 'Shree Navnath Aarti',
     titleHi: 'श्री नवनाथ आरती',
     titleMr: 'श्री नवनाथांची आरती (जयदेव जयदेव जय श्रीनवनाथा)',
@@ -3952,6 +4039,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'swami_samarth_kakad_aarti',
+    language: 'mr',
     title: 'Ovalito Kakad Aarti Swami Samarth',
     titleHi: 'ओवाळीतो काकड आरती स्वामी समर्थ',
     titleMr: 'ओवाळीतो काकड आरती (स्वामी समर्थ तुजप्रती)',
@@ -3997,6 +4085,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'swami_samarth_avadhuta_aarti',
+    language: 'mr',
     title: 'Jai Dev Jai Dev Jai Jai Avadhuta',
     titleHi: 'जय देव जय देव जय जय अवधूता',
     titleMr: 'जय देव जय देव जय जय अवधूता (स्वामी अवधूता)',
@@ -4047,6 +4136,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'swami_samarth_sadguru_aarti',
+    language: 'mr',
     title: 'Jai Jai Sadguru Swami Samartha',
     titleHi: 'जय जय सद्गुरु स्वामी समर्था',
     titleMr: 'जय जय सद्गुरु स्वामी समर्था (आरती करू गुरुवर्या रे)',
@@ -4087,6 +4177,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'swami_samarth_jai_shri_aarti',
+    language: 'mr',
     title: 'Jai Dev Jai Dev Jai Shri Swami Samartha',
     titleHi: 'जय देव जय देव जय श्री स्वामी समर्था',
     titleMr: 'जय देव जय देव जय श्री स्वामी समर्था (आरती ओवाळू चरणी)',
@@ -4132,6 +4223,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'swami_samarth_swami_raja_aarti',
+    language: 'mr',
     title: 'Aarti Swami Raja',
     titleHi: 'आरती स्वामी राजा',
     titleMr: 'आरती स्वामी राजा (कोटी आदित्यतेजा)',
@@ -4172,6 +4264,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'bhairavnath_aarti',
+    language: 'mr',
     title: 'Shree Bhairavnath Aarti',
     titleHi: 'श्री भैरवनाथ आरती',
     titleMr: 'श्री भैरवनाथ आरती (जय देव जय भैरवनाथा)',
@@ -4222,6 +4315,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vitthal_chakrapani_karuni_aarti',
+    language: 'mr',
     title: 'Chakrapani Aarti (Karuni Aarti)',
     titleHi: 'चक्रपाणी आरती (करुनि आरती)',
     titleMr: 'चक्रपाणीची आरती (करुनि आरती)',
@@ -4257,6 +4351,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'chandra_shashinatha_aarti',
+    language: 'mr',
     title: 'Shree Chandra Aarti',
     titleHi: 'श्री चंद्र आरती',
     titleMr: 'श्री चंद्राची आरती (जय श्रीशशिनाथा)',
@@ -4308,6 +4403,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'narmada_jagadanandi_aarti',
+    language: 'hi',
     title: 'Shree Narmada Mata Aarti',
     titleHi: 'श्री नर्मदा माता आरती',
     titleMr: 'श्री नर्मदा माता आरती (ॐ जय जगदानन्दी)',
@@ -4363,6 +4459,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'ganga_jai_gange_mata_aarti',
+    language: 'hi',
     title: 'Shree Ganga Aarti (Om Jai Gange Mata)',
     titleHi: 'श्री गंगा आरती (ॐ जय गंगे माता)',
     titleMr: 'श्री गंगा आरती (ॐ जय गंगे माता)',
@@ -4413,6 +4510,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vishnu_nrusinha_kadkadile_stambh',
+    language: 'mr',
     title: 'Shree Nrusimha Aarti',
     titleHi: 'श्री नृसिंह आरती',
     titleMr: 'श्री नृसिंह आरती (कडकडिले स्तंभ)',
@@ -4454,6 +4552,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'datta_nrusinh_saraswati_aarti',
+    language: 'mr',
     title: 'Shree Nrusimha Saraswati Aarti',
     titleHi: 'श्री नृसिंह सरस्वती आरती',
     titleMr: 'श्री नृसिंह सरस्वती आरती (कृष्णा पंचगंगा संगम)',
@@ -4555,6 +4654,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'durga_shantadurga_aarti',
+    language: 'mr',
     title: 'Shree Shantadurga Aarti',
     titleHi: 'श्री शांतादुर्गा आरती',
     titleMr: 'श्री शांतादुर्गेची आरती (जय शांते जननी)',
@@ -4645,6 +4745,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'gayatri_mantra',
+    language: 'sa',
     title: 'Gayatri Mantra',
     titleHi: 'गायत्री मंत्र',
     titleMr: 'गायत्री मंत्र (ॐ भूर्भुवः स्वः)',
@@ -4670,6 +4771,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'durga_amhi_chukalo',
+    language: 'mr',
     title: 'Aamhi Chukalo Jari Tari Kahi',
     titleHi: 'आम्ही चुकलो जरी तरी काही',
     titleMr: 'अंबाबाईची आरती (आम्ही चुकलो जरी तरी काही)',
@@ -4721,6 +4823,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'durga_aaicha_jogwa',
+    language: 'mr',
     title: 'Aaicha Jogwa (Anadi Nirgun Pragatali Bhavani)',
     titleHi: 'आईचा जोगवा (अनादि निर्गुण प्रगटली भवानी)',
     titleMr: 'आईचा जोगवा (अनादि निर्गुण प्रगटली भवानी)',
@@ -4777,6 +4880,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'renuka_jay_jay_jagdambe',
+    language: 'mr',
     title: 'Jay Jay Jagdambe (Renuka Mata)',
     titleHi: 'जय जय जगदंबे (रेणुका माता)',
     titleMr: 'श्री रेणुका मातेची आरती २ (जय जय जगदंबे)',
@@ -4823,6 +4927,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'khandoba_mastaki_mugut',
+    language: 'mr',
     title: 'Khandoba Aarti (Mastaki Mugut)',
     titleHi: 'खंडोबा आरती (मस्तकि मुगुट)',
     titleMr: 'श्री खंडोबाची आरती २ (मस्तकि मुगुट अंगी सोन्याचा शेला)',
@@ -4919,6 +5024,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'krishna_o_kanha_ab_toh_murli',
+    language: 'hi',
     title: 'O Kanha Ab Toh Murli Ki Madhur Suna Do Taan',
     titleHi: 'ओ कान्हा अब तो मुरली की मधुर सुना दो तान',
     titleMr: 'ओ कान्हा अब तो मुरली की मधुर सुना दो तान',
@@ -4926,7 +5032,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
     deityHi: 'श्री कृष्ण',
     deityMr: 'कृष्ण',
     singer: 'Nova Spiritual India',
-    tags: const ['Bhajan', 'Aarti', 'Kirtan'],
+    tags: const ['Bhajan', 'Kirtan'],
     youtubeVideoId: '3YLog5mrAYM',
     durationText: '5:12',
     accentColorHex: '#2E7D32',
@@ -4967,6 +5073,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vishnu_avadi_gangajale',
+    language: 'mr',
     title: 'Aavadi Gangajale Deva Nhanile',
     titleHi: 'आवडी गंगाजळे देवा न्हाणीलें',
     titleMr: 'श्री विष्णूची आरती २ (आवडी गंगाजळे देवा न्हाणीलें)',
@@ -5008,6 +5115,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'vishnu_om_jai_jagdish_hare',
+    language: 'hi',
     title: 'Om Jai Jagdish Hare',
     titleHi: 'ॐ जय जगदीश हरे',
     titleMr: 'ॐ जय जगदीश हरे',
@@ -5070,6 +5178,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'nirop_aarti',
+    language: 'mr',
     title: 'Nirop Aarti',
     titleHi: 'निरोप आरती',
     titleMr: 'निरोप आरती (जाहलें भजन आम्ही नमितों)',
@@ -5131,6 +5240,7 @@ final List<AartiItem> kMarathiAartiCatalog = [
   ),
   AartiItem(
     id: 'bhairi_bhavani_aarti',
+    language: 'mr',
     title: 'Bhairi Bhavani Aarti',
     titleHi: 'भैरी भवानी आरती',
     titleMr: 'भैरी भवानी आरती (जय देवी जय देवी)',

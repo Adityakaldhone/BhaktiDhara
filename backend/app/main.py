@@ -478,6 +478,30 @@ async def app_ads_txt():
     return FileResponse(STATIC_DIR / "app-ads.txt", media_type="text/plain")
 
 
+@app.get("/privacy.html", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/privacy", response_class=HTMLResponse, include_in_schema=False)
+async def privacy_policy_html():
+    for candidate in (
+        STATIC_DIR / "privacy.html",
+        Path(__file__).resolve().parents[2] / "docs" / "privacy.html",
+    ):
+        if candidate.exists():
+            return FileResponse(candidate, media_type="text/html")
+    raise HTTPException(status_code=404, detail="privacy.html not found")
+
+
+@app.get("/terms.html", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/terms", response_class=HTMLResponse, include_in_schema=False)
+async def terms_html():
+    for candidate in (
+        STATIC_DIR / "terms.html",
+        Path(__file__).resolve().parents[2] / "docs" / "terms.html",
+    ):
+        if candidate.exists():
+            return FileResponse(candidate, media_type="text/html")
+    raise HTTPException(status_code=404, detail="terms.html not found")
+
+
 @app.get("/sitemap.xml", include_in_schema=False)
 async def sitemap_xml():
     target = STATIC_DIR / "sitemap.xml"

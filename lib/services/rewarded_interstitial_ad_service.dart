@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/analytics/analytics_service.dart';
 import 'ad_units.dart';
+import 'admob_service.dart';
+import 'app_open_ad_service.dart';
 
 /// Manages the Rewarded Interstitial ad for Horoscope & Panchang screens,
 /// shown at most once every 24 hours.
@@ -21,9 +23,22 @@ class RewardedInterstitialAdService {
   RewardedInterstitialAd? _ad;
   bool _isLoading = false;
   bool _isShowing = false;
+  bool _checkingShow = false;
   Completer<void>? _loadCompleter;
 
-  void preload({required bool adsEnabled}) {
+  /// Notifies listeners (e.g. banners) when a full-screen ad is visible.
+  final ValueNotifier<bool> isShowingNotifier = ValueNotifier<bool>(false);
+
+  bool get isShowing => _isShowing;
+
+  void _setShowing(bool showing) {
+    _isShowing = showing;
+    if (isShowingNotifier.value != showing) {
+      isShowingNotifier.value = showing;
+    }
+  }
+
+  Future<void> preload({required bool adsEnabled}) async {
     if (kIsWeb || !adsEnabled || _isLoading || _isShowing || _ad != null) {
       return;
     }
@@ -31,7 +46,13 @@ class RewardedInterstitialAdService {
     _loadCompleter = Completer<void>();
 
     try {
-      RewardedInterstitialAd.load(
+      await AdMobService.instance.ensureInitialized();
+      if (!adsEnabled || _isShowing || _ad != null) {
+        _isLoading = false;
+        _completeLoad();
+        return;
+      }
+      await RewardedInterstitialAd.load(
         adUnitId: AdUnits.horoscopePanchangRewardedInterstitial,
         request: const AdRequest(),
         rewardedInterstitialAdLoadCallback: RewardedInterstitialAdLoadCallback(
@@ -87,51 +108,77 @@ class RewardedInterstitialAdService {
 
   /// Shows the Rewarded Interstitial ad if 24 hours have passed since the last
   /// impression and ads are enabled.
-  Future<void> showIfEligible({required bool adsEnabled}) async {
-    if (kIsWeb || !adsEnabled || _isShowing) return;
-    if (await _hasShownWithin24Hours()) return;
+  Future<void> showIfEligible({
+    required bool adsEnabled,
+    bool Function()? canShow,
+  }) async {
+    if (kIsWeb ||
+        !adsEnabled ||
+        _isShowing ||
+        _checkingShow ||
+        AppOpenAdService.instance.isShowing) {
+      return;
+    }
+    _checkingShow = true;
+    try {
+      if (await _hasShownWithin24Hours()) return;
 
-    if (_ad == null) {
-      preload(adsEnabled: adsEnabled);
-      final pending = _loadCompleter;
-      if (pending != null) {
+      if (_ad == null) {
+        final loadFuture = preload(adsEnabled: adsEnabled);
+        final pending = _loadCompleter?.future ?? loadFuture;
         try {
-          await pending.future.timeout(_loadWait);
+          await pending.timeout(_loadWait);
         } on TimeoutException {
           return;
         }
       }
-    }
 
-    final ad = _ad;
-    if (ad == null || _isShowing) return;
-    if (await _hasShownWithin24Hours()) return;
+      if (canShow != null && !canShow()) return;
+      final ad = _ad;
+      if (ad == null || _isShowing || AppOpenAdService.instance.isShowing) {
+        return;
+      }
+      if (await _hasShownWithin24Hours()) return;
 
-    _ad = null;
-    _isShowing = true;
-    await _markShownNow();
+      _ad = null;
+      _setShowing(true);
+      await _markShownNow();
 
-    ad.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (shown) {
-        _isShowing = false;
-        shown.dispose();
+      final dismissed = Completer<void>();
+      ad.fullScreenContentCallback = FullScreenContentCallback(
+        onAdDismissedFullScreenContent: (shown) {
+          _setShowing(false);
+          shown.dispose();
+          preload(adsEnabled: adsEnabled);
+          if (!dismissed.isCompleted) dismissed.complete();
+        },
+        onAdFailedToShowFullScreenContent: (shown, error) {
+          debugPrint('RewardedInterstitialAd failed to show: ${error.message}');
+          _setShowing(false);
+          shown.dispose();
+          preload(adsEnabled: adsEnabled);
+          if (!dismissed.isCompleted) dismissed.complete();
+        },
+      );
+
+      try {
+        await ad.show(onUserEarnedReward: (_, _) {});
+      } catch (e) {
+        debugPrint('RewardedInterstitialAd show threw: $e');
+        _setShowing(false);
+        ad.dispose();
         preload(adsEnabled: adsEnabled);
-      },
-      onAdFailedToShowFullScreenContent: (shown, error) {
-        debugPrint('RewardedInterstitialAd failed to show: ${error.message}');
-        _isShowing = false;
-        shown.dispose();
-        preload(adsEnabled: adsEnabled);
-      },
-    );
+        if (!dismissed.isCompleted) dismissed.complete();
+        return;
+      }
 
-    try {
-      await ad.show(onUserEarnedReward: (_, _) {});
-    } catch (e) {
-      debugPrint('RewardedInterstitialAd show threw: $e');
-      _isShowing = false;
-      ad.dispose();
-      preload(adsEnabled: adsEnabled);
+      try {
+        await dismissed.future.timeout(const Duration(minutes: 2));
+      } on TimeoutException {
+        _setShowing(false);
+      }
+    } finally {
+      _checkingShow = false;
     }
   }
 }

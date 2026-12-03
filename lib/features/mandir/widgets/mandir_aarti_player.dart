@@ -99,11 +99,19 @@ class MandirAartiPlayer extends ChangeNotifier {
     if (data.startsWith('t:')) {
       final parts = data.substring(2).split(':');
       if (parts.length < 3) return;
-      positionMs = int.tryParse(parts[0]) ?? positionMs;
-      durationMs = int.tryParse(parts[1]) ?? durationMs;
-      playing = parts[2] == '1';
+      final nextPos = int.tryParse(parts[0]) ?? positionMs;
+      final nextDur = int.tryParse(parts[1]) ?? durationMs;
+      final nextPlaying = parts[2] == '1';
+      final changed =
+          !ready ||
+          nextPos != positionMs ||
+          nextDur != durationMs ||
+          nextPlaying != playing;
+      positionMs = nextPos;
+      durationMs = nextDur;
+      playing = nextPlaying;
       ready = true;
-      notifyListeners();
+      if (changed) notifyListeners();
     } else if (data == 'ended') {
       playing = false;
       notifyListeners();
@@ -130,7 +138,21 @@ class MandirAartiPlayer extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    pause();
+    final controller = web;
+    web = null;
+    if (controller != null) {
+      () async {
+        try {
+          await controller.runJavaScript(
+            'if (window._tickId) { clearInterval(window._tickId); window._tickId = null; } '
+            'if (player && player.pauseVideo) { try { player.pauseVideo(); } catch (e) {} }',
+          );
+        } catch (_) {}
+        try {
+          await controller.loadHtmlString('<!DOCTYPE html><html><body style="background:#000"></body></html>');
+        } catch (_) {}
+      }();
+    }
     super.dispose();
   }
 }
@@ -164,7 +186,7 @@ String _embedHtml(String videoId) =>
         } catch (e) {}
       }
 
-      setInterval(function () {
+      window._tickId = setInterval(function () {
         if (!player || !player.getCurrentTime) return;
         try {
           post('t:' + Math.round(player.getCurrentTime() * 1000) + ':' +

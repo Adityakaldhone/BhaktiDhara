@@ -464,6 +464,30 @@
   .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 13px; color: var(--text-secondary); }
 
   /* ── Forms & Toggles ─────────────────────────────────────── */
+  .user-pick {
+    position: relative; display: flex; flex-direction: column; gap: 6px;
+    font-size: 11px; color: var(--text-secondary); font-weight: 700;
+    text-transform: uppercase; letter-spacing: .6px;
+  }
+  .user-pick-list {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 8;
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(28, 25, 23, 0.12); max-height: 280px; overflow: auto;
+  }
+  .user-pick-list button {
+    display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border-light);
+    padding: 10px 12px; cursor: pointer; font: inherit; color: var(--text-primary);
+  }
+  .user-pick-list button:last-child { border-bottom: 0; }
+  .user-pick-list button:hover { background: var(--bg-surface-subtle); }
+  .user-pick-list small { display: block; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
+  .user-pick-selected {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 8px; padding: 10px 12px; border-radius: 12px;
+    background: var(--saffron-light); border: 1px solid var(--border-accent);
+    text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--text-primary); font-size: 13px;
+  }
+  .user-pick-selected span { font-weight: 500; color: var(--text-secondary); }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .form-grid .full { grid-column: 1 / -1; }
   label.f { display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
@@ -1069,6 +1093,30 @@
           </table>
         </div>
       </div>
+      <div class="grid g2" style="margin-top:18px">
+        <div class="card">
+          <h3>🪔 Mandir Rituals Performed <small>exact seva breakdown</small></h3>
+          <div class="scroll-x">
+            <table>
+              <thead>
+                <tr><th>Ritual</th><th>Top Deity</th><th style="text-align:right">Count</th><th style="text-align:right">Users</th></tr>
+              </thead>
+              <tbody id="en-rituals-table"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>🙏 Recent Mandir Seva <small>click devotee for details</small></h3>
+          <div class="scroll-x">
+            <table>
+              <thead>
+                <tr><th>Ritual</th><th>Deity</th><th>Devotee</th><th style="text-align:right">When</th></tr>
+              </thead>
+              <tbody id="en-rituals-recent"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
       <div class="card" style="margin-top:18px">
         <div class="row sp" style="margin-bottom:12px">
           <h3 style="margin:0">💬 Feedback &amp; Suggestions <small id="fb-total"></small></h3>
@@ -1283,15 +1331,19 @@
               <select class="inp" name="audience">
                 <option value="all">Everyone</option><option value="vip">VIP Members</option>
                 <option value="free">Free Users</option><option value="dormant">Inactive Users (Win-Back)</option>
-                <option value="user">Single Device (Test)</option>
+                <option value="user">One devotee</option>
               </select>
             </label>
             <label class="f" data-show="audience=dormant">Inactive for at least (days)
               <input class="inp" type="number" name="dormantDays" value="7" min="1" max="365">
             </label>
-            <label class="f" data-show="audience=user">Device ID
-              <input class="inp" name="deviceId" placeholder="Paste device ID from Devotees tab">
-            </label>
+            <div class="f full user-pick hidden" data-show="audience=user" id="push-user-pick">
+              Devotee
+              <input class="inp" id="push-user-search" placeholder="Search by name, city, or device ID" autocomplete="off">
+              <input type="hidden" name="deviceId">
+              <div id="push-user-results" class="user-pick-list hidden"></div>
+              <div id="push-user-selected" class="user-pick-selected hidden"></div>
+            </div>
             <label class="f">Language
               <select class="inp" name="locale">
                 <option value="">All Languages</option><option value="mr">Marathi</option>
@@ -1446,7 +1498,7 @@
             <label class="f">Deity key<input class="inp" name="deity" required maxlength="128" placeholder="Lord Hanuman"></label>
             <label class="f">Deity HI<input class="inp" name="deityHi" maxlength="128" placeholder="हनुमान जी"></label>
             <label class="f">Deity MR<input class="inp" name="deityMr" maxlength="128" placeholder="हनुमान"></label>
-            <label class="f">YouTube video id<input class="inp" name="youtubeVideoId" required maxlength="64" placeholder="AETFvQonfV8"></label>
+            <label class="f">YouTube video id<input class="inp" name="youtubeVideoId" maxlength="64" placeholder="AETFvQonfV8"></label>
             <label class="f">Duration<input class="inp" name="durationText" maxlength="32" placeholder="4:20"></label>
             <label class="f">Singer<input class="inp" name="singer" maxlength="128" value="Traditional"></label>
             <label class="f">Tags (comma)<input class="inp" name="tags" value="Aarti"></label>
@@ -1972,6 +2024,29 @@
     deity_requested: '🙏 Deity Requested', aarti_requested: '📜 Aarti Requested', app_feedback: '💬 Feedback Sent',
   };
   const prettyEvent = (n) => EVENT_NAMES[n] || String(n || '').replace(/_/g, ' ');
+  const RITUAL_NAMES = {
+    diya: '🪔 Diya Lit',
+    ghee: '🧈 Ghee Offered',
+    aarti: '🔥 Aarti Started',
+    aarti_complete: '✨ Aarti Completed',
+    pushpanjali: '🌸 Pushpanjali',
+    ghanta: '🔔 Ghanta Rung',
+    shankh: '🐚 Shankh Blown',
+    jalabhishek: '💧 Jalabhishek',
+    dugdhabhishek: '🥛 Dugdhabhishek',
+    naivedya: '🍬 Naivedya / Bhog',
+    dhoop: '🪔 Dhoop Lit',
+    charan_sparsh: '🙏 Charan Sparsh',
+    change_deity: '🛕 Deity Changed',
+  };
+  const prettyRitual = (r) => RITUAL_NAMES[r] || String(r || '').replace(/_/g, ' ');
+  const formatActivityLabel = (e) => {
+    const ritual = e && e.props && e.props.ritual ? String(e.props.ritual) : '';
+    if (ritual) {
+      return `${esc(prettyEvent(e.name))} · <b>${esc(prettyRitual(ritual))}</b>${e.item ? ' (' + esc(e.item) + ')' : ''}`;
+    }
+    return `${esc(prettyEvent(e.name))}${e.item ? ' · <b>' + esc(e.item) + '</b>' : ''}`;
+  };
 
   // ── Auth ───────────────────────────────────────────────────
   function logout(msg) {
@@ -2522,10 +2597,17 @@
       ${subsHtml}
       <h3 style="font-size:14.5px;color:var(--saffron);margin:16px 0 8px">Favorite Features</h3>
       <div class="bars" id="dr-feats"></div>
+      <h3 style="font-size:14.5px;color:var(--saffron);margin:16px 0 8px">🪔 Mandir Rituals Performed</h3>
+      <div class="bars" id="dr-rituals"></div>
       <h3 style="font-size:14.5px;color:var(--saffron);margin:16px 0 6px">Recent Devotional Activity</h3>
-      <div class="timeline">${d.events.map(e => `<div><span>${esc(prettyEvent(e.name))}${e.item ? ' · <b>' + esc(e.item) + '</b>' : ''}</span><span class="when">${timeAgo(e.at)}</span></div>`).join('') || '<div class="empty">No feature events recorded yet</div>'}</div>
+      <div class="timeline">${d.events.map(e => `<div><span>${formatActivityLabel(e)}</span><span class="when">${timeAgo(e.at)}</span></div>`).join('') || '<div class="empty">No feature events recorded yet</div>'}</div>
     `;
     bars($('#dr-feats'), Object.fromEntries(feats), prettyEvent);
+    if (d.rituals && Object.keys(d.rituals).length) {
+      bars($('#dr-rituals'), d.rituals, prettyRitual);
+    } else {
+      $('#dr-rituals').innerHTML = '<div class="empty">No mandir rituals recorded yet</div>';
+    }
     $('#dr-close').onclick = closeDrawer;
     $('#dr-save').onclick = async () => {
       const updated = await api('/api/v1/admin/users/' + encodeURIComponent(u.deviceId), {
@@ -2599,6 +2681,28 @@
         <td style="text-align:right">${fmt(it.count)}</td>
         <td style="text-align:right;color:var(--blue);font-weight:700">${fmt(it.users)}</td>
       </tr>`).join('') || '<tr><td colspan="5" class="empty">No specific content events recorded yet</td></tr>';
+
+    const rituals = data.rituals || [];
+    $('#en-rituals-table').innerHTML = rituals.map(r => `
+      <tr>
+        <td style="font-weight:600">${esc(prettyRitual(r.ritual))}</td>
+        <td>${esc(r.topDeity || '—')}</td>
+        <td style="text-align:right;font-weight:700">${fmt(r.count)}</td>
+        <td style="text-align:right;color:var(--blue);font-weight:700">${fmt(r.users)}</td>
+      </tr>`).join('') || '<tr><td colspan="4" class="empty">No mandir rituals recorded in this period</td></tr>';
+
+    const recentRituals = data.recentRituals || [];
+    $('#en-rituals-recent').innerHTML = recentRituals.map(r => `
+      <tr class="click" data-ritual-device="${esc(r.deviceId)}" title="Inspect devotee">
+        <td style="font-weight:600">${esc(prettyRitual(r.ritual))}</td>
+        <td>${esc(r.deity || '—')}</td>
+        <td>${esc(r.userName || r.deviceId.slice(0, 10))}</td>
+        <td style="text-align:right;color:var(--text-dim)">${timeAgo(r.at)}</td>
+      </tr>`).join('') || '<tr><td colspan="4" class="empty">No recent mandir rituals recorded yet</td></tr>';
+    $('#en-rituals-recent').onclick = (e) => {
+      const tr = e.target.closest('tr[data-ritual-device]');
+      if (tr) openUser(tr.dataset.ritualDevice);
+    };
 
     await Promise.allSettled([loadDeityRequests(), loadAppFeedback()]);
     stamp();
@@ -2963,7 +3067,7 @@
   };
 
   // ── Push Studio ────────────────────────────────────────────
-  const AUDIENCE_LABELS = { all: 'Everyone', vip: 'VIP', free: 'Free users', dormant: 'Inactive', user: 'Single device' };
+  const AUDIENCE_LABELS = { all: 'Everyone', vip: 'VIP', free: 'Free users', dormant: 'Inactive', user: 'One devotee' };
   const ROUTE_LABELS = { '': 'Home', aarti: 'Aarti', deity: 'Deity list', panchang: 'Panchang', jaap: 'Jaap', horoscope: 'Horoscope', bhajan: 'Bhajans', mandir: 'Mandir' };
   const pf = $('#push-form');
   const pe = pf.elements;
@@ -2986,13 +3090,73 @@
     const t = PUSH_TEMPLATES[+b.dataset.tpl];
     pe.title.value = t.title; pe.body.value = t.body; pe.route.value = t.route;
     pe.audience.value = t.audience || 'all'; pe.when.value = t.when;
+    if ((t.audience || 'all') !== 'user') clearPickedDevotee();
     pe.repeatDaily.checked = !!t.daily;
     if (t.at) pe.sendAt.value = nextLocalTime(...t.at);
     updatePushForm();
   });
 
+  let pickedDevotee = null;
+  let userSearchTimer;
+  function devoteeLabel(u) {
+    const place = [u.city, u.state].filter(Boolean).join(', ');
+    return [u.userName || 'Unnamed devotee', place, u.platform].filter(Boolean).join(' · ');
+  }
+  function clearPickedDevotee() {
+    pickedDevotee = null;
+    pe.deviceId.value = '';
+    $('#push-user-selected').classList.add('hidden');
+    $('#push-user-selected').innerHTML = '';
+  }
+  function selectDevotee(u) {
+    pickedDevotee = u;
+    pe.deviceId.value = u.deviceId;
+    $('#push-user-search').value = '';
+    $('#push-user-results').classList.add('hidden');
+    $('#push-user-results').innerHTML = '';
+    $('#push-user-selected').classList.remove('hidden');
+    $('#push-user-selected').innerHTML = `<div>${esc(u.userName || 'Unnamed devotee')}<span style="display:block;font-size:12px">${esc([u.city, u.state, u.platform].filter(Boolean).join(' · ') || u.deviceId)}</span></div><button type="button" class="btn ghost sm" id="push-user-clear">Clear</button>`;
+    updatePushForm();
+  }
+  $('#push-user-search').addEventListener('input', () => {
+    const q = $('#push-user-search').value.trim();
+    clearTimeout(userSearchTimer);
+    if (q.length < 2) { $('#push-user-results').classList.add('hidden'); return; }
+    userSearchTimer = setTimeout(async () => {
+      try {
+        const data = await api('/api/v1/admin/users?page_size=8&search=' + encodeURIComponent(q));
+        const users = data.users || [];
+        const box = $('#push-user-results');
+        box.innerHTML = users.length
+          ? users.map(u => `<button type="button" data-device="${esc(u.deviceId)}"><b>${esc(u.userName || 'Unnamed devotee')}</b><small>${esc([u.city, u.state, u.platform, (u.deviceId || '').slice(0, 12)].filter(Boolean).join(' · '))}</small></button>`).join('')
+          : '<div class="empty" style="padding:12px">No devotee matches</div>';
+        box.classList.remove('hidden');
+        box._users = users;
+      } catch (_) {}
+    }, 250);
+  });
+  $('#push-user-results').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-device]');
+    if (!btn) return;
+    const u = ($('#push-user-results')._users || []).find(x => x.deviceId === btn.dataset.device);
+    if (u) selectDevotee(u);
+  });
+  $('#push-user-pick').addEventListener('click', (e) => {
+    if (e.target.id === 'push-user-clear') { clearPickedDevotee(); updatePushForm(); }
+  });
+  document.addEventListener('click', (e) => {
+    if (!$('#push-user-pick').contains(e.target)) $('#push-user-results').classList.add('hidden');
+  });
+
   function pushTarget() {
-    return { audience: pe.audience.value, locale: pe.locale.value, platform: pe.platform.value, deviceId: pe.deviceId.value.trim(), dormantDays: +pe.dormantDays.value || 7 };
+    const single = pe.audience.value === 'user';
+    return {
+      audience: pe.audience.value,
+      locale: single ? '' : pe.locale.value,
+      platform: single ? '' : pe.platform.value,
+      deviceId: pe.deviceId.value.trim(),
+      dormantDays: +pe.dormantDays.value || 7,
+    };
   }
   let estimateTimer;
   function updatePushForm() {
@@ -3000,6 +3164,10 @@
       const [k, v] = el.dataset.show.split('=');
       el.classList.toggle('hidden', pe[k].value !== v);
     });
+    const single = pe.audience.value === 'user';
+    pe.locale.closest('label').classList.toggle('hidden', single);
+    pe.platform.closest('label').classList.toggle('hidden', single);
+    if (!single) $('#push-user-results').classList.add('hidden');
     $('#pv-title').textContent = pe.title.value || 'Notification title';
     $('#pv-body').textContent = pe.body.value || 'Your message will appear here';
     const img = pe.imageUrl.value.trim();
@@ -3011,9 +3179,18 @@
     clearTimeout(estimateTimer);
     estimateTimer = setTimeout(async () => {
       try {
-        const r = await api('/api/v1/admin/push/estimate', { method: 'POST', body: JSON.stringify(pushTarget()) });
-        $('#pv-reach').textContent = fmt(r.reach) + ' devices';
-        $('#pv-target').textContent = r.target.tokens ? 'sent device-by-device' : 'via ' + (r.target.topic ? `topic "${r.target.topic}"` : r.target.condition);
+        const target = pushTarget();
+        const r = await api('/api/v1/admin/push/estimate', { method: 'POST', body: JSON.stringify(target) });
+        const one = target.audience === 'user';
+        $('#pv-reach').textContent = one
+          ? (target.deviceId ? (r.reach ? '1 devotee' : 'no push token') : 'pick a devotee')
+          : fmt(r.reach) + ' devices';
+        $('#pv-target').textContent = one
+          ? (pickedDevotee ? devoteeLabel(pickedDevotee) : '')
+          : (r.target.tokens ? 'sent device-by-device' : 'via ' + (r.target.topic ? `topic "${r.target.topic}"` : r.target.condition));
+        $('#push-hint').textContent = one && target.deviceId && !r.reach
+          ? 'This devotee has notifications off or no token, so the push will not arrive.'
+          : '';
       } catch (_) {}
     }, 300);
   }
@@ -3023,16 +3200,22 @@
     e.preventDefault();
     const later = pe.when.value === 'later';
     if (later && !pe.sendAt.value) { toast('Please pick a date and time'); return; }
+    if (pe.audience.value === 'user' && !pe.deviceId.value.trim()) { toast('Search and pick one devotee'); return; }
     const payload = {
       ...pushTarget(), title: pe.title.value, body: pe.body.value, imageUrl: pe.imageUrl.value.trim(),
       route: pe.route.value, aartiId: pe.aartiId.value.trim(), deityKey: (pe.deityKey?.value || '').trim(),
       sendAt: later ? new Date(pe.sendAt.value).toISOString() : null,
       repeat: later && pe.repeatDaily.checked ? 'daily' : 'none',
     };
-    if (!later && payload.audience !== 'user') {
+    if (!later) {
+      const who = payload.audience === 'user'
+        ? esc(pickedDevotee ? devoteeLabel(pickedDevotee) : payload.deviceId)
+        : `approximately <b>${esc($('#pv-reach').textContent)}</b>`;
       const confirmed = await showConfirm({
         title: 'Send Notification Now?',
-        body: `Deliver <b>"${esc(payload.title)}"</b> to approximately <b>${esc($('#pv-reach').textContent)}</b> immediately?`,
+        body: payload.audience === 'user'
+          ? `Deliver <b>"${esc(payload.title)}"</b> to <b>${who}</b>?`
+          : `Deliver <b>"${esc(payload.title)}"</b> to ${who} immediately?`,
         icon: '🔔', confirmText: 'Send Notification',
       });
       if (!confirmed) return;
@@ -3042,7 +3225,7 @@
       const r = await api('/api/v1/admin/push/campaigns', { method: 'POST', body: JSON.stringify(payload) });
       if (r.sent) toast(r.success ? `🔔 Sent — reaching ~${fmt(r.reach)} devices` : `⚠️ Failed: ${r.error || 'unknown error'}`);
       else toast('⏰ Scheduled for ' + dateIN(r.scheduledAt));
-      if (r.sent ? r.success : true) { pf.reset(); updatePushForm(); }
+      if (r.sent ? r.success : true) { pf.reset(); clearPickedDevotee(); $('#push-user-search').value = ''; updatePushForm(); }
       loaders.push();
     } finally { $('#push-submit').disabled = false; }
   });
@@ -3109,7 +3292,9 @@
     });
 
     $('#push-rows').innerHTML = d.campaigns.map(c => {
-      const aud = [AUDIENCE_LABELS[c.audience] || c.audience, c.audience === 'dormant' ? `${c.dormant_days}d+` : '', c.locale ? (LANG[c.locale] || c.locale) : '', c.platform].filter(Boolean).join(' · ');
+      const aud = c.audience === 'user'
+        ? ['One devotee', c.target_user_name || (c.target_device_id ? c.target_device_id.slice(0, 12) + '…' : '')].filter(Boolean).join(' · ')
+        : [AUDIENCE_LABELS[c.audience] || c.audience, c.audience === 'dormant' ? `${c.dormant_days}d+` : '', c.locale ? (LANG[c.locale] || c.locale) : '', c.platform].filter(Boolean).join(' · ');
       const sched = c.repeat === 'daily'
         ? `🔁 Daily ${new Date(c.scheduled_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`
         : (c.status === 'scheduled' ? '⏰ ' + dateIN(c.scheduled_at) : (c.last_sent_at ? timeAgo(c.last_sent_at) : '—'));

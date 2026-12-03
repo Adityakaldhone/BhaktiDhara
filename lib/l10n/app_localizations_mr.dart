@@ -152,4 +152,39 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get noBhajanFound =>
       'तुमच्या शोधाशी जुळणारे कोणतेही साहित्य आढळले नाही.';
+
+  @override
+  String get chooseStateAction => 'तुमचे राज्य निवडा';
+
+  @override
+  String get changeStateAction => 'बदला';
+
+  @override
+  String get stateUnknownHint => 'संपूर्ण भारतातील प्रमुख दैवते';
+
+  @override
+  String popularInStateHeading(String state) {
+    return '$state मधील लोकप्रिय';
+  }
+
+  @override
+  String get commonAcrossIndiaHeading => 'संपूर्ण भारतात पूजनीय';
+
+  @override
+  String get nearbyStatesHeading => 'जवळच्या राज्यांमधील दैवते';
+
+  @override
+  String get browseAllDeitiesHeading => 'सर्व राज्ये, संत व ग्रामदैवते';
+
+  @override
+  String get allStatesFilter => 'सर्व राज्ये';
+
+  @override
+  String get allCategoriesFilter => 'सर्व';
+
+  @override
+  String get prayerComingSoonBadge => 'आरती लवकरच उपलब्ध';
+
+  @override
+  String get speakDeityHint => 'दैवत, गाव किंवा तीर्थक्षेत्राचे नाव बोला';
 }

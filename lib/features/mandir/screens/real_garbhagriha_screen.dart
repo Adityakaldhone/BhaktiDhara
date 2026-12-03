@@ -19,19 +19,25 @@ import '../../../presentation/providers/locale_provider.dart';
 import '../../../services/audio_service.dart';
 import '../../../services/backend_service.dart';
 import '../controllers/akhand_diya_controller.dart';
+import '../physics/sanctum_fluid_field.dart';
 import '../../../presentation/screens/ishta_devta_screen.dart';
 import '../../voice_agent/domain/home_voice_commands.dart';
 import '../../voice_agent/domain/mandir_voice_commands.dart';
 import '../../voice_agent/presentation/widgets/bhakti_voice_modal.dart';
+import '../widgets/cymatic_mandala_painter.dart';
 import '../widgets/mandir_aarti_session.dart';
 import '../widgets/mandir_deity_picker.dart';
 import '../widgets/mandir_painters.dart';
 import '../widgets/mandir_stage.dart';
+import '../widgets/sanctum_astronomy.dart';
+import '../widgets/sanctum_lighting_engine.dart';
 
 /// Shown once: the aarti thali demo-sweeps a half circle so devotees learn it moves.
 const _kThaliCoachSeenKey = 'mandir_thali_coach_seen';
 const _kDailySevasDateKey = 'mandir_sevas_date';
 const _kDailySevasListKey = 'mandir_sevas_today';
+const _kNaivedyaOffsetKey = 'mandir_naivedya_offset';
+const _kJalOffsetKey = 'mandir_jal_offset';
 
 String _todayKey() {
   final d = DateTime.now();
@@ -87,24 +93,30 @@ class _SanctumLayout {
     final archTop = math.max(h - minAltarH - archH, preferredArchTop);
     arch = Rect.fromLTWH((w - archW) / 2, archTop, archW, archH);
 
-    final pedestalTopY = arch.top + archH * 0.82;
+    final pedestalSeatY = arch.top + archH * 0.858;
     sinhasan = Rect.fromCenter(
-      center: Offset(w / 2, pedestalTopY + archH * 0.015),
-      width: archW * 0.46,
-      height: archH * 0.065,
+      center: Offset(w / 2, pedestalSeatY - archH * 0.008),
+      width: archW * 0.52,
+      height: archH * 0.060,
     );
     final murtiH = archH * 0.64;
-    murti = Rect.fromLTWH(w / 2 - murtiH / 3, sinhasan.top + sinhasan.height * 0.35 - murtiH, murtiH * 2 / 3, murtiH);
+    murti = Rect.fromLTWH(w / 2 - murtiH / 3, pedestalSeatY - murtiH, murtiH * 2 / 3, murtiH);
+    // Tight hotspot on the murti's actual charan (lower murti), not the whole pedestal.
     feet = Rect.fromLTRB(
-      murti.left + murti.width * 0.12,
-      murti.top + murti.height * 0.78,
-      murti.right - murti.width * 0.12,
-      sinhasan.bottom,
+      murti.left + murti.width * 0.22,
+      murti.top + murti.height * 0.86,
+      murti.right - murti.width * 0.22,
+      murti.bottom + sinhasan.height * 0.12,
     );
 
     altar = Rect.fromLTRB(0, arch.bottom - h * 0.01, w, h);
-    platform = Rect.fromLTRB(w * .035, altar.top + altar.height * .30, w * .965, h);
-    altarFloor = platform.top + platform.height * .33;
+    // Tuck the Chowki slab cleanly beneath the Prabhavali lotus base so the
+    // lotus Aasan never appears to float above the offering table.
+    platform = Rect.fromLTRB(w * .035, arch.bottom - archH * 0.045, w * .965, h);
+    altarFloor = math.min(
+      platform.top + platform.height * 0.52,
+      arch.bottom + (h - arch.bottom) * 0.52,
+    );
 
     rangoli = Rect.fromCenter(
       center: Offset(w / 2, altar.top + altar.height * 0.76),
@@ -121,13 +133,19 @@ class _SanctumLayout {
     flame = Rect.fromLTWH(wick.dx - fW / 2, wick.dy - fH * 0.96, fW, fH);
     bowl = Offset(diya.center.dx + dW * 0.1, diya.top + dH * 0.29);
 
-    final kW = dW * 0.68;
+    // Altar left→right: dhoop · diya · ghee kalash · jal · naivedya (no overlap).
+    final kW = dW * 0.62;
     final kH = kW / 1.094;
-    kalash = Rect.fromLTWH(w * 0.67 - kW / 2, altarFloor - kH, kW, kH);
+    kalash = Rect.fromLTWH(w * 0.56 - kW / 2, altarFloor - kH, kW, kH);
     spoutLocal = kalash.topLeft + Offset(kW * 0.05, kH * 0.28);
 
-    final plateW = math.min(w * .16, platform.height * .72);
-    naivedya = Rect.fromLTWH(w * .81 - plateW / 2, altarFloor - plateW * .57, plateW, plateW * .55);
+    final plateW = math.min(w * .20, platform.height * 0.95).clamp(78.0, 132.0);
+    final plateH = plateW / 1.5;
+    naivedya = Rect.fromLTWH(w * 0.88 - plateW / 2, altarFloor - plateH * 0.92, plateW, plateH);
+    final jalW = plateW * 0.36;
+    final jalH = plateH * 0.68;
+    // Seat jal in the gap between ghee kalash and bhog thali.
+    jal = Rect.fromLTWH(w * 0.72 - jalW / 2, altarFloor - jalH * 0.95, jalW, jalH);
     dhoop = Rect.fromLTWH(w * 0.17, altarFloor - h * 0.13, w * 0.09, h * 0.13);
 
     final toranTop = math.max(h * 0.075, topPadding + 47);
@@ -150,6 +168,10 @@ class _SanctumLayout {
   late final Rect sinhasan;
   late final Rect murti;
   late final Rect feet;
+
+  /// Exact fingertip landing point on the deity's charan (not pedestal / mid-murti).
+  Offset get charan => Offset(feet.center.dx, feet.top + feet.height * 0.28);
+
   late final Rect altar;
 
   late final Rect platform;
@@ -164,6 +186,7 @@ class _SanctumLayout {
   late final Rect kalash;
   late final Offset spoutLocal;
   late final Rect naivedya;
+  late final Rect jal;
   late final Rect dhoop;
   late final Rect toran;
   late final Rect bellLeft;
@@ -204,12 +227,22 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     parent: _pour,
     curve: const Interval(0.3, 1, curve: _BumpCurve()),
   );
-  late final AnimationController _petals = _controller(5500);
+  late final PushpanjaliController _petals = PushpanjaliController(this);
   late final AnimationController _garland = _controller(1400);
   final _shrineClock = ValueNotifier<double>(0);
-  double _pourStartedAt = 0;
-  late final AnimationController _abhishek = _controller(3200);
+  final _fluid = SanctumFluidField();
+  final ValueNotifier<Offset?> _thaliLightPos = ValueNotifier<Offset?>(null);
+  late final SanctumAstronomy _astronomy = SanctumAstronomy.compute();
+  double _lastPhysicsTick = 0;
+  double _murtiWetness = 0;
+  bool _dhyanaMode = false;
+  double _dhyanaStartClock = 0;
+  DhyanaPhase? _lastDhyanaPhase;
+  bool _lightRenderingFlag = false;
+  Size _stageSize = Size.zero;
+  late final AnimationController _abhishek = _controller(3800);
   late final AnimationController _blessing = _controller(2400);
+  late final AnimationController _charan = _controller(2200);
   late final AnimationController _shankh = _controller(3200);
   late final AnimationController _naivedya = _controller(650);
   late final AnimationController _dhoop = _controller(2200);
@@ -220,6 +253,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
   Timer? _whisperTimer;
   double _ratioBeforePour = 1;
   bool _streamHapticFired = false;
+  int _abhishekHapticStage = 0;
   bool _aarti = false;
   bool _thaliCoach = false;
 
@@ -228,6 +262,10 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
   bool _aartiComplete = false;
   Abhishek _liquid = Abhishek.water;
   bool _naivedyaPlaced = false;
+  /// Independent drag deltas from each item's default altar seat.
+  Offset _naivedyaOffset = Offset.zero;
+  Offset _jalOffset = Offset.zero;
+  bool _charanBlessingRich = false;
   bool _pureDarshan = false;
   double _bellLeftAmp = 0;
   double _bellRightAmp = 0;
@@ -237,6 +275,20 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
   /// Daily Seva persistence so morning rituals remain visible all day.
   final Set<String> _dailySevas = <String>{};
   bool _sankalpCelebratedToday = false;
+  late final Listenable _pourOrDiya = Listenable.merge([
+    _pour,
+    ref.read(akhandDiyaControllerProvider.notifier),
+  ]);
+  static final _dhyanaPromptStyle = GoogleFonts.mukta(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    color: const Color(0xFFFFE9B0),
+  );
+  static final _dhyanaEndStyle = GoogleFonts.mukta(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    color: const Color(0xCCFFE9B0),
+  );
   late final HomeVoiceBinding _voiceBinding;
   late final MandirVoiceHandler? Function() _mandirVoiceEntry = _activeMandirVoiceHandler;
 
@@ -254,6 +306,8 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
       ..mandirHandler = _mandirVoice
       ..activeMandirHandler = _mandirVoiceEntry;
     _pour.addListener(_onPourTick);
+    _abhishek.addListener(_onAbhishekTick);
+    _shrineClock.addListener(_onShrineClockTick);
     _enableWakelock();
     _loadPrefs();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -291,6 +345,8 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
       if (_dailySevas.contains('naivedya')) {
         _naivedyaPlaced = true;
         _naivedya.value = 1;
+        _naivedyaOffset = _readDayOffset(prefs, _kNaivedyaOffsetKey, today);
+        _jalOffset = _readDayOffset(prefs, _kJalOffsetKey, today);
       }
       if (_dailySevas.contains('pushpanjali')) {
         _garland.value = 1;
@@ -299,23 +355,46 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     });
   }
 
+  static Offset _readDayOffset(SharedPreferences prefs, String key, String today) {
+    final raw = prefs.getString(key);
+    if (raw == null || !raw.startsWith('$today|')) return Offset.zero;
+    final parts = raw.substring(today.length + 1).split(',');
+    if (parts.length != 2) return Offset.zero;
+    final dx = double.tryParse(parts[0]);
+    final dy = double.tryParse(parts[1]);
+    if (dx == null || dy == null) return Offset.zero;
+    return Offset(dx, dy);
+  }
+
+  Future<void> _persistOfferingOffset(String key, Offset offset) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      key,
+      '${_todayKey()}|${offset.dx.toStringAsFixed(1)},${offset.dy.toStringAsFixed(1)}',
+    );
+  }
+
   @override
   void dispose() {
     if (_voiceBinding.activeMandirHandler == _mandirVoiceEntry) {
       _voiceBinding.activeMandirHandler = null;
       _voiceBinding.mandirHandler = null;
     }
+    _shrineClock.removeListener(_onShrineClockTick);
     _shrineClock.dispose();
+    _fluid.dispose();
+    _thaliLightPos.dispose();
     _completeTimer?.cancel();
     _whisperTimer?.cancel();
     _disableWakelock();
     _audio.dispose();
+    _petals.dispose();
     for (final c in [
       _pour,
-      _petals,
       _garland,
       _abhishek,
       _blessing,
+      _charan,
       _shankh,
       _naivedya,
       _dhoop,
@@ -363,7 +442,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     await prefs.setStringList(_kDailySevasListKey, _dailySevas.toList());
     if (!_sankalpCelebratedToday && _completedSankalpCount >= 5 && mounted) {
       _sankalpCelebratedToday = true;
-      _petals.forward(from: 0);
+      _petals.trigger(count: 42);
       _blessing.forward(from: 0);
       _showWhisper(
         _t(
@@ -387,6 +466,56 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
 
   void _track(String ritual) =>
       BackendService.trackEvent('mandir_ritual', item: ref.read(jyotDeityProvider).key, props: {'ritual': ritual});
+
+  void _onShrineClockTick() {
+    final t = _shrineClock.value;
+    final dt = (_lastPhysicsTick <= 0 ? 1 / 60 : (t - _lastPhysicsTick)).clamp(0.001, 0.08);
+    _lastPhysicsTick = t;
+
+    _fluid.step(
+      t,
+      lightRendering: _lightRenderingFlag,
+    );
+
+    if (_murtiWetness > 0) {
+      _murtiWetness = math.max(0.0, _murtiWetness - dt * 0.04);
+    }
+
+    if (_dhyanaMode) {
+      final breath = computeDhyanaBreath(t - _dhyanaStartClock);
+      if (breath.phase != _lastDhyanaPhase) {
+        _lastDhyanaPhase = breath.phase;
+        HapticFeedback.selectionClick();
+      }
+    }
+  }
+
+  double _cymaticResonance() {
+    var energy = 0.0;
+    if (_bellLeft.isAnimating) energy += 0.65 * (1.0 - _bellLeft.value);
+    if (_bellRight.isAnimating) energy += 0.65 * (1.0 - _bellRight.value);
+    if (_shankh.isAnimating) energy += 1.05 * math.sin(math.pi * _shankh.value);
+    if (_aarti) energy += 0.42;
+    if (_abhishek.isAnimating) energy += 0.35 * math.sin(math.pi * _abhishek.value);
+    return energy.clamp(0.0, 1.5);
+  }
+
+  void _toggleDhyana() {
+    setState(() {
+      _dhyanaMode = !_dhyanaMode;
+      if (_dhyanaMode) {
+        _pureDarshan = false;
+        _dhyanaStartClock = _shrineClock.value;
+        _lastDhyanaPhase = null;
+        _fluid.setDhyanaCalm(0.85);
+      } else {
+        _lastDhyanaPhase = null;
+        _fluid.setDhyanaCalm(0.0);
+      }
+    });
+    HapticFeedback.mediumImpact();
+    _track(_dhyanaMode ? 'dhyana_enter' : 'dhyana_exit');
+  }
 
   // ── Rituals ───────────────────────────────────────────────────────────────
 
@@ -419,6 +548,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
       _aartiComplete = false;
       _aartiRounds = 0;
       if (next) _pureDarshan = false;
+      if (!next) _thaliLightPos.value = null;
     });
     HapticFeedback.mediumImpact();
     if (!_aarti) _onSingAlong(false);
@@ -458,7 +588,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
       if (mounted) setState(() => _aartiComplete = false);
     });
     _garland.forward();
-    _petals.forward(from: 0);
+    _petals.trigger(count: 46);
     _blessing.forward(from: 0);
     _shankh.forward(from: 0);
     HapticFeedback.heavyImpact();
@@ -473,7 +603,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
   void _pushpanjali() {
     HapticFeedback.lightImpact();
     _garland.forward();
-    _petals.forward(from: 0);
+    _petals.trigger(count: 48);
     _track('pushpanjali');
     unawaited(_recordDailySeva('pushpanjali'));
     _showWhisper(
@@ -496,6 +626,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
       }
     });
     (left ? _bellLeft : _bellRight).forward(from: 0);
+    _fluid.injectRadialPulse(Offset(left ? 0.175 : 0.825, 0.22), 0.95, radius: 0.42);
     HapticFeedback.mediumImpact();
     AudioService.ringTempleBell();
   }
@@ -510,6 +641,8 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
 
   Future<void> _shankhNaad() async {
     _shankh.forward(from: 0);
+    _fluid.injectRadialPulse(const Offset(0.5, 0.45), 1.3, radius: 0.72);
+    _fluid.spawnPranaBurst(const Offset(0.5, 0.45), count: 14, speed: 0.30);
     _track('shankh');
     unawaited(_recordDailySeva('shankh'));
     if (!_audio.conchPlaying.value) {
@@ -524,31 +657,33 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     }
   }
 
-  void _advanceAbhishek() {
-    final elapsed = _shrineClock.value - _pourStartedAt;
-    _abhishek.value = (elapsed * 1000 / _abhishek.duration!.inMilliseconds).clamp(0.0, 1.0);
-    if (_abhishek.isCompleted) _shrineClock.removeListener(_advanceAbhishek);
+  void _onAbhishekTick() {
+    final v = _abhishek.value;
+    const stages = [0.16, 0.36, 0.58, 0.78];
+    if (_abhishekHapticStage < stages.length && v >= stages[_abhishekHapticStage]) {
+      _abhishekHapticStage++;
+      HapticFeedback.selectionClick();
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _shrineClock.removeListener(_advanceAbhishek);
+    final disabled = MediaQuery.disableAnimationsOf(context);
+    _petals.setReducedMotion(disabled);
+    if (disabled) {
       if (_abhishek.value > 0 && !_abhishek.isCompleted) _abhishek.value = 1;
+      if (_charan.value > 0 && !_charan.isCompleted) _charan.value = 1;
     }
   }
 
-  void _offerAbhishek(Abhishek liquid, {required bool light}) {
-    setState(() => _liquid = liquid);
-    _shrineClock.removeListener(_advanceAbhishek);
-    if (light && !MediaQuery.disableAnimationsOf(context)) {
-      _abhishek.reset();
-      _pourStartedAt = _shrineClock.value;
-      _shrineClock.addListener(_advanceAbhishek);
-    } else {
-      _abhishek.forward(from: 0);
-    }
+  void _offerAbhishek(Abhishek liquid) {
+    setState(() {
+      _liquid = liquid;
+      _murtiWetness = 1.0;
+    });
+    _abhishekHapticStage = 0;
+    _abhishek.forward(from: 0);
     final milk = liquid == Abhishek.milk;
     final key = milk ? 'dugdhabhishek' : 'jalabhishek';
     HapticFeedback.selectionClick();
@@ -562,7 +697,11 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
   }
 
   Future<void> _charanSparsh() async {
-    _blessing.forward(from: 0);
+    if (_charan.isAnimating) return;
+    final firstToday = !_dailySevas.contains('charan_sparsh');
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    _charanBlessingRich = firstToday;
+
     _track('charan_sparsh');
     unawaited(_recordDailySeva('charan_sparsh'));
     _showWhisper(
@@ -573,18 +712,45 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
         mr: '🙏 चरणस्पर्श · ईश्वराचा आशीर्वाद लाभला',
       ),
     );
-    HapticFeedback.heavyImpact();
-    await Future<void>.delayed(const Duration(milliseconds: 110));
+
+    if (reduced) {
+      _charan.value = 1;
+      _blessing.forward(from: 0);
+      if (firstToday) _petals.trigger(count: 18);
+      HapticFeedback.mediumImpact();
+      return;
+    }
+
+    // Auto ritual: hand reaches → contact flash + blessing → withdraw.
+    _charan.forward(from: 0);
+    const contactAt = Duration(milliseconds: 836); // ~0.38 of 2200ms
+    await Future<void>.delayed(contactAt);
+    if (!mounted || _charan.value < 0.3) return;
+
+    _blessing.forward(from: 0);
+    _fluid.spawnPranaBurst(const Offset(0.5, 0.64), count: firstToday ? 16 : 10, speed: 0.24);
+    if (firstToday) _petals.trigger(count: 18);
+
+    // Contact haptic story — 70ms between each pulse.
+    const gap = Duration(milliseconds: 70);
+    HapticFeedback.lightImpact();
+    await Future<void>.delayed(gap);
+    if (!mounted) return;
     HapticFeedback.mediumImpact();
-    await Future<void>.delayed(const Duration(milliseconds: 480));
+    await Future<void>.delayed(gap);
     if (!mounted) return;
     HapticFeedback.heavyImpact();
-    await Future<void>.delayed(const Duration(milliseconds: 110));
+    await Future<void>.delayed(gap);
+    if (!mounted) return;
     HapticFeedback.mediumImpact();
+    await Future<void>.delayed(gap);
+    if (!mounted) return;
+    HapticFeedback.lightImpact();
   }
 
   void _flareDhoop() {
     _dhoop.forward(from: 0);
+    _fluid.injectImpulse(const Offset(0.215, 0.70), const Offset(0.0, -0.75), radius: 0.25);
     HapticFeedback.selectionClick();
     _track('dhoop');
     _showWhisper(
@@ -598,7 +764,13 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
   }
 
   void _placeNaivedya() {
-    setState(() => _naivedyaPlaced = true);
+    setState(() {
+      _naivedyaPlaced = true;
+      if (!_dailySevas.contains('naivedya')) {
+        _naivedyaOffset = Offset.zero;
+        _jalOffset = Offset.zero;
+      }
+    });
     _naivedya.forward(from: 0);
     HapticFeedback.mediumImpact();
     _track('naivedya');
@@ -606,11 +778,24 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     _showWhisper(
       _t(
         _lang,
-        en: '🍬 Naivedya bhog offered with tulsi',
-        hi: '🍬 तुलसी दल सहित नैवेद्य भोग अर्पित',
-        mr: '🍬 तुळशीपत्रासह नैवेद्य अर्पण',
+        en: '🍬 Naivedya bhog & jal offered to Bhagwan',
+        hi: '🍬 नैवेद्य भोग व जल भगवान को अर्पित',
+        mr: '🍬 नैवेद्य भोग व जल भगवंताला अर्पण',
       ),
     );
+  }
+
+  Offset _clampOfferingDrag(Offset next, Size stage) => Offset(
+    next.dx.clamp(-stage.width * 0.75, stage.width * 0.2),
+    next.dy.clamp(-stage.height * 0.55, stage.height * 0.12),
+  );
+
+  void _dragBhog(Offset delta, Size stage) {
+    setState(() => _naivedyaOffset = _clampOfferingDrag(_naivedyaOffset + delta, stage));
+  }
+
+  void _dragJal(Offset delta, Size stage) {
+    setState(() => _jalOffset = _clampOfferingDrag(_jalOffset + delta, stage));
   }
 
   Future<void> _changeDeity() async {
@@ -619,9 +804,10 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     final (deity, aarti) = choice;
     changeIshtaDevta(ref, deity, aarti, source: 'mandir');
     setState(() {
-      _shrineClock.removeListener(_advanceAbhishek);
       _abhishek.reset();
       _naivedyaPlaced = false;
+      _naivedyaOffset = Offset.zero;
+      _jalOffset = Offset.zero;
     });
     _garland.value = 0;
     _blessing.forward(from: 0);
@@ -920,12 +1106,12 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
       ),
       (
         done: _dailySevas.contains('naivedya'),
-        title: _t(lang, en: 'Naivedya Bhog', hi: 'नैवेद्य भोग अर्पण', mr: 'नैवेद्य अर्पण'),
+        title: _t(lang, en: 'Naivedya Bhog & Jal', hi: 'नैवेद्य भोग व जल', mr: 'नैवेद्य व जल'),
         sub: _t(
           lang,
-          en: 'Offer modaks, ladoo & tulsi',
-          hi: 'मोदक, लड्डू व तुलसी अर्पित करें',
-          mr: 'मोदक, लाडू व तुळस अर्पण करा',
+          en: 'Offer today’s bhog & jal · drag each separately',
+          hi: 'आज का भोग व जल अर्पित करें · अलग-अलग खींचकर रखें',
+          mr: 'आजचे भोग व जल अर्पण करा · वेगवेगळे ओढून ठेवा',
         ),
         onTap: _placeNaivedya,
       ),
@@ -981,6 +1167,15 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                               mr: 'आज $_completedSankalpCount / 5 सेवा पूर्ण · अखंड ज्योत दिवस $streak',
                             ),
                             style: GoogleFonts.mukta(fontSize: 12.5, color: const Color(0xCCFFE9B0)),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '✨ ${_astronomy.localizedSkyPhase(lang)}',
+                            style: GoogleFonts.mukta(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Brass.gold.withValues(alpha: 0.9),
+                            ),
                           ),
                         ],
                       ),
@@ -1103,17 +1298,22 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
       _Seva(
         SevaIcon.water,
         _t(lang, en: 'Jalabhishek', hi: 'जलाभिषेक', mr: 'जलाभिषेक'),
-        () => _offerAbhishek(Abhishek.water, light: light),
+        () => _offerAbhishek(Abhishek.water),
         active: _dailySevas.contains('jalabhishek'),
       ),
       _Seva(
         SevaIcon.milk,
         _t(lang, en: 'Dugdhabhishek', hi: 'दुग्धाभिषेक', mr: 'दुग्धाभिषेक'),
-        () => _offerAbhishek(Abhishek.milk, light: light),
+        () => _offerAbhishek(Abhishek.milk),
         active: _dailySevas.contains('dugdhabhishek'),
       ),
       _Seva(SevaIcon.incense, _t(lang, en: 'Incense', hi: 'धूप', mr: 'धूप'), _flareDhoop),
-      _Seva(SevaIcon.charan, _t(lang, en: 'Charan sparsh', hi: 'चरण स्पर्श', mr: 'चरणस्पर्श'), _charanSparsh),
+      _Seva(
+        SevaIcon.charan,
+        _t(lang, en: 'Charan sparsh', hi: 'चरण स्पर्श', mr: 'चरणस्पर्श'),
+        _charanSparsh,
+        active: _dailySevas.contains('charan_sparsh'),
+      ),
     ];
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -1124,40 +1324,118 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
           builder: (context, constraints) {
             final labelHeight = MediaQuery.textScalerOf(context).scale(_ritualLabelSize) * 1.15;
             final trayHeight = _pickerHeight + 2 * math.max(66.0, 32 + 2 * labelHeight);
-            final trayInset = _pureDarshan ? 0.0 : trayHeight + padding.bottom;
+            final hideChrome = _pureDarshan || _dhyanaMode;
+            final trayInset = hideChrome ? 0.0 : trayHeight + padding.bottom;
             final available = constraints.maxHeight - trayInset;
             final lyricsHeight = _aarti ? math.min(168.0, available * .30) : 0.0;
             final l = _SanctumLayout(Size(constraints.maxWidth, available - lyricsHeight), padding.top, aarti: _aarti);
+            _lightRenderingFlag = light;
+            _stageSize = l.size;
+            if (l.size.width > 0 && l.size.height > 0) {
+              // Anchor the fluid smoke plume directly at the middle agarbatti ember tip.
+              _fluid.setSmokeAnchor(
+                Offset(
+                  (l.dhoop.center.dx / l.size.width).clamp(0.05, 0.95),
+                  ((l.dhoop.top + l.dhoop.height * 0.58) / l.size.height).clamp(0.05, 0.95),
+                ),
+              );
+            }
             return Stack(
               fit: StackFit.expand,
               children: [
                 Positioned.fill(
                   bottom: trayInset + lyricsHeight,
-                  child: MandirStage(
-                    clock: _shrineClock,
-                    lightRendering: light,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _background(l, dpr, prahar, light),
-                        _archLayer(l, dpr, diya),
-                        _deityLayer(l, dpr, deity, diya, light),
-                        _altarLayer(l, dpr, diya, light),
-                        _outerLayer(l, dpr),
-                        if (_aarti)
-                          RepaintBoundary(
-                            child: _AartiThali(
-                              start: l.thaliStart,
-                              width: l.thaliWidth,
-                              orbitCenter: l.murti.center,
-                              dpr: dpr,
-                              directDrag: light,
-                              playCoach: _thaliCoach,
-                              onCoachFinished: _markThaliCoachSeen,
-                              onRoundCompleted: _onAartiRound,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTapUp: (d) {
+                      if (_stageSize.width <= 0 || _stageSize.height <= 0) return;
+                      final norm = Offset(
+                        (d.localPosition.dx / _stageSize.width).clamp(0.0, 1.0),
+                        (d.localPosition.dy / _stageSize.height).clamp(0.0, 1.0),
+                      );
+                      _fluid.spawnPranaBurst(norm, count: 9, speed: 0.18);
+                      _fluid.injectRadialPulse(norm, 0.45, radius: 0.25);
+                    },
+                    onPanUpdate: (d) {
+                      if (_stageSize.width <= 0 || _stageSize.height <= 0) return;
+                      final norm = Offset(
+                        (d.localPosition.dx / _stageSize.width).clamp(0.0, 1.0),
+                        (d.localPosition.dy / _stageSize.height).clamp(0.0, 1.0),
+                      );
+                      final vel = Offset(
+                        (d.delta.dx / _stageSize.width) * 14.0,
+                        (d.delta.dy / _stageSize.height) * 14.0,
+                      );
+                      _fluid.injectImpulse(norm, vel, radius: 0.24);
+                    },
+                    child: MandirStage(
+                      clock: _shrineClock,
+                      lightRendering: light,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _background(l, dpr, prahar, light),
+                          _chowkiLayer(l),
+                          _archLayer(l, dpr, diya, light),
+                          _deityLayer(l, dpr, deity, diya, light),
+                          SanctumLightingLayer(
+                            clock: _shrineClock,
+                            thaliPos: _thaliLightPos,
+                            murtiRect: l.murti,
+                            archRect: l.arch,
+                            sinhasanRect: l.sinhasan,
+                            diyaWick: l.wick,
+                            diyaIntensity: diya.everLit ? 0.45 + 0.55 * diya.gheeRatio : 0.0,
+                            wetness: _abhishek.isAnimating ? 1.0 : _murtiWetness,
+                            dhyanaGlow: _dhyanaMode
+                                ? computeDhyanaBreath(_shrineClock.value - _dhyanaStartClock).expansion
+                                : 0.0,
+                            lightRendering: light,
+                          ),
+                          _altarLayer(l, dpr, diya, light),
+                          _outerLayer(l, dpr),
+                          IgnorePointer(
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                painter: SanctumAtmospherePainter(
+                                  _fluid,
+                                  clock: _shrineClock,
+                                  dhoopSurge: _dhoop,
+                                  lightRendering: light,
+                                ),
+                              ),
                             ),
                           ),
-                      ],
+                          if (_aarti)
+                            RepaintBoundary(
+                              child: _AartiThali(
+                                start: l.thaliStart,
+                                width: l.thaliWidth,
+                                orbitCenter: l.murti.center,
+                                dpr: dpr,
+                                directDrag: light,
+                                playCoach: _thaliCoach,
+                                lightPos: _thaliLightPos,
+                                onThaliMotion: (pos, vel) {
+                                  if (_stageSize.width <= 0 || _stageSize.height <= 0) return;
+                                  _fluid.injectImpulse(
+                                    Offset(
+                                      (pos.dx / _stageSize.width).clamp(0.0, 1.0),
+                                      (pos.dy / _stageSize.height).clamp(0.0, 1.0),
+                                    ),
+                                    Offset(
+                                      (vel.dx / _stageSize.width) * 18.0,
+                                      (vel.dy / _stageSize.height) * 18.0,
+                                    ),
+                                    radius: 0.26,
+                                  );
+                                },
+                                onCoachFinished: _markThaliCoachSeen,
+                                onRoundCompleted: _onAartiRound,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -1166,9 +1444,9 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                   right: 0,
                   top: 0,
                   child: IgnorePointer(
-                    ignoring: _pureDarshan,
+                    ignoring: hideChrome,
                     child: AnimatedOpacity(
-                      opacity: _pureDarshan ? 0.0 : 1.0,
+                      opacity: hideChrome ? 0.0 : 1.0,
                       duration: AppMotion.entrance,
                       child: _DarshanHeader(
                         lang: lang,
@@ -1176,6 +1454,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                         prahar: prahar,
                         onDeityTap: _changeDeity,
                         onSankalpTap: () => _showSankalpSheet(lang, diya),
+                        onDhyanaToggle: _toggleDhyana,
                         onDarshanToggle: () => setState(() => _pureDarshan = true),
                         onVoiceTap: kEnableBhaktiAi ? () => BhaktiVoiceModal.show(context, ref) : null,
                         topPadding: padding.top,
@@ -1214,6 +1493,61 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                       ),
                     ),
                   ),
+                if (_dhyanaMode)
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: padding.bottom + 24,
+                    child: AnimatedBuilder(
+                      animation: _shrineClock,
+                      child: GestureDetector(
+                        onTap: _toggleDhyana,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xAA140604),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: Brass.gold.withValues(alpha: 0.5), width: 0.8),
+                          ),
+                          child: Text(
+                            _t(lang, en: 'End Dhyana', hi: 'ध्यान समाप्त', mr: 'ध्यान संपवा'),
+                            style: _dhyanaEndStyle,
+                          ),
+                        ),
+                      ),
+                      builder: (_, endButton) {
+                        final breath = computeDhyanaBreath(_shrineClock.value - _dhyanaStartClock);
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+                              decoration: BoxDecoration(
+                                color: const Color(0xCC1B0A04),
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: Brass.gold.withValues(alpha: 0.45 + 0.4 * breath.expansion),
+                                  width: 1.0,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Brass.gold.withValues(alpha: 0.18 * breath.expansion),
+                                    blurRadius: 18,
+                                  ),
+                                ],
+                              ),
+                              child: Text(
+                                breath.phase.localizedPrompt(lang),
+                                style: _dhyanaPromptStyle,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            endButton!,
+                          ],
+                        );
+                      },
+                    ),
+                  ),
                 Positioned(
                   left: 0,
                   right: 0,
@@ -1248,7 +1582,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                     ),
                   ),
                 ),
-                if (!_pureDarshan)
+                if (!hideChrome)
                   Positioned(
                     left: 0,
                     right: 0,
@@ -1349,36 +1683,104 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
   }
 
   Widget _background(_SanctumLayout l, double dpr, SanctumPrahar prahar, bool light) {
+    final glowBoost = switch (prahar) {
+      SanctumPrahar.evening => 1.45,
+      SanctumPrahar.morning => 1.2,
+      SanctumPrahar.night => 1.05,
+      SanctumPrahar.midday => 1.15,
+    };
+    final oculusR = math.min(l.size.width, l.size.height) * 0.085;
+    final oculusCenter = Offset(
+      l.size.width * 0.5,
+      math.max(l.topPadding + 32, l.arch.top * 0.68),
+    );
     return Stack(
       fit: StackFit.expand,
       children: [
         MandirAssetImage(
-          MandirAssets.sanctum,
+          MandirAssets.trilokSanctum,
           fallback: const SanctumWallPainter(),
           fit: BoxFit.cover,
           cacheWidth: (l.size.width * dpr).round(),
         ),
         ColoredBox(color: prahar.ambientTint),
         _ClockPaint(
-          (c) => FloorDiyasGlowPainter(
-            light ? const AlwaysStoppedAnimation(0.0) : c,
-            boost: prahar == SanctumPrahar.evening ? 1.3 : 1.0,
+          (c) => TrilokCosmosPainter(
+            c,
+            siderealRad: _astronomy.siderealRad,
+            lightRendering: light,
           ),
         ),
-        if (!light) _ClockPaint((c) => PranaDustPainter(c)),
+        const IgnorePointer(child: CustomPaint(painter: TempleDepthVignettePainter(strength: 1.05))),
+        _ClockPaint(
+          (c) => SanctumOculusPainter(
+            clock: c,
+            astronomy: _astronomy,
+            oculusCenter: oculusCenter,
+            oculusRadius: oculusR,
+            lightRendering: light,
+          ),
+        ),
+        _ClockPaint((c) => GodRaysPainter(c, strength: prahar.rayStrength * (light ? 0.40 : 0.55))),
+        _ClockPaint((c) => FloorDiyasGlowPainter(c, boost: glowBoost * (light ? 0.7 : 0.85))),
+        _ClockPaint((c) => SanctumHazePainter(c, intensity: light ? 0.45 : 0.65)),
       ],
     );
   }
 
-  Widget _archLayer(_SanctumLayout l, double dpr, AkhandDiyaController diya) {
-    final haloAlpha = diya.everLit ? 0.36 : 0.18;
+  Widget _chowkiLayer(_SanctumLayout l) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fromRect(
+          rect: l.rangoli,
+          child: const IgnorePointer(
+            child: RepaintBoundary(child: CustomPaint(painter: PadmaRangoliPainter())),
+          ),
+        ),
+        Positioned.fromRect(
+          rect: l.platform,
+          child: const IgnorePointer(
+            child: RepaintBoundary(child: CustomPaint(painter: AltarPainter(topFraction: .58))),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _archLayer(_SanctumLayout l, double dpr, AkhandDiyaController diya, bool light) {
+    final haloAlpha = diya.everLit ? 0.48 : 0.28;
     return Stack(
       children: [
         Positioned.fromRect(
-          rect: l.arch.inflate(l.arch.width * 0.25),
+          rect: Rect.fromCenter(
+            center: Offset(l.arch.center.dx, l.arch.bottom - l.arch.height * 0.025),
+            width: l.arch.width * 0.92,
+            height: l.arch.height * 0.09,
+          ),
+          child: const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  radius: 0.5,
+                  colors: [Color(0x9E0A0401), Color(0x000A0401)],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned.fromRect(
+          rect: l.arch.inflate(l.arch.width * 0.32),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(colors: [Color.fromRGBO(255, 183, 77, haloAlpha), const Color(0x00FFB74D)]),
+              gradient: RadialGradient(
+                colors: [
+                  Color.fromRGBO(255, 183, 77, haloAlpha),
+                  Color.fromRGBO(255, 140, 40, haloAlpha * 0.35),
+                  const Color(0x00FFB74D),
+                ],
+                stops: const [0.0, 0.45, 1.0],
+              ),
             ),
           ),
         ),
@@ -1390,20 +1792,51 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
             cacheWidth: (l.arch.width * dpr).round(),
           ),
         ),
+        IgnorePointer(
+          child: RepaintBoundary(
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: CymaticMandalaPainter(
+                clock: _shrineClock,
+                center: l.murti.center,
+                baseRadius: l.arch.width * 0.46,
+                resonance: _cymaticResonance,
+                breathExpansionProvider: () => _dhyanaMode
+                    ? computeDhyanaBreath(_shrineClock.value - _dhyanaStartClock).expansion
+                    : 0.0,
+                dhyanaActive: _dhyanaMode,
+                lightRendering: light,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
 
   Widget _deityLayer(_SanctumLayout l, double dpr, BhaktiDeity deity, AkhandDiyaController diya, bool light) {
-    final auraIntensity = _aarti ? 1.35 : (diya.everLit ? 1.0 : 0.45);
+    final auraIntensity = _aarti
+        ? 1.55
+        : (_abhishek.isAnimating || _charan.isAnimating)
+        ? 1.5
+        : (diya.everLit ? 1.22 : 0.68);
+    final charanMarked = _dailySevas.contains('charan_sparsh');
     return Stack(
       fit: StackFit.expand,
       children: [
         Positioned.fromRect(
           rect: l.murti.inflate(l.murti.width * 0.28),
           child: IgnorePointer(
-            child: _ClockPaint(
-              (c) => DivineAuraPainter(light ? const AlwaysStoppedAnimation(0.0) : c, intensity: auraIntensity),
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_abhishek, _charan]),
+              builder: (_, _) => _ClockPaint(
+                (c) => DivineAuraPainter(
+                  c,
+                  intensity:
+                      ((_abhishek.isAnimating || _charan.isAnimating) ? 1.5 : auraIntensity) *
+                      (light ? 0.85 : 1.0),
+                ),
+              ),
             ),
           ),
         ),
@@ -1419,6 +1852,14 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
             duration: const Duration(milliseconds: 550),
             switchInCurve: AppMotion.easeOut,
             switchOutCurve: AppMotion.easeOut,
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.bottomCenter,
+              children: [
+                ...previousChildren,
+                ?currentChild,
+              ],
+            ),
             transitionBuilder: (child, animation) => FadeTransition(
               opacity: animation,
               child: ScaleTransition(
@@ -1450,6 +1891,14 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
         ),
         Positioned.fromRect(
           rect: l.feet,
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: CharanBlessingMarkPainter(feet: Offset.zero & l.feet.size, visible: charanMarked),
+            ),
+          ),
+        ),
+        Positioned.fromRect(
+          rect: l.feet,
           child: Semantics(
             button: true,
             label: _t(_lang, en: 'Charan sparsh', hi: 'चरण स्पर्श', mr: 'चरणस्पर्श'),
@@ -1458,7 +1907,18 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
         ),
         IgnorePointer(
           child: CustomPaint(
-            painter: BlessingParticlesPainter(progress: _blessing, origin: l.feet.bottomCenter, spread: l.feet.width),
+            painter: CharanContactGlowPainter(progress: _charan, feet: l.feet),
+          ),
+        ),
+        IgnorePointer(child: _charanSparshHands(l)),
+        IgnorePointer(
+          child: CustomPaint(
+            painter: BlessingParticlesPainter(
+              progress: _blessing,
+              origin: l.charan,
+              spread: l.feet.width,
+              count: _charanBlessingRich ? 64 : 44,
+            ),
           ),
         ),
         IgnorePointer(
@@ -1472,15 +1932,156 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
         ),
         IgnorePointer(
           child: RepaintBoundary(
-            child: CustomPaint(painter: PetalRainPainter(_petals, count: light ? 18 : 35)),
+            child: CustomPaint(
+              painter: PetalRainPainter(
+                _petals,
+                floorRatio: (l.altarFloor / math.max(1.0, l.size.height)).clamp(0.65, 0.88),
+                windSampler: (nx, ny) => _fluid.sampleVelocity(nx, ny),
+              ),
+            ),
           ),
         ),
       ],
     );
   }
 
+  /// Photo hands whose fingertips land exactly on [l.charan] at contact.
+  ///
+  /// Asset fingertip anchor ≈ (0.50, 0.11) of the 2:1 hands image.
+  Widget _charanSparshHands(_SanctumLayout l) {
+    const tipX = 0.50;
+    const tipY = 0.11;
+    return AnimatedBuilder(
+      animation: _charan,
+      builder: (_, _) {
+        final p = _charan.value;
+        if (p <= 0 || p >= 1) return const SizedBox.shrink();
+
+        late final double reach;
+        late final double opacity;
+        late final double press;
+        if (p < 0.38) {
+          final t = p / 0.38;
+          reach = Curves.easeOutCubic.transform(t);
+          opacity = Curves.easeOut.transform(t);
+          press = 0;
+        } else if (p < 0.62) {
+          reach = 1;
+          opacity = 1;
+          press = math.sin(((p - 0.38) / 0.24) * math.pi);
+        } else {
+          final w = (p - 0.62) / 0.38;
+          reach = 1 - Curves.easeInCubic.transform(w) * 0.22;
+          opacity = (1 - Curves.easeIn.transform(w)).clamp(0.0, 1.0);
+          press = 0;
+        }
+        if (opacity <= 0.01) return const SizedBox.shrink();
+
+        final handW = (l.murti.width * 2.05).clamp(160.0, l.size.width * 0.9);
+        final handH = handW * 0.5;
+        final target = l.charan;
+        // Keep fingertips locked on the charan at full reach.
+        final contactTopLeft = Offset(target.dx - handW * tipX, target.dy - handH * tipY);
+        final startTopLeft = Offset(contactTopLeft.dx, l.size.height + handH * 0.08);
+        final topLeft = Offset.lerp(startTopLeft, contactTopLeft, reach)!;
+        final scale = 0.97 + press * 0.04;
+        final w = handW * scale;
+        final h = handH * scale;
+
+        return Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: topLeft.dx + (handW - w) * tipX,
+              top: topLeft.dy + (handH - h) * tipY,
+              width: w,
+              height: h,
+              child: Opacity(
+                opacity: opacity,
+                child: Image.asset(
+                  MandirAssets.charanSparshHands,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _draggableOffering({
+    required Rect home,
+    required Offset offset,
+    required void Function(Offset delta) onDrag,
+    required VoidCallback onDragEnd,
+    required Widget child,
+  }) {
+    final rect = home.shift(offset);
+    return Positioned.fromRect(
+      rect: rect,
+      child: AnimatedBuilder(
+        animation: _naivedya,
+        builder: (_, _) {
+          final v = Curves.easeOutBack.transform(_naivedya.value.clamp(0.0, 1.0));
+          return Opacity(
+            opacity: _naivedya.value.clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset(0, (1 - v) * -36),
+              child: Transform.scale(
+                scale: 0.72 + 0.28 * v,
+                alignment: Alignment.bottomCenter,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onPanUpdate: (details) => onDrag(details.delta),
+                  onPanEnd: (_) {
+                    HapticFeedback.selectionClick();
+                    onDragEnd();
+                  },
+                  child: child,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Bhog thali and jal are separate draggable offerings (not linked).
+  List<Widget> _draggableNaivedyaOfferings(_SanctumLayout l, double dpr) => [
+    _draggableOffering(
+      home: l.jal,
+      offset: _jalOffset,
+      onDrag: (delta) => _dragJal(delta, l.size),
+      onDragEnd: () => unawaited(_persistOfferingOffset(_kJalOffsetKey, _jalOffset)),
+      child: Semantics(
+        label: _t(_lang, en: 'Jal for Bhagwan', hi: 'भगवान के लिए जल', mr: 'भगवंतासाठी जल'),
+        child: const CustomPaint(painter: JalPatraPainter()),
+      ),
+    ),
+    _draggableOffering(
+      home: l.naivedya,
+      offset: _naivedyaOffset,
+      onDrag: (delta) => _dragBhog(delta, l.size),
+      onDragEnd: () => unawaited(_persistOfferingOffset(_kNaivedyaOffsetKey, _naivedyaOffset)),
+      child: Semantics(
+        label: _t(_lang, en: 'Naivedya bhog', hi: 'नैवेद्य भोग', mr: 'नैवेद्य'),
+        child: MandirAssetImage(
+          MandirAssets.naivedyaThaliForDay(),
+          fallback: const NaivedyaPainter(),
+          cacheWidth: (l.naivedya.width * dpr).round(),
+        ),
+      ),
+    ),
+  ];
+
   Widget _altarLayer(_SanctumLayout l, double dpr, AkhandDiyaController diya, bool light) {
-    final displayed = Listenable.merge([_pour, diya]);
+    final displayed = _pourOrDiya;
 
     double shownRatio() {
       final p = _pour.value;
@@ -1506,18 +2107,6 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
       fit: StackFit.expand,
       children: [
         Positioned.fromRect(
-          rect: l.rangoli,
-          child: const IgnorePointer(
-            child: RepaintBoundary(child: CustomPaint(painter: PadmaRangoliPainter())),
-          ),
-        ),
-        Positioned.fromRect(
-          rect: l.platform,
-          child: const IgnorePointer(
-            child: RepaintBoundary(child: CustomPaint(painter: AltarPainter(topFraction: .44))),
-          ),
-        ),
-        Positioned.fromRect(
           rect: l.dhoop,
           child: Semantics(
             button: true,
@@ -1525,28 +2114,18 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: _flareDhoop,
-              child: _ClockPaint((c) => DhoopSmokePainter(c, surge: _dhoop, lightRendering: light)),
+              child: _ClockPaint(
+                (c) => DhoopSmokePainter(
+                  c,
+                  surge: _dhoop,
+                  lightRendering: light,
+                  drawSmoke: false,
+                ),
+              ),
             ),
           ),
         ),
-        if (_naivedyaPlaced)
-          Positioned.fromRect(
-            rect: l.naivedya,
-            child: AnimatedBuilder(
-              animation: _naivedya,
-              child: const CustomPaint(painter: NaivedyaPainter()),
-              builder: (_, child) {
-                final v = Curves.easeOutBack.transform(_naivedya.value);
-                return Opacity(
-                  opacity: _naivedya.value.clamp(0.0, 1.0),
-                  child: Transform.translate(
-                    offset: Offset(0, (1 - v) * -40),
-                    child: Transform.scale(scale: 0.7 + 0.3 * v, child: child),
-                  ),
-                );
-              },
-            ),
-          ),
+        if (_naivedyaPlaced) ..._draggableNaivedyaOfferings(l, dpr),
         for (final vessel in [l.diya, l.kalash])
           Positioned.fromRect(
             rect: Rect.fromCenter(
@@ -1609,7 +2188,12 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
               builder: (context, _) {
                 final r = diya.everLit ? diya.gheeRatio : 0.0;
                 return _ClockPaint(
-                  (c) => FlamePainter(clock: c, intensity: r <= 0 ? 0 : 0.45 + 0.55 * r, surge: _surge),
+                  (c) => FlamePainter(
+                    clock: c,
+                    intensity: r <= 0 ? 0 : 0.45 + 0.55 * r,
+                    surge: _surge,
+                    leanProvider: () => _fluid.diyaFlameLean,
+                  ),
                 );
               },
             ),
@@ -1617,7 +2201,20 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
         ),
         AnimatedBuilder(
           animation: _pour,
-          builder: (context, _) {
+          child: Semantics(
+            button: true,
+            label: _t(_lang, en: 'Ghee kalash', hi: 'घी कलश', mr: 'तूप कलश'),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _pourGhee,
+              child: MandirAssetImage(
+                MandirAssets.gheeKalash,
+                fallback: const KalashPainter(),
+                cacheWidth: (l.size.width * 0.24 * dpr).round(),
+              ),
+            ),
+          ),
+          builder: (context, kalashChild) {
             final p = _pour.value;
             final pose = l.kalashPose(pourAmount(p));
             final rest = l.kalash;
@@ -1630,19 +2227,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                     offset: pose.center - rest.center,
                     child: Transform.rotate(
                       angle: pose.angle,
-                      child: Semantics(
-                        button: true,
-                        label: _t(_lang, en: 'Ghee kalash', hi: 'घी कलश', mr: 'तूप कलश'),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: _pourGhee,
-                          child: MandirAssetImage(
-                            MandirAssets.gheeKalash,
-                            fallback: const KalashPainter(),
-                            cacheWidth: (l.size.width * 0.24 * dpr).round(),
-                          ),
-                        ),
-                      ),
+                      child: kalashChild,
                     ),
                   ),
                 ),
@@ -1685,8 +2270,12 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
               builder: (_, child) {
                 final tau = ctrl.value * 2.2;
                 final amp = left ? _bellLeftAmp : _bellRightAmp;
-                final swing = ctrl.isAnimating ? amp * math.sin(tau * math.pi * 6) * math.exp(-3.2 * tau) : 0.0;
-                return Transform.rotate(angle: swing, alignment: Alignment.topCenter, child: child);
+                final hitSwing = ctrl.isAnimating ? amp * math.sin(tau * math.pi * 6) * math.exp(-3.2 * tau) : 0.0;
+                return Transform.rotate(
+                  angle: hitSwing,
+                  alignment: Alignment.topCenter,
+                  child: child,
+                );
               },
             ),
           ),
@@ -1756,6 +2345,8 @@ class _AartiThali extends StatefulWidget {
     required this.dpr,
     required this.directDrag,
     this.playCoach = false,
+    this.lightPos,
+    this.onThaliMotion,
     this.onCoachFinished,
     this.onRoundCompleted,
   });
@@ -1768,6 +2359,8 @@ class _AartiThali extends StatefulWidget {
   final double dpr;
   final bool directDrag;
   final bool playCoach;
+  final ValueNotifier<Offset?>? lightPos;
+  final void Function(Offset pos, Offset velocity)? onThaliMotion;
   final VoidCallback? onCoachFinished;
   final ValueChanged<int>? onRoundCompleted;
 
@@ -1821,6 +2414,7 @@ class _AartiThaliState extends State<_AartiThali> with SingleTickerProviderState
       _lastT = clock.value;
     }
     _orbitAngle = _angleAround(_pos);
+    widget.lightPos?.value = _pos.translate(0, -widget.width * 0.28);
     _maybeStartCoach();
   }
 
@@ -1915,6 +2509,11 @@ class _AartiThaliState extends State<_AartiThali> with SingleTickerProviderState
 
     _tilt += ((vel.dx * 0.012).clamp(-0.2, 0.2) - _tilt) * 0.2;
     _lean += ((-vel.dx / 9).clamp(-1.0, 1.0) - _lean) * 0.25;
+    final flameWorld = _pos.translate(0, -widget.width * 0.28);
+    widget.lightPos?.value = flameWorld;
+    if (speed > 0.6) {
+      widget.onThaliMotion?.call(flameWorld, vel);
+    }
 
     if (speed > 0.8) {
       final steps = _reducedMotion ? 0 : math.max(1, (speed / 6).ceil());
@@ -2127,13 +2726,14 @@ class _DarshanHeader extends StatelessWidget {
     required this.prahar,
     required this.onDeityTap,
     required this.onSankalpTap,
+    required this.onDhyanaToggle,
     required this.onDarshanToggle,
     required this.topPadding,
     this.onVoiceTap,
   });
   final String lang, deityName;
   final SanctumPrahar prahar;
-  final VoidCallback onDeityTap, onSankalpTap, onDarshanToggle;
+  final VoidCallback onDeityTap, onSankalpTap, onDhyanaToggle, onDarshanToggle;
   final VoidCallback? onVoiceTap;
   final double topPadding;
 
@@ -2141,62 +2741,116 @@ class _DarshanHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     const ink = Color(0xFFFFE9BF);
     return Container(
-      padding: EdgeInsets.fromLTRB(4, topPadding, 6, 8),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
+      padding: EdgeInsets.fromLTRB(4, topPadding, 6, 10),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFA160E09), Color(0xD61B110C), Color(0x001B110C)],
-          stops: [0, .72, 1],
+          colors: [Color(0xFA120A06), Color(0xE01B110C), Color(0x001B110C)],
+          stops: [0, .68, 1],
         ),
+        boxShadow: [
+          BoxShadow(color: Brass.gold.withValues(alpha: 0.12), blurRadius: 18, offset: const Offset(0, 6)),
+        ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          BackButton(color: ink),
-          Expanded(
-            child: InkWell(
-              onTap: onDeityTap,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    prahar.localizedLabel(lang),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.mukta(color: Brass.gold, fontSize: 12),
-                  ),
-                  Row(
+          Row(
+            children: [
+              BackButton(color: ink),
+              Expanded(
+                child: InkWell(
+                  onTap: onDeityTap,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Flexible(
-                        child: Text(
-                          deityName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.mukta(color: ink, fontSize: 22, height: 1.15, fontWeight: FontWeight.w700),
-                        ),
+                      Row(
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Brass.gold,
+                              boxShadow: [
+                                BoxShadow(color: Brass.gold.withValues(alpha: 0.7), blurRadius: 8),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              prahar.localizedLabel(lang),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.mukta(
+                                color: Brass.gold,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const Icon(Icons.expand_more, color: ink, size: 18),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              deityName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.mukta(
+                                color: ink,
+                                fontSize: 22,
+                                height: 1.15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const Icon(Icons.expand_more, color: ink, size: 18),
+                        ],
+                      ),
                     ],
                   ),
+                ),
+              ),
+              if (onVoiceTap != null)
+                IconButton(
+                  onPressed: onVoiceTap,
+                  tooltip: _t(lang, en: 'Bhakti AI', hi: 'भक्ति AI', mr: 'भक्ती AI'),
+                  icon: const Icon(Icons.mic_none_rounded, color: ink),
+                ),
+              IconButton(
+                onPressed: onSankalpTap,
+                tooltip: _t(lang, en: 'Daily sankalp', hi: 'नित्य पूजा संकल्प', mr: 'नित्य पूजा संकल्प'),
+                icon: const Icon(Icons.event_available_outlined, color: ink),
+              ),
+              IconButton(
+                onPressed: onDhyanaToggle,
+                tooltip: _t(lang, en: 'Dhyana meditation', hi: 'ध्यान साधना', mr: 'ध्यान साधना'),
+                icon: const Icon(Icons.self_improvement_rounded, color: ink),
+              ),
+              IconButton(
+                onPressed: onDarshanToggle,
+                tooltip: _t(lang, en: 'Pure darshan', hi: 'निर्मल दर्शन', mr: 'निर्मल दर्शन'),
+                icon: const Icon(Icons.visibility_outlined, color: ink),
+              ),
+            ],
+          ),
+          Container(
+            height: 1.2,
+            margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Brass.gold.withValues(alpha: 0.0),
+                  Brass.gold.withValues(alpha: 0.75),
+                  Brass.gold.withValues(alpha: 0.0),
                 ],
               ),
             ),
-          ),
-          if (onVoiceTap != null)
-            IconButton(
-              onPressed: onVoiceTap,
-              tooltip: _t(lang, en: 'Bhakti AI', hi: 'भक्ति AI', mr: 'भक्ती AI'),
-              icon: const Icon(Icons.mic_none_rounded, color: ink),
-            ),
-          IconButton(
-            onPressed: onSankalpTap,
-            tooltip: _t(lang, en: 'Daily sankalp', hi: 'नित्य पूजा संकल्प', mr: 'नित्य पूजा संकल्प'),
-            icon: const Icon(Icons.event_available_outlined, color: ink),
-          ),
-          IconButton(
-            onPressed: onDarshanToggle,
-            tooltip: _t(lang, en: 'Pure darshan', hi: 'निर्मल दर्शन', mr: 'निर्मल दर्शन'),
-            icon: const Icon(Icons.visibility_outlined, color: ink),
           ),
         ],
       ),
@@ -2322,13 +2976,18 @@ class _RitualTray extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF382318), Color(0xFF1D110B)],
+          colors: [Color(0xFF4A2A16), Color(0xFF2A160C), Color(0xFF140805)],
+          stops: [0.0, 0.45, 1.0],
         ),
-        border: Border(top: BorderSide(color: Color(0xFFAA8650))),
+        border: Border(top: BorderSide(color: Brass.gold.withValues(alpha: 0.78), width: 1.2)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x2EFFC107), blurRadius: 22, offset: Offset(0, -4)),
+          BoxShadow(color: Color(0x88000000), blurRadius: 16, offset: Offset(0, -2)),
+        ],
       ),
       child: SafeArea(
         top: false,
@@ -2336,6 +2995,19 @@ class _RitualTray extends StatelessWidget {
           height: height,
           child: Column(
             children: [
+              Container(
+                height: 1.4,
+                margin: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Brass.gold.withValues(alpha: 0.0),
+                      Brass.gold.withValues(alpha: 0.85),
+                      Brass.gold.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
               SizedBox(
                 height: _pickerHeight,
                 child: Semantics(
@@ -2346,16 +3018,29 @@ class _RitualTray extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
                         children: [
-                          const Icon(Icons.temple_hindu_outlined, color: Brass.gold, size: 21),
-                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  Brass.gold.withValues(alpha: 0.35),
+                                  Brass.gold.withValues(alpha: 0.05),
+                                ],
+                              ),
+                              border: Border.all(color: Brass.gold.withValues(alpha: 0.55)),
+                            ),
+                            child: const Icon(Icons.temple_hindu_rounded, color: Brass.gold, size: 18),
+                          ),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               deityName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.mukta(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w800,
                                 color: const Color(0xFFFFE9BF),
                               ),
                             ),
@@ -2366,7 +3051,7 @@ class _RitualTray extends StatelessWidget {
                               changeLabel,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.mukta(fontSize: 15, fontWeight: FontWeight.w700, color: Brass.gold),
+                              style: GoogleFonts.mukta(fontSize: 14.5, fontWeight: FontWeight.w700, color: Brass.gold),
                             ),
                           ),
                           const Icon(Icons.chevron_right, size: 18, color: Brass.gold),
@@ -2425,28 +3110,39 @@ class _RitualButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = active
-        ? const Color(0xFF8C4918)
+        ? const [Color(0xFFA85A1C), Color(0xFF6E3010)]
         : primary
-        ? const Color(0x666E2D10)
-        : const Color(0x552E160C);
+        ? const [Color(0x997A3A14), Color(0x6640180A)]
+        : const [Color(0x66401E10), Color(0x4428120A)];
     final border = active
         ? Brass.gold
         : primary
-        ? Brass.gold.withValues(alpha: 0.72)
-        : const Color(0x55C59648);
+        ? Brass.gold.withValues(alpha: 0.78)
+        : const Color(0x66C59648);
     return Semantics(
       button: true,
       selected: active,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Ink(
             decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: border, width: active ? 1.2 : 0.8),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: bg,
+              ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: border, width: active ? 1.35 : 0.9),
+              boxShadow: [
+                BoxShadow(
+                  color: active ? const Color(0x59FFC107) : const Color(0x55000000),
+                  blurRadius: active ? 10 : 4,
+                  offset: Offset(0, active ? 2 : 1),
+                ),
+              ],
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
@@ -2467,7 +3163,7 @@ class _RitualButton extends StatelessWidget {
                           style: GoogleFonts.mukta(
                             fontSize: _ritualLabelSize,
                             height: 1.08,
-                            fontWeight: active || primary ? FontWeight.w700 : FontWeight.w400,
+                            fontWeight: active || primary ? FontWeight.w800 : FontWeight.w500,
                             color: const Color(0xFFFFE9BF),
                           ),
                         ),

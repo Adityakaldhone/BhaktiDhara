@@ -156,12 +156,15 @@ class PremiumBlurredGate extends ConsumerWidget {
                         size: 14,
                       ),
                       const SizedBox(width: 5),
-                      Text(
-                        _getOfferText(langCode),
-                        style: GoogleFonts.mukta(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF7A0C08),
+                      Flexible(
+                        child: Text(
+                          SubscriptionPromptCopy.forLanguage(langCode).offerBadge,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.mukta(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF7A0C08),
+                          ),
                         ),
                       ),
                     ],
@@ -245,7 +248,7 @@ class PremiumBlurredGate extends ConsumerWidget {
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.center,
                               child: Text(
-                                _getButtonText(langCode),
+                                SubscriptionPromptCopy.forLanguage(langCode).buttonLabel,
                                 style: GoogleFonts.mukta(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
@@ -260,6 +263,16 @@ class PremiumBlurredGate extends ConsumerWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 10),
+                Text(
+                  SubscriptionPromptCopy.forLanguage(langCode).disclosure,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.mukta(
+                    fontSize: 11,
+                    color: MandirTheme.textMuted,
+                    height: 1.3,
+                  ),
+                ),
               ],
             ),
           ),
@@ -267,29 +280,140 @@ class PremiumBlurredGate extends ConsumerWidget {
       ],
     );
   }
+}
 
-  String _getOfferText(String lang) {
-    switch (lang) {
-      case 'hi':
-        return '7 दिन मुफ्त! फिर सिर्फ ₹33/महीना';
-      case 'en':
-        return '7 Days Free! Then just ₹33/month';
-      case 'mr':
-      default:
-        return '७ दिवस मोफत! मग फक्त ₹३३/महिना';
+/// Shared localized copy for subscription lock prompts so every teaser card
+/// matches the user's Google Play offer eligibility and shows full terms.
+class SubscriptionPromptCopy {
+  final String offerBadge;
+  final String buttonLabel;
+  final String disclosure;
+
+  const SubscriptionPromptCopy({
+    required this.offerBadge,
+    required this.buttonLabel,
+    required this.disclosure,
+  });
+
+  factory SubscriptionPromptCopy.forLanguage(String lang) {
+    final service = SubscriptionService.instance;
+    final eligibleTrial = service.accountEligibleForFreeTrial;
+    if (eligibleTrial == false) {
+      final monthlyPlan = kSubscriptionPlans.firstWhere((p) => p.durationMonths == 1);
+      final monthly = service.hasLoadedStoreProducts
+          ? service.offerInfoFor(monthlyPlan)
+          : null;
+      if (monthly != null &&
+          monthly.hasIntroOffer &&
+          monthly.introFormattedPrice != null) {
+        final intro = monthly.introFormattedPrice!;
+        final rec = monthly.recurringFormattedPrice;
+        return SubscriptionPromptCopy(
+          offerBadge: lang == 'hi'
+              ? 'दिवाली ऑफर • पहला महीना $intro, फिर $rec/माह'
+              : (lang == 'en'
+                    ? 'Diwali Offer • 1st month $intro, then $rec/mo'
+                    : 'दिवाळी ऑफर • पहिला महिना $intro, नंतर $rec/महिना'),
+          buttonLabel: lang == 'hi'
+              ? 'दिवाली ऑफर प्लान देखें'
+              : (lang == 'en' ? 'View Intro Offer Plans' : 'दिवाळी ऑफर प्लान पहा'),
+          disclosure: lang == 'hi'
+              ? 'पहला महीना $intro; 1 महीने बाद $rec/माह पर स्वतः रिन्यू। Google Play → सदस्यताएं से कभी भी रद्द करें।'
+              : (lang == 'en'
+                    ? '$intro for 1st month; after 1 month renews at $rec/month. Cancel anytime in Google Play → Subscriptions.'
+                    : 'पहिला महिना $intro; १ महिन्यानंतर $rec/महिना दराने रिन्यू होईल. Google Play → सदस्यता मधून कधीही रद्द करा.'),
+        );
+      }
+      return SubscriptionPromptCopy(
+        offerBadge: lang == 'hi'
+            ? 'प्रीमियम प्लान • ₹51/माह या ₹399/साल'
+            : (lang == 'en'
+                  ? 'Premium Plans • ₹51/mo or ₹399/year'
+                  : 'प्रीमियम प्लान • ₹५१/महिना किंवा ₹३९९/वर्ष'),
+        buttonLabel: lang == 'hi'
+            ? 'प्रीमियम प्लान देखें'
+            : (lang == 'en' ? 'View Premium Plans' : 'प्रीमियम प्लान पहा'),
+        disclosure: lang == 'hi'
+            ? 'चुना गया प्लान हर अवधि में स्वतः रिन्यू होता है। Google Play → सदस्यताएं से कभी भी रद्द करें।'
+            : (lang == 'en'
+                  ? 'Renews automatically each billing cycle until cancelled in Google Play → Subscriptions.'
+                  : 'निवडलेला प्लान प्रत्येक कालावधीत रिन्यू होतो. Google Play → सदस्यता मधून कधीही रद्द करा.'),
+      );
     }
+    return SubscriptionPromptCopy(
+      offerBadge: lang == 'hi'
+          ? '7 दिन मुफ्त ट्रायल • फिर ₹399/साल (₹33/माह)'
+          : (lang == 'en'
+                ? '7-Day Free Trial • Then ₹399/year (₹33/mo)'
+                : '७ दिवस मोफत ट्रायल • मग ₹३९९/वर्ष (₹३३/महिना)'),
+      buttonLabel: lang == 'hi'
+          ? 'मुफ्त ट्रायल शुरू करें — 7 दिन'
+          : (lang == 'en'
+                ? 'Start Free Trial — 7 Days'
+                : 'मोफत ट्रायल सुरू करा — ७ दिवस'),
+      disclosure: lang == 'hi'
+          ? '7 दिन बाद ट्रायल समाप्त होने पर चुना गया प्लान (₹51/माह से ₹399/साल) स्वतः रिन्यू होगा। ट्रायल से पहले Google Play → सदस्यताएं में रद्द करें।'
+          : (lang == 'en'
+                ? 'Free for 7 days. After the 7-day trial ends, renews at your selected plan (₹51/mo to ₹399/yr). Cancel anytime in Google Play → Subscriptions before trial ends.'
+                : '७ दिवस मोफत. ७ दिवसांचा ट्रायल संपल्यानंतर निवडलेला प्लान (₹५१/महिना ते ₹३९९/वर्ष) रिन्यू होईल. ट्रायलपूर्वी Google Play → सदस्यता मधून कधीही रद्द करा.'),
+    );
   }
+}
 
-  String _getButtonText(String lang) {
-    switch (lang) {
-      case 'hi':
-        return 'मुफ्त ट्रायल शुरू करें — 7 दिन';
-      case 'en':
-        return 'Start Free Trial — 7 Days';
-      case 'mr':
-      default:
-        return 'मोफत ट्रायल सुरू करा — ७ दिवस';
-    }
+/// Formats a recurring price + billing cycle clearly across languages.
+String formatRecurringCycle(String lang, String priceLabel, int months) {
+  switch (lang) {
+    case 'hi':
+      if (months == 1) return '$priceLabel/महीना';
+      if (months == 12) return '$priceLabel/साल';
+      return '$priceLabel हर $months महीने';
+    case 'en':
+      if (months == 1) return '$priceLabel/month';
+      if (months == 12) return '$priceLabel/year';
+      return '$priceLabel every $months months';
+    case 'mr':
+    default:
+      if (months == 1) return '$priceLabel/महिना';
+      if (months == 12) return '$priceLabel/वर्ष';
+      return '$priceLabel दर ${_mrDigits(months)} महिन्यांनी';
+  }
+}
+
+/// Formats an introductory period label (e.g. "1st month", "first 3 months").
+String formatIntroDuration(String lang, int months) {
+  switch (lang) {
+    case 'hi':
+      if (months == 1) return 'पहला महीना';
+      if (months == 12) return 'पहला साल';
+      return 'पहले $months महीने';
+    case 'en':
+      if (months == 1) return '1st month';
+      if (months == 12) return '1st year';
+      return 'first $months months';
+    case 'mr':
+    default:
+      if (months == 1) return 'पहिला महिना';
+      if (months == 12) return 'पहिले वर्ष';
+      return 'पहिले ${_mrDigits(months)} महिने';
+  }
+}
+
+/// Formats when an introductory period ends (e.g. "1 month", "3 months", "1 year").
+String formatIntroEndDuration(String lang, int months) {
+  switch (lang) {
+    case 'hi':
+      if (months == 1) return '1 महीने';
+      if (months == 12) return '1 साल';
+      return '$months महीने';
+    case 'en':
+      if (months == 1) return '1 month';
+      if (months == 12) return '1 year';
+      return '$months months';
+    case 'mr':
+    default:
+      if (months == 1) return '१ महिना';
+      if (months == 12) return '१ वर्ष';
+      return '${_mrDigits(months)} महिने';
   }
 }
 
@@ -302,8 +426,9 @@ class PremiumBlurredGate extends ConsumerWidget {
 void showPremiumPaywallSheet(
   BuildContext context,
   WidgetRef ref,
-  String langCode,
-) {
+  String langCode, {
+  @visibleForTesting Map<String, StoreOfferInfo>? offerOverrides,
+}) {
   if (!ref.read(featureEnabledProvider(AppRemoteConfig.premiumPaywall))) return;
   final isPremium = ref.read(isPremiumProvider);
   if (!isPremium) {
@@ -314,7 +439,7 @@ void showPremiumPaywallSheet(
     );
   }
 
-  // Reset selected plan to the first (recommended annual)
+  // Reset selected plan to the first (monthly)
   ref.read(selectedPlanIndexProvider.notifier).state = 0;
 
   showModalBottomSheet(
@@ -322,7 +447,10 @@ void showPremiumPaywallSheet(
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) {
-      return _SubscriptionPaywallSheet(langCode: langCode);
+      return _SubscriptionPaywallSheet(
+        langCode: langCode,
+        offerOverrides: offerOverrides,
+      );
     },
   );
 }
@@ -332,8 +460,12 @@ String _mrDigits(int n) =>
 
 class _SubscriptionPaywallSheet extends ConsumerStatefulWidget {
   final String langCode;
+  final Map<String, StoreOfferInfo>? offerOverrides;
 
-  const _SubscriptionPaywallSheet({required this.langCode});
+  const _SubscriptionPaywallSheet({
+    required this.langCode,
+    this.offerOverrides,
+  });
 
   @override
   ConsumerState<_SubscriptionPaywallSheet> createState() =>
@@ -346,27 +478,42 @@ class _SubscriptionPaywallSheetState
   late AnimationController _shimmerController;
   bool _isPurchasing = false;
 
-  /// Festive offer price per product ID, filled once Play returns products.
-  /// Plans with a free trial for this account are left out, since checkout
-  /// picks the trial for them.
-  Map<String, int> _festivePrices = const {};
-
-  /// Free-trial length per product ID for this account.
-  Map<String, int> _trialDays = const {};
+  /// Effective Google Play offer details per product ID once loaded.
+  Map<String, StoreOfferInfo> _offerInfo = const {};
 
   /// Until Play answers, plans are presented with the trial.
   bool _offersLoaded = false;
 
-  bool get _hasFestiveOffer => _festivePrices.isNotEmpty;
+  bool get _hasIntroOffer => _offerInfo.values.any((o) => o.hasIntroOffer);
 
   bool _hasTrial(SubscriptionPlan plan) =>
-      !_offersLoaded || _trialDays.containsKey(plan.productId);
+      !_offersLoaded || (_offerInfo[plan.productId]?.isTrial ?? false);
 
-  int _trialDaysFor(SubscriptionPlan plan) => _trialDays[plan.productId] ?? 7;
+  int _trialDaysFor(SubscriptionPlan plan) =>
+      _offerInfo[plan.productId]?.trialDays ?? 7;
+
+  StoreOfferInfo? _infoFor(SubscriptionPlan plan) => _offerInfo[plan.productId];
+
+  String _recurringPriceLabel(SubscriptionPlan plan) =>
+      _infoFor(plan)?.recurringFormattedPrice ?? '₹${plan.priceInr}';
+
+  int _recurringMonths(SubscriptionPlan plan) =>
+      _infoFor(plan)?.recurringDurationMonths ?? plan.durationMonths;
 
   @override
   void initState() {
     super.initState();
+    if (widget.offerOverrides != null) {
+      _offerInfo = widget.offerOverrides!;
+      _offersLoaded = true;
+    } else if (SubscriptionService.instance.hasLoadedStoreProducts) {
+      _offerInfo = {
+        for (final plan in kSubscriptionPlans)
+          if (SubscriptionService.instance.offerInfoFor(plan) != null)
+            plan.productId: SubscriptionService.instance.offerInfoFor(plan)!,
+      };
+      _offersLoaded = _offerInfo.isNotEmpty;
+    }
     _shimmerController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
@@ -375,7 +522,9 @@ class _SubscriptionPaywallSheetState
       _shimmerController.value = 0.5;
     } else {
       _shimmerController.repeat();
-      _loadOffers();
+      if (widget.offerOverrides == null) {
+        _loadOffers();
+      }
     }
   }
 
@@ -387,65 +536,52 @@ class _SubscriptionPaywallSheetState
       await service.refreshProducts();
     }
     if (service.storeProducts.isEmpty) return;
-    final prices = <String, int>{};
-    final trials = <String, int>{};
+    final offers = <String, StoreOfferInfo>{};
     for (final plan in kSubscriptionPlans) {
-      final days = service.freeTrialDays(plan.productId);
-      if (days != null) {
-        trials[plan.productId] = days;
-        continue;
-      }
-      final price = service.festiveOfferPrice(plan.productId);
-      if (price != null) prices[plan.productId] = price;
+      final info = service.offerInfoFor(plan);
+      if (info != null) offers[plan.productId] = info;
     }
-    if (!mounted) return;
+    if (!mounted || offers.isEmpty) return;
     setState(() {
-      _festivePrices = prices;
-      _trialDays = trials;
+      _offerInfo = offers;
       _offersLoaded = true;
     });
   }
 
   String _trialTerms(String lang, SubscriptionPlan plan) {
     final d = _trialDaysFor(plan);
-    final m = plan.durationMonths;
-    final p = plan.priceInr;
+    final recurring = formatRecurringCycle(
+      lang,
+      _recurringPriceLabel(plan),
+      _recurringMonths(plan),
+    );
     switch (lang) {
       case 'hi':
-        if (m == 1) return '$d दिन मुफ्त, फिर ₹$p/महीना';
-        if (m == 12) return '$d दिन मुफ्त, फिर ₹$p/साल';
-        return '$d दिन मुफ्त, फिर हर $m महीने ₹$p';
+        return '$d दिन मुफ्त (बाद में $recurring)';
       case 'en':
-        if (m == 1) return '$d days free, then ₹$p/month';
-        if (m == 12) return '$d days free, then ₹$p/year';
-        return '$d days free, then ₹$p every $m months';
+        return '$d days free, then $recurring';
       case 'mr':
       default:
-        final days = _mrDigits(d);
-        final price = _mrDigits(p);
-        if (m == 1) return '$days दिवस मोफत, नंतर ₹$price/महिना';
-        if (m == 12) return '$days दिवस मोफत, नंतर ₹$price/वर्ष';
-        return '$days दिवस मोफत, नंतर दर ${_mrDigits(m)} महिन्यांनी ₹$price';
+        return '${_mrDigits(d)} दिवस मोफत, नंतर $recurring';
     }
   }
 
-  String _festiveTerms(String lang, SubscriptionPlan plan, int offerPrice) {
-    final m = plan.durationMonths;
-    final regular = plan.priceInr;
+  String _introTerms(String lang, SubscriptionPlan plan, StoreOfferInfo info) {
+    final introPrice = info.introFormattedPrice ?? '₹${info.introPriceAmount}';
+    final introPeriod = formatIntroDuration(lang, info.introDurationMonths);
+    final recurring = formatRecurringCycle(
+      lang,
+      info.recurringFormattedPrice,
+      info.recurringDurationMonths,
+    );
     switch (lang) {
       case 'hi':
-        if (m == 1) return 'पहला महीना ₹$offerPrice, फिर ₹$regular/महीना';
-        if (m == 12) return 'पहला साल ₹$offerPrice, फिर ₹$regular/साल';
-        return 'पहले $m महीने ₹$offerPrice, फिर ₹$regular';
+        return '$introPeriod $introPrice, फिर $recurring';
       case 'en':
-        if (m == 1) return '₹$offerPrice for 1st month, then ₹$regular/month';
-        if (m == 12) return '₹$offerPrice for 1st year, then ₹$regular/year';
-        return '₹$offerPrice for first $m months, then ₹$regular';
+        return '$introPrice for $introPeriod, then $recurring';
       case 'mr':
       default:
-        if (m == 1) return 'पहिला महिना ₹$offerPrice, नंतर ₹$regular/महिना';
-        if (m == 12) return 'पहिले वर्ष ₹$offerPrice, नंतर ₹$regular/वर्ष';
-        return 'पहिले $m महिने ₹$offerPrice, नंतर ₹$regular';
+        return '$introPeriod $introPrice, नंतर $recurring';
     }
   }
 
@@ -515,14 +651,21 @@ class _SubscriptionPaywallSheetState
 
             // Benefits list
             _buildBenefits(lang),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
+
+            // Selected plan offer & cancellation terms summary
+            _buildSelectedPlanTermsCard(
+              lang,
+              kSubscriptionPlans[selectedIndex],
+            ),
+            const SizedBox(height: 12),
 
             // Subscribe Button
             _buildSubscribeButton(lang, selectedIndex, isPremium),
             const SizedBox(height: 10),
 
-            // Restore purchase + Dev toggle
-            _buildFooterActions(lang, isPremium),
+            // Restore purchase + Terms + Dynamic Legal Footnote
+            _buildFooterActions(lang, selectedIndex, isPremium),
           ],
         ),
       ),
@@ -577,20 +720,22 @@ class _SubscriptionPaywallSheetState
   }
 
   Widget _buildTrialBanner(String lang) {
-    final trial = !_offersLoaded || _trialDays.isNotEmpty;
-    final festive = !trial && _hasFestiveOffer;
+    final trial =
+        !_offersLoaded || _offerInfo.values.any((o) => o.isTrial);
+    final festive = !trial && _hasIntroOffer;
     if (!trial && !festive) return const SizedBox.shrink();
     final base = festive ? const Color(0xFFE65100) : const Color(0xFF2E7D32);
     final glow = festive ? const Color(0xFFFFA000) : const Color(0xFF43A047);
     final String text;
     if (festive) {
       text = lang == 'en'
-          ? '🪔 Diwali Offer — Limited time only!'
+          ? '🪔 Diwali Intro Offer — Discounted 1st period, cancel anytime'
           : (lang == 'hi'
-                ? '🪔 दिवाली ऑफर — सीमित समय के लिए!'
-                : '🪔 दिवाळी ऑफर — मर्यादित काळासाठी!');
+                ? '🪔 दिवाली ऑफर — पहली अवधि पर छूट, कभी भी रद्द करें'
+                : '🪔 दिवाळी ऑफर — पहिल्या कालावधीवर सवलत, कधीही रद्द करा');
     } else {
-      final d = _trialDays.values.isEmpty ? 7 : _trialDays.values.first;
+      final trialEntry = _offerInfo.values.where((o) => o.isTrial).firstOrNull;
+      final d = trialEntry?.trialDays ?? 7;
       text = lang == 'en'
           ? '🎉 $d Days FREE Trial — cancel anytime'
           : (lang == 'hi'
@@ -656,17 +801,21 @@ class _SubscriptionPaywallSheetState
     required int index,
     required String lang,
   }) {
-    final offerPrice = _festivePrices[plan.productId];
-    final strikePrice = offerPrice != null ? plan.priceInr : plan.mrpInr;
-    final shownPrice = offerPrice ?? plan.priceInr;
-    final discount = offerPrice != null
-        ? (((plan.priceInr - offerPrice) / plan.priceInr) * 100).round()
+    final info = _infoFor(plan);
+    final hasIntro = info != null && info.hasIntroOffer;
+    final recurringAmount = info?.recurringPriceAmount ?? plan.priceInr;
+    final recurringLabel = _recurringPriceLabel(plan);
+    final strikeLabel = hasIntro ? recurringLabel : '₹${plan.mrpInr}';
+    final shownLabel = hasIntro
+        ? (info.introFormattedPrice ?? '₹${info.introPriceAmount}')
+        : recurringLabel;
+    final discount = hasIntro && info.introPriceAmount != null && recurringAmount > 0
+        ? (((recurringAmount - info.introPriceAmount!) / recurringAmount) * 100).round()
         : plan.discountPercent;
     return GestureDetector(
       onTap: () {
         ref.read(selectedPlanIndexProvider.notifier).state = index;
         BackendService.trackEvent('plan_select', item: plan.productId);
-        _purchase(plan, lang, source: 'plan_card');
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -769,9 +918,9 @@ class _SubscriptionPaywallSheetState
                         height: 1.2,
                       ),
                     )
-                  else if (offerPrice != null)
+                  else if (hasIntro)
                     Text(
-                      _festiveTerms(lang, plan, offerPrice),
+                      _introTerms(lang, plan, info),
                       style: GoogleFonts.mukta(
                         fontSize: 12,
                         color: const Color(0xFFE65100),
@@ -779,15 +928,20 @@ class _SubscriptionPaywallSheetState
                         height: 1.2,
                       ),
                     )
-                  else if (plan.durationMonths > 1)
+                  else if (_recurringMonths(plan) > 1)
                     Text(
-                      lang == 'en'
-                          ? '₹${plan.perMonth}/month'
-                          : (lang == 'hi'
-                                ? '₹${plan.perMonth}/महीना'
-                                : '₹${plan.perMonth}/महिना'),
+                      '${formatRecurringCycle(lang, recurringLabel, _recurringMonths(plan))} (₹${plan.perMonth}/${lang == 'en' ? 'mo' : 'मा.'})',
                       style: GoogleFonts.mukta(
-                        fontSize: 13,
+                        fontSize: 12.5,
+                        color: const Color(0xFF2E7D32),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    )
+                  else
+                    Text(
+                      formatRecurringCycle(lang, recurringLabel, 1),
+                      style: GoogleFonts.mukta(
+                        fontSize: 12.5,
                         color: const Color(0xFF2E7D32),
                         fontWeight: FontWeight.w600,
                       ),
@@ -796,13 +950,13 @@ class _SubscriptionPaywallSheetState
               ),
             ),
 
-            // Price column with strikethrough MRP
+            // Price column with strikethrough MRP & period caption
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                // Strikethrough MRP
+                // Strikethrough MRP / regular price
                 Text(
-                  '₹$strikePrice',
+                  strikeLabel,
                   style: GoogleFonts.mukta(
                     fontSize: 12,
                     color: Colors.grey.shade600,
@@ -813,15 +967,26 @@ class _SubscriptionPaywallSheetState
                 ),
                 // Actual price
                 Text(
-                  plan.durationMonths == 1 && offerPrice == null
-                      ? (lang == 'en' ? '₹$shownPrice/mo' : '₹$shownPrice/मा.')
-                      : '₹$shownPrice',
+                  plan.durationMonths == 1 && !hasIntro
+                      ? (lang == 'en' ? '$shownLabel/mo' : '$shownLabel/मा.')
+                      : shownLabel,
                   style: GoogleFonts.mukta(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF8B1D18),
+                    height: 1.05,
                   ),
                 ),
+                if (hasIntro)
+                  Text(
+                    formatIntroDuration(lang, info.introDurationMonths),
+                    style: GoogleFonts.mukta(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFFE65100),
+                      height: 1.1,
+                    ),
+                  ),
               ],
             ),
             const SizedBox(width: 6),
@@ -1038,6 +1203,94 @@ class _SubscriptionPaywallSheetState
     }
   }
 
+  Widget _buildSelectedPlanTermsCard(String lang, SubscriptionPlan plan) {
+    final info = _infoFor(plan);
+    final isTrial = _hasTrial(plan);
+    final hasIntro = !isTrial && info != null && info.hasIntroOffer;
+    final recurring = formatRecurringCycle(
+      lang,
+      _recurringPriceLabel(plan),
+      _recurringMonths(plan),
+    );
+    final String summary;
+
+    if (isTrial) {
+      final d = _trialDaysFor(plan);
+      summary = lang == 'en'
+          ? '• Offer ends: Your $d-day free trial ends after $d days.\n'
+                '• Cost after trial: Automatically renews at $recurring once the trial ends.\n'
+                '• How to cancel: Cancel anytime at least 24 hours before the trial ends via Google Play Store → Profile → Payments & subscriptions → Subscriptions → BhaktiDhara → Cancel.'
+          : (lang == 'hi'
+                ? '• ऑफर समाप्ति: $d दिन का मुफ्त ट्रायल $d दिन बाद समाप्त होगा।\n'
+                      '• ट्रायल के बाद शुल्क: ट्रायल समाप्त होने पर $recurring की दर से स्वतः नवीनीकरण होगा।\n'
+                      '• रद्द कैसे करें: ट्रायल खत्म होने से कम से कम 24 घंटे पहले Google Play Store → प्रोफाइल → भुगतान और सदस्यताएं → सदस्यता → BhaktiDhara → रद्द करें से कभी भी रद्द करें।'
+                : '• ऑफर समाप्ती: तुमचा ${_mrDigits(d)} दिवसांचा मोफत ट्रायल ${_mrDigits(d)} दिवसांनंतर संपेल.\n'
+                      '• ट्रायलनंतर शुल्क: ट्रायल संपल्यानंतर $recurring दराने सदस्यता आपोआप रिन्यू होईल.\n'
+                      '• रद्द कसे करावे: ट्रायल संपण्याच्या किमान २४ तास आधी Google Play Store → प्रोफाईल → पेमेंट्स आणि सदस्यता → BhaktiDhara → सदस्यता रद्द करा मधून कधीही रद्द करा.');
+    } else if (hasIntro) {
+      final introPrice = info.introFormattedPrice ?? '₹${info.introPriceAmount}';
+      final introPeriod = formatIntroDuration(lang, info.introDurationMonths);
+      final introEnd = formatIntroEndDuration(lang, info.introDurationMonths);
+      summary = lang == 'en'
+          ? '• Offer ends: Pay $introPrice today for $introPeriod. Introductory pricing ends after $introEnd.\n'
+                '• Cost after offer: Automatically renews at $recurring once the introductory period ends.\n'
+                '• How to cancel: Cancel anytime at least 24 hours before renewal via Google Play Store → Profile → Payments & subscriptions → Subscriptions → BhaktiDhara → Cancel.'
+          : (lang == 'hi'
+                ? '• ऑफर समाप्ति: $introPeriod के लिए आज $introPrice दें। यह शुरुआती ऑफर $introEnd बाद समाप्त होगा।\n'
+                      '• ऑफर के बाद शुल्क: शुरुआती अवधि समाप्त होने पर $recurring की दर से स्वतः नवीनीकरण होगा।\n'
+                      '• रद्द कैसे करें: नवीनीकरण से कम से कम 24 घंटे पहले Google Play Store → प्रोफाइल → भुगतान और सदस्यताएं → सदस्यता → BhaktiDhara → रद्द करें से कभी भी रद्द करें।'
+                : '• ऑफर समाप्ती: $introPeriod साठी आज $introPrice भरा. ही प्रारंभिक ऑफर $introEnd नंतर संपेल.\n'
+                      '• ऑफरनंतर शुल्क: प्रारंभिक कालावधी संपल्यानंतर $recurring दराने सदस्यता आपोआप रिन्यू होईल.\n'
+                      '• रद्द कसे करावे: नूतनीकरणाच्या किमान २४ तास आधी Google Play Store → प्रोफाईल → पेमेंट्स आणि सदस्यता → BhaktiDhara → सदस्यता रद्द करा मधून कधीही रद्द करा.');
+    } else {
+      summary = lang == 'en'
+          ? '• Billing & renewal: Charged $recurring today and renews automatically each billing period until cancelled.\n'
+                '• How to cancel: Cancel anytime at least 24 hours before renewal via Google Play Store → Profile → Payments & subscriptions → Subscriptions → BhaktiDhara → Cancel.'
+          : (lang == 'hi'
+                ? '• बिलिंग व नवीनीकरण: आज $recurring शुल्क लगेगा और रद्द करने तक हर अवधि में स्वतः नवीनीकरण होगा।\n'
+                      '• रद्द कैसे करें: नवीनीकरण से कम से कम 24 घंटे पहले Google Play Store → प्रोफाइल → भुगतान और सदस्यताएं → सदस्यता → BhaktiDhara → रद्द करें से कभी भी रद्द करें।'
+                : '• बिलिंग व नूतनीकरण: आज $recurring शुल्क आकारले जाईल आणि रद्द करेपर्यंत प्रत्येक कालावधीत आपोआप रिन्यू होईल.\n'
+                      '• रद्द कसे करावे: नूतनीकरणाच्या किमान २४ तास आधी Google Play Store → प्रोफाईल → पेमेंट्स आणि सदस्यता → BhaktiDhara → सदस्यता रद्द करा मधून कधीही रद्द करा.');
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF8E8),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFD4AF37), width: 1.0),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            lang == 'en'
+                ? 'Offer Terms & How to Cancel'
+                : (lang == 'hi'
+                      ? 'ऑफर के नियम व रद्द करने की विधि'
+                      : 'ऑफरच्या अटी व रद्द करण्याची पद्धत'),
+            style: GoogleFonts.mukta(
+              fontSize: 12.5,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF7A0C08),
+              height: 1.2,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            summary,
+            style: GoogleFonts.mukta(
+              fontSize: 11.5,
+              color: const Color(0xFF3E2D1C),
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSubscribeButton(String lang, int selectedIndex, bool isPremium) {
     final plan = kSubscriptionPlans[selectedIndex];
 
@@ -1113,44 +1366,93 @@ class _SubscriptionPaywallSheetState
   }
 
   String _subscribeButtonText(String lang, SubscriptionPlan plan) {
-    final offerPrice = _festivePrices[plan.productId];
-    if (offerPrice != null) {
-      switch (lang) {
-        case 'hi':
-          return 'दिवाली ऑफर पाएं • ${plan.labelHi()} ₹$offerPrice';
-        case 'en':
-          return 'Get Diwali Offer • ${plan.labelEn()} ₹$offerPrice';
-        case 'mr':
-        default:
-          return 'दिवाळी ऑफर मिळवा • ${plan.labelMr()} ₹$offerPrice';
-      }
-    }
+    final info = _infoFor(plan);
     if (_hasTrial(plan)) {
       final d = _trialDaysFor(plan);
+      final recurring = formatRecurringCycle(
+        lang,
+        _recurringPriceLabel(plan),
+        _recurringMonths(plan),
+      );
       switch (lang) {
         case 'hi':
-          return '$d दिन मुफ्त ट्रायल शुरू करें';
+          return '$d दिन मुफ्त ट्रायल शुरू करें (फिर $recurring)';
         case 'en':
-          return 'Start $d-Day Free Trial';
+          return 'Start $d-Day Free Trial (then $recurring)';
         case 'mr':
         default:
-          return '${_mrDigits(d)} दिवस मोफत ट्रायल सुरू करा';
+          return '${_mrDigits(d)} दिवस मोफत ट्रायल सुरू करा (नंतर $recurring)';
       }
     }
+    if (info != null && info.hasIntroOffer) {
+      final introPrice = info.introFormattedPrice ?? '₹${info.introPriceAmount}';
+      final recurring = formatRecurringCycle(
+        lang,
+        info.recurringFormattedPrice,
+        info.recurringDurationMonths,
+      );
+      switch (lang) {
+        case 'hi':
+          return 'दिवाली ऑफर पाएं • $introPrice (फिर $recurring)';
+        case 'en':
+          return 'Get Intro Offer • $introPrice (then $recurring)';
+        case 'mr':
+        default:
+          return 'दिवाळी ऑफर मिळवा • $introPrice (नंतर $recurring)';
+      }
+    }
+    final recurring = formatRecurringCycle(
+      lang,
+      _recurringPriceLabel(plan),
+      _recurringMonths(plan),
+    );
     switch (lang) {
       case 'hi':
-        return 'सदस्यता लें • ${plan.labelHi()} ₹${plan.priceInr}';
+        return 'सदस्यता लें • ${plan.labelHi()} ($recurring)';
       case 'en':
-        return 'Subscribe • ${plan.labelEn()} ₹${plan.priceInr}';
+        return 'Subscribe • ${plan.labelEn()} ($recurring)';
       case 'mr':
       default:
-        return 'सदस्यता घ्या • ${plan.labelMr()} ₹${plan.priceInr}';
+        return 'सदस्यता घ्या • ${plan.labelMr()} ($recurring)';
     }
   }
 
-  Widget _buildFooterActions(String lang, bool isPremium) {
+  Widget _buildFooterActions(String lang, int selectedIndex, bool isPremium) {
     final isEn = lang == 'en';
     final isHi = lang == 'hi';
+    final selectedPlan = kSubscriptionPlans[selectedIndex];
+    final info = _infoFor(selectedPlan);
+    final isTrial = _hasTrial(selectedPlan);
+    final hasIntro = !isTrial && info != null && info.hasIntroOffer;
+    final recurring = formatRecurringCycle(
+      lang,
+      _recurringPriceLabel(selectedPlan),
+      _recurringMonths(selectedPlan),
+    );
+    final String legalNote;
+    if (isTrial) {
+      final d = _trialDaysFor(selectedPlan);
+      legalNote = isEn
+          ? '• Trial & Renewal: Free for $d days. After the $d-day trial ends, your Google Play account is charged $recurring and renews automatically unless cancelled at least 24 hours before the trial ends.\n• Cancel Anytime: Open Google Play Store → Payments & subscriptions → Subscriptions → BhaktiDhara → Cancel (or tap Manage / Cancel Subscription above).'
+          : (isHi
+                ? '• ट्रायल व नवीनीकरण: $d दिन मुफ्त। $d दिन का ट्रायल समाप्त होने पर $recurring का शुल्क लगेगा और रद्द न करने पर स्वतः नवीनीकरण होगा।\n• कभी भी रद्द करें: Google Play Store → भुगतान और सदस्यताएं → सदस्यता → BhaktiDhara → रद्द करें (या ऊपर सदस्यता प्रबंधित / रद्द करें बटन दबाएं)।'
+                : '• ट्रायल व नूतनीकरण: ${_mrDigits(d)} दिवस मोफत. ${_mrDigits(d)} दिवसांचा ट्रायल संपल्यानंतर $recurring शुल्क आकारले जाईल आणि किमान २४ तास आधी रद्द न केल्यास सदस्यता आपोआप रिन्यू होईल.\n• कधीही रद्द करा: Google Play Store → पेमेंट्स आणि सदस्यता → BhaktiDhara → रद्द करा (किंवा वरील सदस्यता व्यवस्थापित / रद्द करा बटण वापरा).');
+    } else if (hasIntro) {
+      final introPrice = info.introFormattedPrice ?? '₹${info.introPriceAmount}';
+      final introPeriod = formatIntroDuration(lang, info.introDurationMonths);
+      final introEnd = formatIntroEndDuration(lang, info.introDurationMonths);
+      legalNote = isEn
+          ? '• Intro Offer & Renewal: Charged $introPrice today for $introPeriod. After $introEnd, your subscription automatically renews at $recurring unless cancelled at least 24 hours before the offer ends.\n• Cancel Anytime: Open Google Play Store → Payments & subscriptions → Subscriptions → BhaktiDhara → Cancel (or tap Manage / Cancel Subscription above).'
+          : (isHi
+                ? '• शुरुआती ऑफर व नवीनीकरण: $introPeriod के लिए आज $introPrice शुल्क लगेगा। $introEnd बाद, रद्द न करने पर $recurring की दर से स्वतः नवीनीकरण होगा।\n• कभी भी रद्द करें: Google Play Store → भुगतान और सदस्यताएं → सदस्यता → BhaktiDhara → रद्द करें (या ऊपर सदस्यता प्रबंधित / रद्द करें बटन दबाएं)।'
+                : '• प्रारंभिक ऑफर व नूतनीकरण: $introPeriod साठी आज $introPrice शुल्क आकारले जाईल. $introEnd नंतर, किमान २४ तास आधी रद्द न केल्यास $recurring दराने आपोआप रिन्यू होईल.\n• कधीही रद्द करा: Google Play Store → पेमेंट्स आणि सदस्यता → BhaktiDhara → रद्द करा (किंवा वरील सदस्यता व्यवस्थापित / रद्द करा बटण वापरा).');
+    } else {
+      legalNote = isEn
+          ? '• Auto-Renewal: Charged $recurring upon confirmation and renews automatically unless cancelled at least 24 hours before the end of the current period.\n• Cancel Anytime: Open Google Play Store → Payments & subscriptions → Subscriptions → BhaktiDhara → Cancel (or tap Manage / Cancel Subscription above).'
+          : (isHi
+                ? '• स्वतः नवीनीकरण: पुष्टि पर $recurring शुल्क लगेगा और वर्तमान अवधि समाप्त होने से 24 घंटे पहले रद्द न करने पर स्वतः नवीनीकरण होगा।\n• कभी भी रद्द करें: Google Play Store → भुगतान और सदस्यताएं → सदस्यता → BhaktiDhara → रद्द करें।'
+                : '• स्वयं-नूतनीकरण: पुष्टीनंतर $recurring शुल्क आकारले जाईल आणि कालावधी संपण्याच्या २४ तास आधी रद्द न केल्यास आपोआप रिन्यू होईल.\n• कधीही रद्द करा: Google Play Store → पेमेंट्स आणि सदस्यता → BhaktiDhara → रद्द करा.');
+    }
 
     return Column(
       children: [
@@ -1258,7 +1560,9 @@ class _SubscriptionPaywallSheetState
             // Privacy Policy
             GestureDetector(
               onTap: () async {
-                final uri = Uri.parse('http://46.225.142.210/privacy.html');
+                final uri = Uri.parse(
+                  'https://adityakaldhone.github.io/BhaktiDhara/privacy.html',
+                );
                 if (await canLaunchUrl(uri)) {
                   await launchUrl(uri, mode: LaunchMode.externalApplication);
                 } else if (mounted) {
@@ -1280,7 +1584,7 @@ class _SubscriptionPaywallSheetState
         ),
         const SizedBox(height: 12),
 
-        // 3. Clear Legal Auto-Renewal & 7-Day Trial Footnote (Mandatory under FTC & Google Play)
+        // 3. Clear Plan-Aware Legal Auto-Renewal, Offer & Cancellation Footnote
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
@@ -1289,11 +1593,7 @@ class _SubscriptionPaywallSheetState
             border: Border.all(color: const Color(0xFFEADBCE), width: 0.8),
           ),
           child: Text(
-            isEn
-                ? '• Auto-Renewal: Renews automatically unless cancelled at least 24 hours before the end of the current period or 7-day trial.\n• Charges: Your Google Play account is charged upon confirmation or trial completion.\n• Cancel Anytime: You can pause or cancel anytime via Google Play Subscriptions.'
-                : (isHi
-                      ? '• स्वतः नवीनीकरण: वर्तमान अवधि या 7-दिवसीय ट्रायल समाप्त होने से 24 घंटे पहले रद्द न करने पर स्वतः नवीनीकरण होगा।\n• शुल्क: ट्रायल समाप्त होने पर Google Play खाते से शुल्क लिया जाएगा।\n• कभी भी रद्द करें: Google Play Store > सदस्यताएं में जाकर कभी भी रद्द कर सकते हैं।'
-                      : '• स्वयं-नूतनीकरण: सध्याचा कालावधी किंवा ७-दिवसीय ट्रायल संपण्याच्या २४ तास आधी रद्द न केल्यास सदस्यता आपोआप रिन्यू होईल.\n• शुल्क आकारणी: ट्रायल संपल्यानंतर Google Play खात्यातून शुल्क आकारले जाईल.\n• कधीही रद्द करा: आपण Google Play Store > सदस्यतेमधून कधीही रद्द करू शकता.'),
+            legalNote,
             textAlign: TextAlign.center,
             style: GoogleFonts.mukta(
               fontSize: 11,
@@ -1357,15 +1657,15 @@ void showSubscriptionTermsDialog(BuildContext context, String lang) {
               _buildTermsSection(
                 icon: Icons.card_giftcard_rounded,
                 title: isEn
-                    ? '2. 7-Day Free Trial'
+                    ? '2. Free Trials & Introductory Offers'
                     : (isHi
-                          ? '2. 7 दिन का मुफ्त ट्रायल'
-                          : '2. ७ दिवस मोफत ट्रायल'),
+                          ? '2. मुफ्त ट्रायल व शुरुआती ऑफर'
+                          : '2. मोफत ट्रायल व प्रारंभिक ऑफर'),
                 description: isEn
-                    ? 'Eligible new subscribers receive 7 days of free access. If you do not cancel before the 7-day trial ends, your Google Play account will automatically be charged the selected plan price.'
+                    ? 'Eligible new subscribers may receive a 7-day free trial or an introductory first-period discount (e.g., Diwali Offer). When the free trial or introductory period ends, your Google Play account automatically renews at the regular plan price shown in your cart (₹51/month, ₹129 every 3 months, ₹229 every 6 months, or ₹399/year) unless cancelled at least 24 hours before the offer ends.'
                     : (isHi
-                          ? 'नए उपयोगकर्ताओं को 7 दिन का निःशुल्क ट्रायल मिलता है। 7 दिन समाप्त होने से पहले रद्द न करने पर चयनित प्लान की राशि काटी जाएगी।'
-                          : 'नवीन वापरकर्त्यांना ७ दिवसांचा मोफत ट्रायल मिळतो. ७ दिवस संपण्यापूर्वी रद्द न केल्यास निवडलेल्या योजनेची रक्कम आकारली जाईल.'),
+                          ? 'पात्र उपयोगकर्ताओं को 7 दिन का मुफ्त ट्रायल या शुरुआती अवधि की छूट (जैसे दिवाली ऑफर) मिल सकती है। ट्रायल या शुरुआती अवधि समाप्त होने पर, यदि आपने समाप्ति से कम से कम 24 घंटे पहले रद्द नहीं किया है, तो आपकी सदस्यता नियमित प्लान मूल्य (₹51/माह, हर 3 महीने ₹129, हर 6 महीने ₹229, या ₹399/साल) पर स्वतः नवीनीकृत हो जाएगी।'
+                          : 'पात्र वापरकर्त्यांना ७ दिवसांचा मोफत ट्रायल किंवा पहिल्या कालावधीवर सवलत (उदा. दिवाळी ऑफर) मिळू शकते. ट्रायल किंवा प्रारंभिक कालावधी संपण्याच्या किमान २४ तास आधी रद्द न केल्यास, तुमची सदस्यता नियमित प्लान दराने (₹५१/महिना, दर ३ महिन्यांनी ₹१२९, दर ६ महिन्यांनी ₹२२९ किंवा ₹३९९/वर्ष) आपोआप रिन्यू होईल.'),
               ),
               const SizedBox(height: 12),
               _buildTermsSection(

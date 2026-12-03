@@ -43,6 +43,9 @@ class DeityCutoutImage extends StatelessWidget {
 
 /// Portrait from asset and/or remote [imageUrl] (remote wins when set).
 class DeityPortraitImage extends StatelessWidget {
+  @visibleForTesting
+  static ImageProvider<Object> Function(String url)? testRemoteImageProvider;
+
   final String imageAsset;
   final String imageUrl;
   final BoxFit fit;
@@ -67,8 +70,9 @@ class DeityPortraitImage extends StatelessWidget {
   });
 
   Widget _assetImage() {
-    final effectiveHeight =
-        (cacheHeight == null && cacheWidth == null) ? 720 : cacheHeight;
+    final effectiveHeight = (cacheHeight == null && cacheWidth == null)
+        ? 720
+        : cacheHeight;
     return Image.asset(
       imageAsset,
       fit: fit,
@@ -86,8 +90,21 @@ class DeityPortraitImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = imageUrl.trim();
     if (url.isEmpty) return _assetImage();
-    final effectiveHeight =
-        (cacheHeight == null && cacheWidth == null) ? 720 : cacheHeight;
+    final effectiveHeight = (cacheHeight == null && cacheWidth == null)
+        ? 720
+        : cacheHeight;
+
+    final testProvider = testRemoteImageProvider;
+    if (testProvider != null) {
+      return Image(
+        image: testProvider(url),
+        fit: fit,
+        alignment: alignment,
+        height: height,
+        width: width,
+        errorBuilder: errorBuilder,
+      );
+    }
 
     return CachedNetworkImage(
       imageUrl: url,

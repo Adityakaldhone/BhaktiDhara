@@ -32,17 +32,18 @@ class BackendService {
 
   /// Installed version name with build number (e.g. "1.0.7+7"), read from platform.
   static Future<String> getAppVersion() => _appVersionFuture ??= () async {
-        try {
-          final info = await PackageInfo.fromPlatform();
-          final build = info.buildNumber.trim();
-          return build.isNotEmpty ? '${info.version}+$build' : info.version;
-        } catch (_) {
-          return '0.0.0';
-        }
-      }();
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final build = info.buildNumber.trim();
+      return build.isNotEmpty ? '${info.version}+$build' : info.version;
+    } catch (_) {
+      return '0.0.0';
+    }
+  }();
 
   /// Clean display version (e.g. "1.0.7") for UI display.
-  static Future<String> getAppDisplayVersion() => _appDisplayVersionFuture ??= () async {
+  static Future<String> getAppDisplayVersion() =>
+      _appDisplayVersionFuture ??= () async {
         try {
           return (await PackageInfo.fromPlatform()).version;
         } catch (_) {
@@ -53,38 +54,40 @@ class BackendService {
   static Future<({String model, String osVersion})>? _deviceDetailsFuture;
 
   /// Phone model (e.g. "Samsung SM-A525F") and OS version (e.g. "Android 14 (SDK 34)").
-  static Future<({String model, String osVersion})> getDeviceDetails() =>
-      _deviceDetailsFuture ??= () async {
-        try {
-          if (kIsWeb) return (model: '', osVersion: '');
-          final plugin = DeviceInfoPlugin();
-          if (Platform.isAndroid) {
-            final a = await plugin.androidInfo;
-            final brand = a.manufacturer.isEmpty
-                ? ''
-                : '${a.manufacturer[0].toUpperCase()}${a.manufacturer.substring(1)}';
-            final model = a.model.toLowerCase().startsWith(brand.toLowerCase())
-                ? a.model
-                : '$brand ${a.model}'.trim();
-            return (
-              model: model,
-              osVersion: 'Android ${a.version.release} (SDK ${a.version.sdkInt})',
-            );
-          }
-          if (Platform.isIOS) {
-            final i = await plugin.iosInfo;
-            return (model: i.utsname.machine, osVersion: 'iOS ${i.systemVersion}');
-          }
-        } catch (_) {}
-        return (model: '', osVersion: '');
-      }();
+  static Future<({String model, String osVersion})>
+  getDeviceDetails() => _deviceDetailsFuture ??= () async {
+    try {
+      if (kIsWeb) return (model: '', osVersion: '');
+      final plugin = DeviceInfoPlugin();
+      if (Platform.isAndroid) {
+        final a = await plugin.androidInfo;
+        final brand = a.manufacturer.isEmpty
+            ? ''
+            : '${a.manufacturer[0].toUpperCase()}${a.manufacturer.substring(1)}';
+        final model = a.model.toLowerCase().startsWith(brand.toLowerCase())
+            ? a.model
+            : '$brand ${a.model}'.trim();
+        return (
+          model: model,
+          osVersion: 'Android ${a.version.release} (SDK ${a.version.sdkInt})',
+        );
+      }
+      if (Platform.isIOS) {
+        final i = await plugin.iosInfo;
+        return (model: i.utsname.machine, osVersion: 'iOS ${i.systemVersion}');
+      }
+    } catch (_) {}
+    return (model: '', osVersion: '');
+  }();
 
   static const _anonIdKey = 'anon_device_id';
   static const _premiumKey = 'is_bhaktidhara_premium_member';
   static const _adminGrantedVipKey = 'vip_granted_by_admin';
 
   static const _keychain = FlutterSecureStorage(
-    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
   );
 
   static Future<String>? _deviceIdFuture;
@@ -131,7 +134,9 @@ class BackendService {
         var deviceId = hasSaved ? saved : null;
         try {
           final keychainId = await _keychain.read(key: _anonIdKey);
-          deviceId ??= (keychainId != null && keychainId.isNotEmpty) ? keychainId : null;
+          deviceId ??= (keychainId != null && keychainId.isNotEmpty)
+              ? keychainId
+              : null;
           deviceId ??= _randomDeviceId();
           if (keychainId != deviceId) {
             await _keychain.write(key: _anonIdKey, value: deviceId);
@@ -164,7 +169,10 @@ class BackendService {
     }
   }
 
-  static Future<bool> _migrateDeviceIdOnServer(String oldId, String newId) async {
+  static Future<bool> _migrateDeviceIdOnServer(
+    String oldId,
+    String newId,
+  ) async {
     if (backendUrl.trim().isEmpty) return false;
     try {
       final response = await http
@@ -238,8 +246,10 @@ class BackendService {
       final deviceId = await getAnonymousDeviceId();
       final prefs = await SharedPreferences.getInstance();
 
-      final effectiveName = (userName ?? prefs.getString(_devoteeNameKey) ?? '').trim();
-      final effectiveCity = (city ?? prefs.getString(_cachedCityKey) ?? '').trim();
+      final effectiveName = (userName ?? prefs.getString(_devoteeNameKey) ?? '')
+          .trim();
+      final effectiveCity = (city ?? prefs.getString(_cachedCityKey) ?? '')
+          .trim();
 
       if (city != null && city.isNotEmpty) {
         await prefs.setString(_cachedCityKey, city.trim());
@@ -283,7 +293,10 @@ class BackendService {
 
   /// Applies complimentary VIP granted from the admin dashboard.
   /// Revoking only removes premium that the admin granted, never a paid unlock.
-  static Future<void> _applyAdminVipGrant(SharedPreferences prefs, bool granted) async {
+  static Future<void> _applyAdminVipGrant(
+    SharedPreferences prefs,
+    bool granted,
+  ) async {
     final wasGranted = prefs.getBool(_adminGrantedVipKey) ?? false;
     final hasPremium = prefs.getBool(_premiumKey) ?? false;
     if (granted && !hasPremium) {
@@ -296,7 +309,10 @@ class BackendService {
   }
 
   /// Registers this device's FCM token so the admin dashboard can target it.
-  static Future<void> registerPushToken(String token, {required bool enabled}) async {
+  static Future<void> registerPushToken(
+    String token, {
+    required bool enabled,
+  }) async {
     if (backendUrl.trim().isEmpty || _isFlutterTest) return;
     try {
       final deviceId = await getAnonymousDeviceId();
@@ -329,13 +345,17 @@ class BackendService {
   /// Sends this install's GA4 `app_instance_id` to the backend so the Play RTDN
   /// webhook can report renewals / trial conversions via Measurement Protocol.
   /// Skips the request when the same ID was already synced, unless [force].
-  static Future<void> syncAppInstanceId({required String trigger, bool force = false}) async {
+  static Future<void> syncAppInstanceId({
+    required String trigger,
+    bool force = false,
+  }) async {
     if (backendUrl.trim().isEmpty || _isFlutterTest) return;
     try {
       final appInstanceId = await AnalyticsService.appInstanceId();
       if (appInstanceId == null || appInstanceId.isEmpty) return;
       final prefs = await SharedPreferences.getInstance();
-      if (!force && prefs.getString(_syncedAppInstanceKey) == appInstanceId) return;
+      if (!force && prefs.getString(_syncedAppInstanceKey) == appInstanceId)
+        return;
 
       final response = await http
           .post(
@@ -424,7 +444,11 @@ class BackendService {
 
   /// Records an anonymous feature-usage event (e.g. `aarti_open`) for the admin dashboard.
   /// Events are batched and sent a few seconds later; failures are silently dropped.
-  static void trackEvent(String name, {String? item, Map<String, dynamic>? props}) {
+  static void trackEvent(
+    String name, {
+    String? item,
+    Map<String, dynamic>? props,
+  }) {
     if (backendUrl.trim().isEmpty || _isFlutterTest) return;
     _pendingEvents.add({
       'name': name,
@@ -491,7 +515,10 @@ class BackendService {
         if (decoded is Map<String, dynamic>) {
           remoteConfig = AppRemoteConfig.fromJson(decoded);
           final prefs = await SharedPreferences.getInstance();
-          await prefs.setString(_remoteConfigKey, jsonEncode(remoteConfig.toJson()));
+          await prefs.setString(
+            _remoteConfigKey,
+            jsonEncode(remoteConfig.toJson()),
+          );
         }
       }
     } catch (_) {
@@ -506,28 +533,78 @@ class BackendService {
   /// Last remote aarti/deity catalog (cache or empty).
   static RemoteDevotionalCatalog remoteCatalog = RemoteDevotionalCatalog.empty;
 
-  /// Loads the last successful catalog fetch from disk.
-  static Future<RemoteDevotionalCatalog> loadCachedRemoteCatalog() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_remoteCatalogKey);
-      if (raw != null) {
-        final decoded = jsonDecode(raw);
-        if (decoded is Map) {
-          remoteCatalog = RemoteDevotionalCatalog.fromJson(
-            Map<String, dynamic>.from(decoded),
-            mediaBaseUrl: backendUrl,
-          );
+  static Future<RemoteDevotionalCatalog>? _catalogLoadInFlight;
+  static Future<RemoteDevotionalCatalog>? _catalogFetchInFlight;
+
+  static bool _hasCatalogContent(RemoteDevotionalCatalog catalog) =>
+      catalog.version.isNotEmpty ||
+      catalog.aartis.isNotEmpty ||
+      catalog.deities.isNotEmpty ||
+      catalog.aartiSort.isNotEmpty ||
+      catalog.deitySort.isNotEmpty;
+
+  /// Loads the last successful catalog fetch from disk, retaining any already
+  /// valid in-memory snapshot on read/decode failure.
+  static Future<RemoteDevotionalCatalog> loadCachedRemoteCatalog() {
+    return _catalogLoadInFlight ??= () async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.getString(_remoteCatalogKey);
+        if (raw != null && raw.isNotEmpty) {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) {
+            remoteCatalog = RemoteDevotionalCatalog.fromJson(
+              Map<String, dynamic>.from(decoded),
+              mediaBaseUrl: backendUrl,
+            );
+          }
         }
+      } catch (_) {
+        // Retain last valid in-memory remoteCatalog on malformed cache or error.
+      } finally {
+        _catalogLoadInFlight = null;
       }
-    } catch (_) {}
-    return remoteCatalog;
+      return remoteCatalog;
+    }();
   }
 
-  /// Fetches `/api/v1/catalog`; uses ETag when possible; falls back to cache.
-  static Future<RemoteDevotionalCatalog> fetchRemoteCatalog() async {
+  /// Fetches `/api/v1/catalog`; uses ETag when possible; coalesces overlapping
+  /// refreshes and retains the last valid snapshot/cache on errors or bad payloads.
+  static Future<RemoteDevotionalCatalog> fetchRemoteCatalog() {
+    if (_catalogFetchInFlight != null) return _catalogFetchInFlight!;
+    final future = _fetchRemoteCatalogInternal();
+    _catalogFetchInFlight = future;
+    return future.whenComplete(() {
+      if (identical(_catalogFetchInFlight, future)) {
+        _catalogFetchInFlight = null;
+      }
+    });
+  }
+
+  static Future<RemoteDevotionalCatalog> _fetchRemoteCatalogInternal() async {
     if (backendUrl.trim().isEmpty || _isFlutterTest) {
-      return await loadCachedRemoteCatalog();
+      return _hasCatalogContent(remoteCatalog)
+          ? remoteCatalog
+          : loadCachedRemoteCatalog();
+    }
+    final client = http.Client();
+    try {
+      return await fetchRemoteCatalogWithClient(client);
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Executes a catalog fetch against [client], updating disk cache only on valid
+  /// JSON object responses and preserving the last valid snapshot otherwise.
+  @visibleForTesting
+  static Future<RemoteDevotionalCatalog> fetchRemoteCatalogWithClient(
+    http.Client client, {
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
+    // Ensure any cached disk snapshot is hydrated first so ETag / fallback works.
+    if (!_hasCatalogContent(remoteCatalog)) {
+      await loadCachedRemoteCatalog();
     }
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -535,15 +612,17 @@ class BackendService {
       final headers = <String, String>{};
       if (etag.isNotEmpty) headers['If-None-Match'] = etag;
 
-      final response = await http
+      final response = await client
           .get(
             Uri.parse('${backendUrl.trim()}/api/v1/catalog'),
             headers: headers,
           )
-          .timeout(const Duration(seconds: 8));
+          .timeout(timeout);
 
       if (response.statusCode == 304) {
-        return await loadCachedRemoteCatalog();
+        return _hasCatalogContent(remoteCatalog)
+            ? remoteCatalog
+            : await loadCachedRemoteCatalog();
       }
 
       if (response.statusCode == 200) {
@@ -554,34 +633,46 @@ class BackendService {
             mediaBaseUrl: backendUrl,
           );
           remoteCatalog = catalog;
-          await prefs.setString(_remoteCatalogKey, jsonEncode(catalog.toJson()));
+          await prefs.setString(
+            _remoteCatalogKey,
+            jsonEncode(catalog.toJson()),
+          );
           final newEtag = response.headers['etag'] ?? response.headers['ETag'];
           if (newEtag != null && newEtag.isNotEmpty) {
             await prefs.setString(_remoteCatalogEtagKey, newEtag);
           } else if (catalog.version.isNotEmpty) {
-            await prefs.setString(_remoteCatalogEtagKey, '"${catalog.version}"');
+            await prefs.setString(
+              _remoteCatalogEtagKey,
+              '"${catalog.version}"',
+            );
           }
           return catalog;
         }
       }
     } catch (_) {
-      // Keep the cached catalog; bundled local aartis still work offline.
+      // Keep the last valid snapshot & cache; bundled local aartis still work offline.
     }
-    return loadCachedRemoteCatalog();
+    return _hasCatalogContent(remoteCatalog)
+        ? remoteCatalog
+        : loadCachedRemoteCatalog();
   }
 
   /// Live announcements for [locale]; empty when offline.
   static Future<List<AppAnnouncement>> fetchAnnouncements(String locale) async {
     if (backendUrl.trim().isEmpty || _isFlutterTest) return const [];
     try {
-      final uri = Uri.parse('${backendUrl.trim()}/api/v1/announcements')
-          .replace(queryParameters: {'locale': locale});
+      final uri = Uri.parse(
+        '${backendUrl.trim()}/api/v1/announcements',
+      ).replace(queryParameters: {'locale': locale});
       final response = await http.get(uri).timeout(const Duration(seconds: 5));
       if (response.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
         final list = decoded is Map ? decoded['announcements'] : null;
         if (list is List) {
-          return list.map(AppAnnouncement.fromJson).whereType<AppAnnouncement>().toList();
+          return list
+              .map(AppAnnouncement.fromJson)
+              .whereType<AppAnnouncement>()
+              .toList();
         }
       }
     } catch (_) {}
@@ -593,14 +684,18 @@ class BackendService {
     if (backendUrl.trim().isEmpty || _isFlutterTest) return const [];
     try {
       final deviceId = await getAnonymousDeviceId();
-      final uri = Uri.parse('${backendUrl.trim()}/api/v1/notifications')
-          .replace(queryParameters: {'deviceId': deviceId});
+      final uri = Uri.parse(
+        '${backendUrl.trim()}/api/v1/notifications',
+      ).replace(queryParameters: {'deviceId': deviceId});
       final response = await http.get(uri).timeout(const Duration(seconds: 5));
       if (response.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
         final list = decoded is Map ? decoded['notifications'] : null;
         if (list is List) {
-          return list.map(InAppNotification.fromJson).whereType<InAppNotification>().toList();
+          return list
+              .map(InAppNotification.fromJson)
+              .whereType<InAppNotification>()
+              .toList();
         }
       }
     } catch (_) {}
@@ -645,7 +740,10 @@ class BackendService {
     double? longitude,
     bool forceRefresh = false,
   }) async {
-    if (backendUrl.trim().isEmpty || remoteConfig.maintenanceMode || _isFlutterTest) return null;
+    if (backendUrl.trim().isEmpty ||
+        remoteConfig.maintenanceMode ||
+        _isFlutterTest)
+      return null;
 
     try {
       final queryParams = <String, String>{
@@ -658,18 +756,20 @@ class BackendService {
         if (longitude != null) 'lon': longitude.toString(),
       };
 
-      final uri = Uri.parse('${backendUrl.trim()}/api/v1/horoscope').replace(
-        queryParameters: queryParams,
-      );
+      final uri = Uri.parse(
+        '${backendUrl.trim()}/api/v1/horoscope',
+      ).replace(queryParameters: queryParams);
 
       final response = await http.get(uri).timeout(const Duration(seconds: 5));
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic>) {
-          if (decoded.containsKey('reading') && decoded['reading'] is Map<String, dynamic>) {
+          if (decoded.containsKey('reading') &&
+              decoded['reading'] is Map<String, dynamic>) {
             return decoded['reading'] as Map<String, dynamic>;
           }
-          if (decoded.containsKey('data') && decoded['data'] is Map<String, dynamic>) {
+          if (decoded.containsKey('data') &&
+              decoded['data'] is Map<String, dynamic>) {
             return decoded['data'] as Map<String, dynamic>;
           }
           return decoded;
@@ -693,7 +793,8 @@ class BackendService {
       langCode: langCode,
     );
     if (raw != null) {
-      final dateText = raw['cachedDate']?.toString() ?? raw['dateText']?.toString() ?? '';
+      final dateText =
+          raw['cachedDate']?.toString() ?? raw['dateText']?.toString() ?? '';
       return HoroscopeReading.fromJson(
         raw,
         rashiId: rashi.id,
@@ -712,23 +813,23 @@ class BackendService {
     required String cityName,
     required String langCode,
   }) async {
-    if (backendUrl.trim().isEmpty || remoteConfig.maintenanceMode || _isFlutterTest) return null;
+    if (backendUrl.trim().isEmpty ||
+        remoteConfig.maintenanceMode ||
+        _isFlutterTest)
+      return null;
 
     try {
       final dateStr =
           '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
       final uri = Uri.parse('${backendUrl.trim()}/api/v1/panchang').replace(
-        queryParameters: {
-          'city': cityId,
-          'date': dateStr,
-          'lang': langCode,
-        },
+        queryParameters: {'city': cityId, 'date': dateStr, 'lang': langCode},
       );
 
       final response = await http.get(uri).timeout(const Duration(seconds: 5));
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
-        if (decoded is Map<String, dynamic> && decoded.containsKey('panchang')) {
+        if (decoded is Map<String, dynamic> &&
+            decoded.containsKey('panchang')) {
           final panchangMap = decoded['panchang'] as Map<String, dynamic>;
           return PanchangData.fromJson(
             panchangMap,
@@ -751,7 +852,10 @@ class BackendService {
     required String langCode,
     String? initial,
   }) async {
-    if (backendUrl.trim().isEmpty || remoteConfig.maintenanceMode || _isFlutterTest) return null;
+    if (backendUrl.trim().isEmpty ||
+        remoteConfig.maintenanceMode ||
+        _isFlutterTest)
+      return null;
 
     try {
       final uri = Uri.parse('${backendUrl.trim()}/api/v1/vedic-ai/consult');
@@ -781,4 +885,3 @@ class BackendService {
     return null;
   }
 }
-

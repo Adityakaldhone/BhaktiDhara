@@ -8,6 +8,7 @@ import 'package:nitya_aarti/data/repositories/aarti_repository_impl.dart';
 import 'package:nitya_aarti/domain/logic/ishta_devta.dart';
 import 'package:nitya_aarti/l10n/app_localizations.dart';
 import 'package:nitya_aarti/presentation/providers/aarti_favorites_provider.dart';
+import 'package:nitya_aarti/presentation/providers/ads_provider.dart';
 import 'package:nitya_aarti/presentation/providers/horoscope_provider.dart';
 import 'package:nitya_aarti/presentation/providers/locale_provider.dart';
 import 'package:nitya_aarti/presentation/providers/nitya_onboarding_providers.dart';
@@ -42,7 +43,11 @@ void main() {
           expect(aarti, isNotNull, reason: '${deity.key} has no aarti');
         }
         if (aarti != null) {
-          expect(aarti.youtubeVideoId, isNotEmpty, reason: '${deity.key} has no audio');
+          expect(
+            aarti.youtubeVideoId,
+            isNotEmpty,
+            reason: '${deity.key} has no audio',
+          );
         }
       }
     });
@@ -54,10 +59,14 @@ void main() {
       expect(aarti.tags.map((t) => t.toLowerCase()), contains('aarti'));
     });
 
-    testWidgets('tapping a deity saves it, pins its aarti and opens Home',
-        (tester) async {
+    testWidgets('tapping a deity saves it, pins its aarti and opens Home', (
+      tester,
+    ) async {
       final container = ProviderContainer(
-        overrides: [localeProvider.overrideWith((ref) => const Locale('hi'))],
+        overrides: [
+          localeProvider.overrideWith((ref) => const Locale('hi')),
+          showAdsProvider.overrideWithValue(false),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -92,14 +101,26 @@ void main() {
       expect(find.byType(MandirDashboardScreen), findsOneWidget);
       final catalog = await AartiRepositoryImpl().fetchCatalog();
       final ganesha = kBhaktiDeities.firstWhere((d) => d.key == 'Lord Ganesha');
-      expect(container.read(aartiFavoritesProvider), [mainAartiFor(ganesha, catalog)!.id]);
+      expect(container.read(aartiFavoritesProvider), [
+        mainAartiFor(ganesha, catalog, preferredLanguage: 'hi')!.id,
+      ]);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
     });
 
-    testWidgets('changing from More replaces the old ishta aarti and returns',
-        (tester) async {
+    testWidgets('changing from More replaces the old ishta aarti and returns', (
+      tester,
+    ) async {
       final catalog = await AartiRepositoryImpl().fetchCatalog();
-      String mainAartiId(String key) =>
-          mainAartiFor(kBhaktiDeities.firstWhere((d) => d.key == key), catalog)!.id;
+      String mainAartiId(String key) => mainAartiFor(
+        kBhaktiDeities.firstWhere((d) => d.key == key),
+        catalog,
+        preferredLanguage: 'hi',
+      )!.id;
       final ganeshaAarti = mainAartiId('Lord Ganesha');
       final shivaAarti = mainAartiId('Lord Shiva');
       SharedPreferences.setMockInitialValues({
@@ -107,7 +128,10 @@ void main() {
         'bhaktidhara_nitya_aartis_v1': [ganeshaAarti, 'hearted_aarti'],
       });
       final container = ProviderContainer(
-        overrides: [localeProvider.overrideWith((ref) => const Locale('hi'))],
+        overrides: [
+          localeProvider.overrideWith((ref) => const Locale('hi')),
+          showAdsProvider.overrideWithValue(false),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -154,51 +178,79 @@ void main() {
       expect(container.read(ishtaDevtaProvider), 'Lord Shiva');
       expect(find.byType(IshtaDevtaScreen), findsNothing);
       expect(find.byType(AartiAltarScreen), findsNothing);
-      expect(container.read(aartiFavoritesProvider), [shivaAarti, 'hearted_aarti']);
+      expect(container.read(aartiFavoritesProvider), [
+        shivaAarti,
+        'hearted_aarti',
+      ]);
     });
   });
 
   group('Nitya pin sheet', () {
-    test('offered once: always after onboarding, otherwise only with no pins', () {
-      expect(
-        NityaPinSheet.shouldOffer(alreadyShown: false, fromOnboarding: true, hasPins: true),
-        isTrue,
-      );
-      expect(
-        NityaPinSheet.shouldOffer(alreadyShown: false, fromOnboarding: false, hasPins: false),
-        isTrue,
-      );
-      expect(
-        NityaPinSheet.shouldOffer(alreadyShown: false, fromOnboarding: false, hasPins: true),
-        isFalse,
-      );
-      expect(
-        NityaPinSheet.shouldOffer(
-          alreadyShown: false,
-          fromOnboarding: false,
-          hasPins: true,
-          hasIshta: true,
-        ),
-        isTrue,
-      );
-      expect(
-        NityaPinSheet.shouldOffer(alreadyShown: true, fromOnboarding: true, hasPins: false),
-        isFalse,
-      );
-    });
+    test(
+      'offered once: always after onboarding, otherwise only with no pins',
+      () {
+        expect(
+          NityaPinSheet.shouldOffer(
+            alreadyShown: false,
+            fromOnboarding: true,
+            hasPins: true,
+          ),
+          isTrue,
+        );
+        expect(
+          NityaPinSheet.shouldOffer(
+            alreadyShown: false,
+            fromOnboarding: false,
+            hasPins: false,
+          ),
+          isTrue,
+        );
+        expect(
+          NityaPinSheet.shouldOffer(
+            alreadyShown: false,
+            fromOnboarding: false,
+            hasPins: true,
+          ),
+          isFalse,
+        );
+        expect(
+          NityaPinSheet.shouldOffer(
+            alreadyShown: false,
+            fromOnboarding: false,
+            hasPins: true,
+            hasIshta: true,
+          ),
+          isTrue,
+        );
+        expect(
+          NityaPinSheet.shouldOffer(
+            alreadyShown: true,
+            fromOnboarding: true,
+            hasPins: false,
+          ),
+          isFalse,
+        );
+      },
+    );
 
-    test('pin adds to the front without toggling an existing pin off', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final notifier = container.read(aartiFavoritesProvider.notifier);
-      await Future<void>.delayed(Duration.zero);
+    test(
+      'pin adds to the front without toggling an existing pin off',
+      () async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        final notifier = container.read(aartiFavoritesProvider.notifier);
+        await Future<void>.delayed(Duration.zero);
 
-      await notifier.pin('shiv_aarti');
-      await notifier.pin('ganesh_aarti');
-      await notifier.pin('ganesh_aarti');
+        await notifier.pin('shiv_aarti');
+        await notifier.pin('ganesh_aarti');
+        await notifier.pin('ganesh_aarti');
 
-      expect(container.read(aartiFavoritesProvider), ['ganesh_aarti', 'shiv_aarti']);
-    });
+        expect(container.read(aartiFavoritesProvider), [
+          'ganesh_aarti',
+          'shiv_aarti',
+        ]);
+      },
+    );
   });
 
   group('Aarti reminders', () {
@@ -223,7 +275,10 @@ void main() {
 
       final mr = AartiReminderService.kakadText('mr', null);
       expect(mr.title, contains('काकड'));
-      expect(AartiReminderService.eveningText('en', null).title, contains('Sandhya'));
+      expect(
+        AartiReminderService.eveningText('en', null).title,
+        contains('Sandhya'),
+      );
     });
 
     test('regional aartis are found for reminder / push taps', () {
@@ -236,7 +291,9 @@ void main() {
     test('opt-in for new installs, kept for existing subscribers', () {
       expect(MorningReminderNotifier.resolveInitial(), isFalse);
       expect(
-        MorningReminderNotifier.resolveInitial(subscribedTopics: ['all', 'lang_hi']),
+        MorningReminderNotifier.resolveInitial(
+          subscribedTopics: ['all', 'lang_hi'],
+        ),
         isFalse,
       );
       expect(

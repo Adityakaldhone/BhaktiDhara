@@ -11,6 +11,7 @@ final List<AartiItem> kPopularDemandedAartisCatalog = [
   // ── 1. आई तुळजाभवानी ──────────────────────────────────────────────
   AartiItem(
     id: 'tuljabhavani_durge_durgat_bhari',
+    language: 'mr',
     title: 'Durge Durgat Bhari (Tuljabhavani Aarti)',
     titleHi: 'माँ तुलजा भवानी आरती (दुर्गे दुर्घट भारी)',
     titleMr: 'आई तुळजाभवानी आरती (दुर्गे दुर्घट भारी)',
@@ -42,6 +43,7 @@ final List<AartiItem> kPopularDemandedAartisCatalog = [
   ),
   AartiItem(
     id: 'tuljabhavani_aai_raja_udo_udo',
+    language: 'mr',
     title: 'Aai Raja Udo Udo (Gondhal & Aarti)',
     titleHi: 'आई राजा उदो उदो (गोंधळ व आरती)',
     titleMr: 'आई राजा उदो उदो (गोंधळ व स्तुती)',
@@ -69,37 +71,57 @@ final List<AartiItem> kPopularDemandedAartisCatalog = [
   // ── 2. श्री राधा रानी ──────────────────────────────────────────────
   AartiItem(
     id: 'radha_aarti_vrishbhanu_dulari',
-    title: 'Aarti Shri Vrishbhanu Dulari Ki',
-    titleHi: 'श्री राधा रानी आरती (आरती श्री वृषभानु दुलारी की)',
-    titleMr: 'श्री राधा राणी आरती',
+    language: 'hi',
+    title: 'Shri Radha Mata Ji Ki Aarti',
+    titleHi: '॥ श्री राधा माता जी की आरती ॥',
+    titleMr: '॥ श्री राधा माता जी की आरती ॥',
     deity: 'Radha',
     deityHi: 'राधा रानी',
     deityMr: 'राधा राणी',
-    singer: 'Pujya Gaurav Krishna Goswami',
+    singer: 'Traditional',
     tags: const ['Aarti', 'Radha', 'Barsana'],
-    youtubeVideoId: '_f7GqJ28x6o',
-    backupVideoIds: const ['Qk3LpGq0vHw'],
+    youtubeVideoId: 'ZhngHCzHqRM',
+    backupVideoIds: const ['_f7GqJ28x6o'],
     durationText: '6:10',
     accentColorHex: '#E91E63',
     deityEmoji: '🌸',
-    aboutMr: 'बरसानेची लाडली श्री राधा राणीची अत्यंत सुंदर व कृपाळू आरती.',
-    aboutHi: 'बरसाना की लाडली श्री राधा रानी की परम पावन आरती।',
-    about: 'Divine Aarti of Shri Radha Rani praising the Princess of Barsana.',
+    aboutMr: 'बरसानेची लाडली श्री राधा राणीची अत्यंत सुंदर व कृपाळू आरती (वृषभानुसुता).',
+    aboutHi: 'बरसाना की लाडली श्री राधा रानी की परम पावन आरती (वृषभानुसुता)।',
+    about: 'Divine Aarti of Shri Radha Mata Ji — Aarti Shri Vrishbhanusuta Ki.',
     lyrics: const [
       LyricStanza(
         startTimeMs: 0,
-        devanagari: 'आरती श्री वृषभानु-दुलारी की ।\nकीर्ति-प्रिया, रूप-उजियारी की ॥\nकोटि-रूप-मदन-मोहन-मोहिनी ।\nनित नव रूप अनुपम सोहिनी ॥\n\nआरती श्री वृषभानु-दुलारी की ।\nश्री राधे राधे बरसाने वारी की ॥',
-        transliteration: 'Aarti Shri Vrishabhanu-Dulari Ki,\nKirti-Priya, Roop-Ujiyari Ki.\nKoti-Roop-Madan-Mohan-Mohini,\nNit Nav Roop Anupam Sohini.\n\nAarti Shri Vrishabhanu-Dulari Ki,\nShri Radhe Radhe Barsane Vari Ki.',
+        devanagari:
+            'आरती श्री वृषभानुसुता की,मंजुल मूर्ति मोहन ममता की।\nत्रिविध तापयुत संसृति नाशिनि,विमल विवेकविराग विकासिनि।\nपावन प्रभु पद प्रीति प्रकाशिनि,सुन्दरतम छवि सुन्दरता की॥\nआरती श्री वृषभानुसुता की।',
+        transliteration:
+            'Aarti Shri Vrishbhanusuta Ki, Manjul Murti Mohan Mamata Ki.\nTrividh Taapayut Sansriti Nashini, Vimal Vivek Virag Vikasini.\nPavan Prabhu Pad Preeti Prakashini, Sundartam Chhavi Sundarta Ki.\nAarti Shri Vrishbhanusuta Ki.',
       ),
       LyricStanza(
-        startTimeMs: 75000,
-        devanagari: 'नवल-किशोर-नित प्रेम-विहारिणी ।\nभक्त-जनों के सकल दुःख हारिणी ॥\nशरणागत-वत्सल सुख-दायिनी ।\nश्री युगल-छवि मन-हरषायिनी ॥\n\nआरती श्री वृषभानु-दुलारी की ।\nश्री राधे राधे बरसाने वारी की ॥',
-        transliteration: 'Naval-Kishor-Nit Prem-Viharini,\nBhakt-Janon Ke Sakal Dukh Harini.\nSharanagat-Vatsal Sukh-Dayini,\nShri Yugal-Chhavi Man-Harshayini.\n\nAarti Shri Vrishabhanu-Dulari Ki,\nShri Radhe Radhe Barsane Vari Ki.',
+        startTimeMs: 45000,
+        devanagari:
+            'मुनि मन मोहन मोहन मोहनि,मधुर मनोहर मूरति सोहनि।\nअविरलप्रेम अमिय रस दोहनि,प्रिय अति सदा सखी ललिता की॥\nआरती श्री वृषभानुसुता की।',
+        transliteration:
+            'Muni Man Mohan Mohan Mohani, Madhur Manohar Murati Sohani.\nAviral Prem Amiya Ras Dohani, Priya Ati Sada Sakhi Lalita Ki.\nAarti Shri Vrishbhanusuta Ki.',
+      ),
+      LyricStanza(
+        startTimeMs: 90000,
+        devanagari:
+            'संतत सेव्य सत मुनि जनकी,आकर अमित दिव्यगुन गनकी।\nआकर्षिणी कृष्ण तन मन की,अति अमूल्य सम्पति समता की॥\nआरती श्री वृषभानुसुता की।',
+        transliteration:
+            'Santat Sevya Sat Muni Janki, Aakar Amit Divya Gun Ganki.\nAkarshini Krishna Tan Man Ki, Ati Amulya Sampati Samata Ki.\nAarti Shri Vrishbhanusuta Ki.',
+      ),
+      LyricStanza(
+        startTimeMs: 135000,
+        devanagari:
+            'कृष्णात्मिका कृष्ण सहचारिणि,चिन्मयवृन्दा विपिन विहारिणि।\nजगज्जननि जग दुःखनिवारिणि,आदि अनादि शक्ति विभुता की॥\nआरती श्री वृषभानुसुता की।',
+        transliteration:
+            'Krishnatmika Krishna Sahacharini, Chinmay Vrinda Vipin Viharini.\nJagajjanani Jag Dukh Nivarini, Aadi Anadi Shakti Vibhuta Ki.\nAarti Shri Vrishbhanusuta Ki.',
       ),
     ],
   ),
   AartiItem(
     id: 'radha_kripa_kataksha',
+    language: 'sa',
     title: 'Shri Radha Kripa Kataksha Stotram',
     titleHi: 'श्री राधा कृपा कटाक्ष स्तोत्रम्',
     titleMr: 'श्री राधा कृपा कटाक्ष स्तोत्र',
@@ -127,6 +149,7 @@ final List<AartiItem> kPopularDemandedAartisCatalog = [
   // ── 3. श्री बांके बिहारी ──────────────────────────────────────────
   AartiItem(
     id: 'banke_bihari_teri_aarti_gaun',
+    language: 'hi',
     title: 'Shri Banke Bihari Teri Aarti Gaun',
     titleHi: 'श्री बांके बिहारी तेरी आरती गाऊं',
     titleMr: 'श्री बांके बिहारी तेरी आरती गाऊं',
@@ -160,6 +183,7 @@ final List<AartiItem> kPopularDemandedAartisCatalog = [
   // ── 4. श्री जोतिबा (केदारलिंग) ──────────────────────────────────
   AartiItem(
     id: 'jyotiba_aarti_changbhala',
+    language: 'mr',
     title: 'Shri Jyotibachi Aarti (Changbhala)',
     titleHi: 'श्री जोतिबा आरती (चांगभलं जोतिबाच्या नावानं)',
     titleMr: 'श्री जोतिबा आरती (चांगभलं)',
@@ -192,6 +216,7 @@ final List<AartiItem> kPopularDemandedAartisCatalog = [
   // ── 5. श्री कालभैरव ──────────────────────────────────────────────
   AartiItem(
     id: 'kalbhairav_aarti_jai_bhairav_deva',
+    language: 'hi',
     title: 'Shri Kalbhairav Aarti (Jai Bhairav Deva)',
     titleHi: 'श्री कालभैरव आरती (जय भैरव देवा)',
     titleMr: 'श्री काळभैरव आरती',
@@ -222,6 +247,7 @@ final List<AartiItem> kPopularDemandedAartisCatalog = [
   ),
   AartiItem(
     id: 'kalbhairav_ashtakam',
+    language: 'sa',
     title: 'Shri Kalabhairava Ashtakam',
     titleHi: 'श्री कालभैरवाष्टकम्',
     titleMr: 'श्री कालभैरवाष्टकम्',

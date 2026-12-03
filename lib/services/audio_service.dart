@@ -29,12 +29,16 @@ class AudioService {
       _toggle(_bellPlayer ??= _createPlayer(bellPlaying), bellPlaying, _bellAsset);
 
   static AudioPlayer? _templeBellPlayer;
+  static bool _templeBellConfigured = false;
 
   /// Rings the short temple bell once on a reused audio player.
   static Future<void> ringTempleBell() async {
     try {
       final player = _templeBellPlayer ??= AudioPlayer();
-      await player.setAudioContext(_mixContext);
+      if (!_templeBellConfigured) {
+        _templeBellConfigured = true;
+        await player.setAudioContext(_mixContext);
+      }
       await player.stop();
       await player.play(AssetSource('sounds/ghanti.mp3'));
     } catch (_) {}
@@ -59,13 +63,16 @@ class AudioService {
     ValueNotifier<bool> state,
     String asset,
   ) async {
+    if (_disposed) return;
     HapticFeedback.heavyImpact();
     final shouldPlay = !state.value;
     state.value = shouldPlay;
     try {
       final player = await playerFuture;
+      if (_disposed) return;
       if (shouldPlay) {
         await player.stop();
+        if (_disposed) return;
         await player.play(AssetSource(asset));
       } else {
         await player.stop();

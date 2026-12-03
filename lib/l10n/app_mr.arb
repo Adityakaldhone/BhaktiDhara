@@ -44,5 +44,23 @@
   "bhajanSangrah": "भक्ती संग्रह",
   "bhajanSubtitle": "भजन, मंत्र, स्तोत्र आणि नामस्मरण",
   "bhajanSearchHint": "शोधा भजन, मंत्र, स्तोत्र...",
-  "noBhajanFound": "तुमच्या शोधाशी जुळणारे कोणतेही साहित्य आढळले नाही."
+  "noBhajanFound": "तुमच्या शोधाशी जुळणारे कोणतेही साहित्य आढळले नाही.",
+  "chooseStateAction": "तुमचे राज्य निवडा",
+  "changeStateAction": "बदला",
+  "stateUnknownHint": "संपूर्ण भारतातील प्रमुख दैवते",
+  "popularInStateHeading": "{state} मधील लोकप्रिय",
+  "@popularInStateHeading": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "commonAcrossIndiaHeading": "संपूर्ण भारतात पूजनीय",
+  "nearbyStatesHeading": "जवळच्या राज्यांमधील दैवते",
+  "browseAllDeitiesHeading": "सर्व राज्ये, संत व ग्रामदैवते",
+  "allStatesFilter": "सर्व राज्ये",
+  "allCategoriesFilter": "सर्व",
+  "prayerComingSoonBadge": "आरती लवकरच उपलब्ध",
+  "speakDeityHint": "दैवत, गाव किंवा तीर्थक्षेत्राचे नाव बोला"
 }

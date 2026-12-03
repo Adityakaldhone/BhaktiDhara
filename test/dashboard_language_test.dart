@@ -7,6 +7,7 @@ import 'package:nitya_aarti/features/voice_agent/presentation/widgets/floating_b
 import 'package:nitya_aarti/l10n/app_localizations.dart';
 import 'package:nitya_aarti/presentation/providers/locale_provider.dart';
 import 'package:nitya_aarti/presentation/screens/dashboard_screen.dart';
+import 'package:nitya_aarti/presentation/widgets/remote_notices.dart';
 
 void main() {
   setUpAll(() {
@@ -24,203 +25,238 @@ void main() {
   }
 
   group('Dashboard Navbar & Language Dropdown Tests', () {
-    testWidgets('Dashboard navbar has 5 tabs (Home, Bhajan, Horoscope, Panchang, More)',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            localeProvider.overrideWith((ref) => const Locale('mr')),
-          ],
-          child: const MaterialApp(
-            localizationsDelegates: [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
+    testWidgets(
+      'Dashboard navbar has 5 tabs (Home, Bhajan, Horoscope, Panchang, More)',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              localeProvider.overrideWith((ref) => const Locale('mr')),
             ],
-            supportedLocales: [
-              Locale('en'),
-              Locale('hi'),
-              Locale('mr'),
-            ],
-            locale: Locale('mr'),
-            home: MandirDashboardScreen(),
+            child: const MaterialApp(
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              supportedLocales: [Locale('en'), Locale('hi'), Locale('mr')],
+              locale: Locale('mr'),
+              home: MandirDashboardScreen(),
+            ),
           ),
-        ),
-      );
+        );
 
-      await pumpDashboard(tester);
+        await pumpDashboard(tester);
 
-      // Check BottomNavigationBar items
-      final navBar = tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar));
-      expect(navBar.items.length, 5);
-      expect(navBar.items[0].icon, isA<Icon>());
-      expect((navBar.items[0].icon as Icon).icon, Icons.home_filled);
-      expect(navBar.items[1].icon, isA<Icon>());
-      expect((navBar.items[1].icon as Icon).icon, Icons.temple_hindu_rounded);
-      expect(navBar.items[1].label, 'मंदिर');
-      expect(navBar.items[2].icon, isA<Icon>());
-      expect((navBar.items[2].icon as Icon).icon, Icons.auto_awesome);
-      expect(navBar.items[3].icon, isA<Icon>());
-      expect((navBar.items[3].icon as Icon).icon, Icons.calendar_month_rounded);
-      expect((navBar.items[4].icon as Icon).icon, Icons.dashboard_customize_outlined);
+        // Check BottomNavigationBar items
+        final navBar = tester.widget<BottomNavigationBar>(
+          find.byType(BottomNavigationBar),
+        );
+        expect(navBar.items.length, 5);
+        expect(navBar.items[0].icon, isA<Icon>());
+        expect((navBar.items[0].icon as Icon).icon, Icons.home_filled);
+        expect(navBar.items[1].icon, isA<Icon>());
+        expect((navBar.items[1].icon as Icon).icon, Icons.temple_hindu_rounded);
+        expect(navBar.items[1].label, 'मंदिर');
+        expect(navBar.items[2].icon, isA<Icon>());
+        expect((navBar.items[2].icon as Icon).icon, Icons.auto_awesome);
+        expect(navBar.items[3].icon, isA<Icon>());
+        expect(
+          (navBar.items[3].icon as Icon).icon,
+          Icons.calendar_month_rounded,
+        );
+        expect(
+          (navBar.items[4].icon as Icon).icon,
+          Icons.dashboard_customize_outlined,
+        );
 
-      // Verify "See All" button is gone
-      expect(find.text('सर्व पहा'), findsNothing);
-      expect(find.text('See All'), findsNothing);
+        // Verify "See All" button is gone
+        expect(find.text('सर्व पहा'), findsNothing);
+        expect(find.text('See All'), findsNothing);
 
-      // Verify Language dropdown is present with down arrow
-      expect(find.text('भाषा: मराठी'), findsOneWidget);
-      expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsWidgets);
+        // Verify Language dropdown is present with down arrow
+        expect(find.text('भाषा: मराठी'), findsOneWidget);
+        expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsWidgets);
 
-      // Bhakti AI orb is hidden for this release
-      expect(find.byType(FloatingBhaktiOrb), findsNothing);
-    });
-
-    testWidgets('Tapping language dropdown displays radio button options and switches locale',
-        (WidgetTester tester) async {
-      final container = ProviderContainer(
-        overrides: [
-          localeProvider.overrideWith((ref) => const Locale('mr')),
-        ],
-      );
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: Consumer(
-            builder: (context, ref, _) {
-              final locale = ref.watch(localeProvider);
-              return MaterialApp(
-                localizationsDelegates: const [
-                  AppLocalizations.delegate,
-                  GlobalMaterialLocalizations.delegate,
-                  GlobalWidgetsLocalizations.delegate,
-                  GlobalCupertinoLocalizations.delegate,
-                ],
-                supportedLocales: const [
-                  Locale('en'),
-                  Locale('hi'),
-                  Locale('mr'),
-                ],
-                locale: locale,
-                home: const MandirDashboardScreen(),
-              );
-            },
-          ),
-        ),
-      );
-
-      await pumpDashboard(tester);
-
-      // Initial state is Marathi
-      expect(find.text('भाषा: मराठी'), findsOneWidget);
-
-      // Tap the dropdown button
-      await tester.tap(find.text('भाषा: मराठी'));
-      await pumpDashboard(tester);
-
-      // Popup menu options with radio buttons should appear
-      expect(find.text('हिंदी'), findsOneWidget);
-      expect(find.text('English'), findsOneWidget);
-      expect(find.byIcon(Icons.radio_button_checked), findsOneWidget); // Marathi is checked
-      expect(find.byIcon(Icons.radio_button_off), findsNWidgets(2)); // Hindi and English are unchecked
-
-      // Select Hindi
-      await tester.tap(find.text('हिंदी'));
-      await pumpDashboard(tester);
-
-      // Dropdown should now reflect Hindi
-      expect(find.text('भाषा: हिंदी'), findsOneWidget);
-      expect(container.read(localeProvider), const Locale('hi'));
-    });
-
-    testWidgets('Home header collapses on scroll while search stays pinned',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            localeProvider.overrideWith((ref) => const Locale('en')),
-          ],
-          child: const MaterialApp(
-            localizationsDelegates: [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            supportedLocales: [
-              Locale('en'),
-              Locale('hi'),
-              Locale('mr'),
-            ],
-            locale: Locale('en'),
-            home: MandirDashboardScreen(),
-          ),
-        ),
-      );
-      await pumpDashboard(tester);
-
-      final context = tester.element(find.byType(MandirDashboardScreen));
-      final l10n = AppLocalizations.of(context)!;
-      // Expanded: full header with tagline, no compact title yet
-      expect(find.text(l10n.appTagline), findsOneWidget);
-      expect(find.text(l10n.appTitle), findsOneWidget);
-
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
-      await pumpDashboard(tester);
-
-      // Collapsed: tagline gone, compact title shown, search still on screen
-      expect(find.text(l10n.appTagline), findsNothing);
-      expect(find.text(l10n.appTitle), findsOneWidget);
-      expect(find.text(l10n.searchHint), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        // Bhakti AI orb is hidden for this release
+        expect(find.byType(FloatingBhaktiOrb), findsNothing);
+      },
+    );
 
     testWidgets(
-        'Scroll to top FloatingActionButton appears on scroll and scrolls back up',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            localeProvider.overrideWith((ref) => const Locale('mr')),
-          ],
-          child: const MaterialApp(
-            localizationsDelegates: [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            supportedLocales: [
-              Locale('en'),
-              Locale('hi'),
-              Locale('mr'),
-            ],
-            locale: Locale('mr'),
-            home: MandirDashboardScreen(),
+      'Tapping language dropdown displays radio button options and switches locale',
+      (WidgetTester tester) async {
+        final container = ProviderContainer(
+          overrides: [localeProvider.overrideWith((ref) => const Locale('mr'))],
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: Consumer(
+              builder: (context, ref, _) {
+                final locale = ref.watch(localeProvider);
+                return MaterialApp(
+                  localizationsDelegates: const [
+                    AppLocalizations.delegate,
+                    GlobalMaterialLocalizations.delegate,
+                    GlobalWidgetsLocalizations.delegate,
+                    GlobalCupertinoLocalizations.delegate,
+                  ],
+                  supportedLocales: const [
+                    Locale('en'),
+                    Locale('hi'),
+                    Locale('mr'),
+                  ],
+                  locale: locale,
+                  home: const MandirDashboardScreen(),
+                );
+              },
+            ),
           ),
-        ),
-      );
-      await pumpDashboard(tester);
+        );
 
-      // At first entry / top: FAB should not be present
-      expect(find.byType(FloatingActionButton), findsNothing);
+        await pumpDashboard(tester);
 
-      // Scroll down
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
-      await pumpDashboard(tester);
+        // Initial state is Marathi
+        expect(find.text('भाषा: मराठी'), findsOneWidget);
 
-      // FAB with upward arrow should now appear
-      expect(find.byType(FloatingActionButton), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
+        // Tap the dropdown button
+        await tester.tap(find.text('भाषा: मराठी'));
+        await pumpDashboard(tester);
 
-      // Tap FAB
-      await tester.tap(find.byType(FloatingActionButton));
-      await tester.pumpAndSettle();
+        // Popup menu options with radio buttons should appear
+        expect(find.text('हिंदी'), findsOneWidget);
+        expect(find.text('English'), findsOneWidget);
+        expect(
+          find.byIcon(Icons.radio_button_checked),
+          findsOneWidget,
+        ); // Marathi is checked
+        expect(
+          find.byIcon(Icons.radio_button_off),
+          findsNWidgets(2),
+        ); // Hindi and English are unchecked
 
-      // Scrolled back to top: FAB hides
-      expect(find.byType(FloatingActionButton), findsNothing);
-    });
+        // Select Hindi
+        await tester.tap(find.text('हिंदी'));
+        await pumpDashboard(tester);
+
+        // Dropdown should now reflect Hindi
+        expect(find.text('भाषा: हिंदी'), findsOneWidget);
+        expect(container.read(localeProvider), const Locale('hi'));
+      },
+    );
+
+    testWidgets(
+      'Home uses simple compact AppBar while search stays pinned on scroll',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              localeProvider.overrideWith((ref) => const Locale('en')),
+            ],
+            child: const MaterialApp(
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              supportedLocales: [Locale('en'), Locale('hi'), Locale('mr')],
+              locale: Locale('en'),
+              home: MandirDashboardScreen(),
+            ),
+          ),
+        );
+        await pumpDashboard(tester);
+
+        final context = tester.element(find.byType(MandirDashboardScreen));
+        final l10n = AppLocalizations.of(context)!;
+        // Simple compact AppBar shows Om + BhaktiDhara + notifications + language without SliverAppBar or Sacred Collection title.
+        expect(find.byType(SliverAppBar), findsNothing);
+        expect(find.text(l10n.appTagline), findsNothing);
+        expect(find.text(l10n.appSubtitle), findsNothing);
+        expect(find.text(l10n.sacredCollection), findsNothing);
+        expect(find.text(l10n.appTitle), findsOneWidget);
+        expect(find.byType(HomeNotificationsButton), findsOneWidget);
+        expect(find.text('Language: English'), findsOneWidget);
+        expect(find.byType(SliverGrid), findsOneWidget);
+        final grid = tester.widget<SliverGrid>(find.byType(SliverGrid));
+        expect(
+          (grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
+              .crossAxisCount,
+          3,
+        );
+        expect(find.text('Read · Listen'), findsNothing);
+
+        final titleCenterY = tester.getCenter(find.text(l10n.appTitle)).dy;
+        final titleTop = tester.getTopLeft(find.text(l10n.appTitle)).dy;
+        expect(
+          (tester.getCenter(find.byType(HomeNotificationsButton)).dy -
+                  titleCenterY)
+              .abs(),
+          lessThan(8),
+        );
+        expect(
+          (tester.getCenter(find.text('Language: English')).dy - titleCenterY)
+              .abs(),
+          lessThan(8),
+        );
+
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+        await pumpDashboard(tester);
+
+        // AppBar title + controls and pinned search stay fixed after scrolling.
+        expect(tester.getTopLeft(find.text(l10n.appTitle)).dy, titleTop);
+        expect(find.byType(HomeNotificationsButton), findsOneWidget);
+        expect(find.text('Language: English'), findsOneWidget);
+        expect(find.text(l10n.searchHint), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Scroll to top FloatingActionButton appears on scroll and scrolls back up',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              localeProvider.overrideWith((ref) => const Locale('mr')),
+            ],
+            child: const MaterialApp(
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              supportedLocales: [Locale('en'), Locale('hi'), Locale('mr')],
+              locale: Locale('mr'),
+              home: MandirDashboardScreen(),
+            ),
+          ),
+        );
+        await pumpDashboard(tester);
+
+        // At first entry / top: FAB should not be present
+        expect(find.byType(FloatingActionButton), findsNothing);
+
+        // Scroll down
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+        await pumpDashboard(tester);
+
+        // FAB with upward arrow should now appear
+        expect(find.byType(FloatingActionButton), findsOneWidget);
+        expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
+
+        // Tap FAB
+        await tester.tap(find.byType(FloatingActionButton));
+        await tester.pumpAndSettle();
+
+        // Scrolled back to top: FAB hides
+        expect(find.byType(FloatingActionButton), findsNothing);
+      },
+    );
   });
 }

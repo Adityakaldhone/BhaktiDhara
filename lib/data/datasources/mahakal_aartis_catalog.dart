@@ -5,6 +5,7 @@ import '../../domain/entities/lyric_stanza.dart';
 const List<AartiItem> kMahakalAartisCatalog = [
   AartiItem(
     id: 'mahakal_aarti_01',
+    language: 'hi',
     title: 'Om Jai Shiv Jai Mahakal (Mahakal Aarti)',
     titleHi: 'ॐ जय शिव जय महाकाल (महाकाल आरती)',
     titleMr: 'ॐ जय शिव जय महाकाल (महाकाल आरती)',
@@ -80,6 +81,7 @@ const List<AartiItem> kMahakalAartisCatalog = [
   ),
   AartiItem(
     id: 'mahakal_aarti_04',
+    language: 'hi',
     title: 'Ekanan Chaturanan Panchanan (Mahakal Aarti)',
     titleHi: 'एकानन चतुरानन पंचानन (महाकाल आरती)',
     titleMr: 'एकानन चतुरानन पंचानन (महाकाल आरती)',
@@ -130,6 +132,7 @@ const List<AartiItem> kMahakalAartisCatalog = [
   ),
   AartiItem(
     id: 'mahakal_aarti_06',
+    language: 'hi',
     title: 'Main Aarti Teri Gaun Mere Ujjain Ke Maharaja',
     titleHi: 'मैं आरती तेरी गाऊं मेरे उज्जैन के महाराजा',
     titleMr: 'मैं आरती तेरी गाऊं मेरे उज्जैन के महाराजा',

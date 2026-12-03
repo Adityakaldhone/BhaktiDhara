@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 /// Time-of-day sacred temple atmosphere (Pratah, Madhyanha, Sandhya, Shayan).
 enum SanctumPrahar {
@@ -60,10 +61,21 @@ enum SanctumPrahar {
 /// renamed file never breaks the sanctum.
 abstract final class MandirAssets {
   static const sanctum = 'assets/mandir/garbhagriha_sanctum.webp';
+  static const trilokSanctum = 'assets/mandir/trilok_sanctum.webp';
   static const prabhavaliArch = 'assets/mandir/golden_prabhavali_arch.webp';
   static const akhandDiya = 'assets/mandir/brass_akhand_diya.webp';
   static const gheeKalash = 'assets/mandir/brass_ghee_kalash.webp';
   static const templeBell = 'assets/mandir/brass_temple_bell.webp';
+  static const charanSparshHands = 'assets/mandir/charan_sparsh_hands.webp';
+  static const naivedyaBhogThali = 'assets/mandir/naivedya_bhog_thali.webp';
+  static const naivedyaFruitThali = 'assets/mandir/naivedya_fruit_thali.webp';
+
+  /// Alternates traditional bhog ↔ fruit thali by calendar day.
+  static String naivedyaThaliForDay([DateTime? day]) {
+    final d = day ?? DateTime.now();
+    final index = DateTime(d.year, d.month, d.day).difference(DateTime(d.year)).inDays;
+    return index.isEven ? naivedyaBhogThali : naivedyaFruitThali;
+  }
 }
 
 /// [asset] when bundled, otherwise [fallback] painted at the same size.
@@ -185,6 +197,108 @@ class SanctumWallPainter extends CustomPainter {
   bool shouldRepaint(SanctumWallPainter oldDelegate) => false;
 }
 
+/// Live subtle cosmic shimmer layered over the Trilok sanctum backdrop:
+/// twinkling Swarga Loka Nakshatras above, nebula breath at center, and
+/// gentle Patala Loka sapphire-emerald ocean glints near the floor edge.
+class TrilokCosmosPainter extends CustomPainter {
+  TrilokCosmosPainter(
+    this.clock, {
+    required this.siderealRad,
+    this.lightRendering = false,
+  }) : super(repaint: clock);
+
+  final ValueListenable<double> clock;
+  final double siderealRad;
+  final bool lightRendering;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final t = clock.value;
+
+    // Confine cosmic shimmer inside the carved stone pillar aperture.
+    final aperture = Rect.fromLTRB(w * 0.16, h * 0.11, w * 0.84, h * 0.74);
+    canvas.save();
+    canvas.clipRect(aperture);
+
+    // 1. Soft Swarga galaxy nebula pulse behind upper cosmic vault.
+    final nebulaPulse = 0.08 + 0.04 * math.sin(t * 0.65);
+    final nebulaCenter = Offset(w * 0.50, h * 0.34);
+    canvas.drawCircle(
+      nebulaCenter,
+      w * 0.24,
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = ui.Gradient.radial(
+          nebulaCenter,
+          w * 0.24,
+          [
+            const Color(0xFFB8D4FF).withValues(alpha: nebulaPulse),
+            const Color(0xFFFFD88E).withValues(alpha: nebulaPulse * 0.45),
+            const Color(0x00000000),
+          ],
+          const [0.0, 0.45, 1.0],
+        ),
+    );
+
+    // 2. Twinkling Swarga Nakshatras slowly drifting with sidereal phase.
+    final starCount = lightRendering ? 10 : 24;
+    final starPaint = Paint()..blendMode = BlendMode.plus;
+    for (var i = 0; i < starCount; i++) {
+      final rx = 0.20 + mandirHash(i, 11) * 0.60;
+      final ry = 0.15 + mandirHash(i, 19) * 0.32;
+      final drift = math.sin(siderealRad + i * 0.37) * 0.008;
+      final pos = Offset((rx + drift) * w, ry * h);
+      final twinkle = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(t * (1.1 + mandirHash(i, 23) * 1.4) + i * 2.1));
+      final r = 0.7 + mandirHash(i, 29) * 0.9;
+      starPaint.color = const Color(0xFFFFF1C9).withValues(alpha: (0.48 * twinkle).clamp(0.0, 0.65));
+      canvas.drawCircle(pos, r, starPaint);
+    }
+
+    // 3. Patala Loka emerald-sapphire ocean shimmer & mandala breath near floor.
+    final patalaGlow = 0.09 + 0.04 * math.sin(t * 0.8 + 1.4);
+    final patalaCenter = Offset(w * 0.50, h * 0.70);
+    canvas.drawOval(
+      Rect.fromCenter(center: patalaCenter, width: w * 0.38, height: h * 0.09),
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = ui.Gradient.radial(
+          patalaCenter,
+          w * 0.20,
+          [
+            const Color(0xFF40E0D0).withValues(alpha: patalaGlow),
+            const Color(0xFF00796B).withValues(alpha: patalaGlow * 0.4),
+            const Color(0x00000000),
+          ],
+          const [0.0, 0.55, 1.0],
+        ),
+    );
+
+    final rippleCount = lightRendering ? 3 : 6;
+    final ripplePaint = Paint()
+      ..blendMode = BlendMode.plus
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.2;
+    for (var i = 0; i < rippleCount; i++) {
+      final y = h * (0.61 + mandirHash(i, 41) * 0.10);
+      final x = w * (0.28 + mandirHash(i, 43) * 0.44) + math.sin(t * 0.9 + i) * 5.0;
+      final span = w * (0.04 + mandirHash(i, 47) * 0.05);
+      final alpha = 0.06 + 0.08 * (0.5 + 0.5 * math.sin(t * 1.3 + i * 1.7));
+      ripplePaint.color = const Color(0xFF80F4E8).withValues(alpha: alpha);
+      canvas.drawLine(Offset(x - span, y), Offset(x + span, y), ripplePaint);
+    }
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(TrilokCosmosPainter oldDelegate) =>
+      oldDelegate.clock != clock ||
+      oldDelegate.siderealRad != siderealRad ||
+      oldDelegate.lightRendering != lightRendering;
+}
+
 /// Slowly turning shafts of Surya light falling from the sanctum skylight.
 class GodRaysPainter extends CustomPainter {
   GodRaysPainter(this.clock, {this.strength = 1.0}) : super(repaint: clock);
@@ -202,7 +316,8 @@ class GodRaysPainter extends CustomPainter {
     for (var i = 0; i < rays; i++) {
       final base = math.pi / 2 + (i - (rays - 1) / 2) * 0.13 + drift;
       final width = 0.035 + mandirHash(i, 3) * 0.04;
-      final pulse = (0.55 + 0.45 * math.sin(t * (0.4 + mandirHash(i, 5) * 0.5) + i)) * strength;
+      // Slow, soft pulse — never a hard blink.
+      final pulse = (0.82 + 0.18 * math.sin(t * (0.18 + mandirHash(i, 5) * 0.12) + i)) * strength;
       final a = base - width;
       final b = base + width;
       final path = Path()
@@ -246,22 +361,24 @@ class FloorDiyasGlowPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final spots = [
-      (Offset(w * 0.10, h * 0.78), 0.0),
-      (Offset(w * 0.90, h * 0.78), 2.1),
+      (Offset(w * 0.10, h * 0.78), 0.0, w * 0.24),
+      (Offset(w * 0.90, h * 0.78), 2.1, w * 0.24),
+      (Offset(w * 0.18, h * 0.58), 1.1, w * 0.16),
+      (Offset(w * 0.82, h * 0.58), 3.0, w * 0.16),
+      (Offset(w * 0.50, h * 0.86), 0.7, w * 0.28),
     ];
     final paint = Paint()..blendMode = BlendMode.plus;
-    for (final (pos, phase) in spots) {
-      final flicker = (0.90 + 0.10 * math.sin(t * 1.3 + phase)) * boost;
-      final radius = w * 0.22;
+    for (final (pos, phase, radius) in spots) {
+      final flicker = (0.94 + 0.06 * math.sin(t * 0.55 + phase)) * boost;
       paint.shader = ui.Gradient.radial(
         pos,
         radius,
         [
-          const Color(0xFFFFC107).withValues(alpha: (0.28 * flicker).clamp(0.0, 0.45)),
-          const Color(0xFFFF7043).withValues(alpha: (0.10 * flicker).clamp(0.0, 0.22)),
+          const Color(0xFFFFC107).withValues(alpha: (0.34 * flicker).clamp(0.0, 0.52)),
+          const Color(0xFFFF7043).withValues(alpha: (0.14 * flicker).clamp(0.0, 0.28)),
           const Color(0x00FF7043),
         ],
-        const [0.0, 0.45, 1.0],
+        const [0.0, 0.42, 1.0],
       );
       canvas.drawCircle(pos, radius, paint);
     }
@@ -283,7 +400,7 @@ class DivineAuraPainter extends CustomPainter {
     final t = clock.value;
     final center = Offset(size.width * 0.5, size.height * 0.34);
     final r = size.shortestSide * 0.58;
-    final pulse = (0.85 + 0.15 * math.sin(t * 1.8)) * intensity;
+    final pulse = (0.94 + 0.06 * math.sin(t * 0.55)) * intensity;
     canvas.drawCircle(
       center,
       r,
@@ -293,8 +410,8 @@ class DivineAuraPainter extends CustomPainter {
           center,
           r,
           [
-            const Color(0xFFFFF59D).withValues(alpha: (0.26 * pulse).clamp(0.0, 0.45)),
-            const Color(0xFFFFB300).withValues(alpha: (0.14 * pulse).clamp(0.0, 0.28)),
+            const Color(0xFFFFF59D).withValues(alpha: (0.20 * pulse).clamp(0.0, 0.32)),
+            const Color(0xFFFFB300).withValues(alpha: (0.10 * pulse).clamp(0.0, 0.20)),
             const Color(0x00FF8F00),
           ],
           const [0.0, 0.42, 1.0],
@@ -307,7 +424,7 @@ class DivineAuraPainter extends CustomPainter {
       oldDelegate.clock != clock || oldDelegate.intensity != intensity;
 }
 
-/// Soft contact shadow grounding the murti on
+/// Soft two-stage ambient contact shadow grounding the murti directly on
 /// top of the photo-real golden Prabhavali lotus pedestal.
 class MurtiSeatShadowPainter extends CustomPainter {
   const MurtiSeatShadowPainter();
@@ -316,12 +433,19 @@ class MurtiSeatShadowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final shadowRect = Rect.fromCenter(center: Offset(w * 0.5, h * 0.62), width: w * 0.92, height: h * 0.44);
+    final outer = Rect.fromCenter(center: Offset(w * 0.5, h * 0.64), width: w * 0.94, height: h * 0.46);
+    final contact = Rect.fromCenter(center: Offset(w * 0.5, h * 0.65), width: w * 0.72, height: h * 0.24);
     canvas.drawOval(
-      shadowRect,
+      outer,
       Paint()
-        ..color = Colors.black.withValues(alpha: 0.48)
+        ..color = Colors.black.withValues(alpha: 0.36)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+    );
+    canvas.drawOval(
+      contact,
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.62)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
     );
   }
 
@@ -339,39 +463,55 @@ class PadmaRangoliPainter extends CustomPainter {
     final rx = size.width * 0.44;
     final ry = size.height * 0.42;
     canvas.drawOval(
+      Rect.fromCenter(center: c, width: rx * 2.05, height: ry * 2.05),
+      Paint()
+        ..shader = ui.Gradient.radial(
+          c,
+          rx,
+          [
+            const Color(0x33FFB300),
+            const Color(0x00FFB300),
+          ],
+        ),
+    );
+    canvas.drawOval(
       Rect.fromCenter(center: c, width: rx * 2, height: ry * 2),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..color = const Color(0xFFFFD54F).withValues(alpha: 0.34),
+        ..strokeWidth = 1.6
+        ..color = const Color(0xFFFFD54F).withValues(alpha: 0.48),
     );
     canvas.drawOval(
       Rect.fromCenter(center: c, width: rx * 1.45, height: ry * 1.45),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1
-        ..color = const Color(0xFFFF8A65).withValues(alpha: 0.28),
+        ..strokeWidth = 1.25
+        ..color = const Color(0xFFFF8A65).withValues(alpha: 0.4),
     );
     final petalPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
-      ..color = const Color(0xFFFFE082).withValues(alpha: 0.32);
+      ..strokeWidth = 1.2
+      ..color = const Color(0xFFFFE082).withValues(alpha: 0.46);
+    final fillPetal = Paint()..color = const Color(0x22FFCC80);
     for (var i = 0; i < 8; i++) {
       final a = i * math.pi / 4;
       final tip = c + Offset(math.cos(a) * rx * 0.92, math.sin(a) * ry * 0.92);
       final n = Offset(-math.sin(a) * rx * 0.14, math.cos(a) * ry * 0.14);
       final mid = Offset.lerp(c, tip, 0.55)!;
-      canvas.drawPath(
-        Path()
-          ..moveTo(c.dx, c.dy)
-          ..quadraticBezierTo((mid + n).dx, (mid + n).dy, tip.dx, tip.dy)
-          ..quadraticBezierTo((mid - n).dx, (mid - n).dy, c.dx, c.dy),
-        petalPaint,
-      );
+      final path = Path()
+        ..moveTo(c.dx, c.dy)
+        ..quadraticBezierTo((mid + n).dx, (mid + n).dy, tip.dx, tip.dy)
+        ..quadraticBezierTo((mid - n).dx, (mid - n).dy, c.dx, c.dy);
+      canvas.drawPath(path, fillPetal);
+      canvas.drawPath(path, petalPaint);
     }
     canvas.drawOval(
-      Rect.fromCenter(center: c, width: rx * 0.28, height: ry * 0.28),
-      Paint()..color = const Color(0xFFD84315).withValues(alpha: 0.32),
+      Rect.fromCenter(center: c, width: rx * 0.32, height: ry * 0.32),
+      Paint()..color = const Color(0xFFD84315).withValues(alpha: 0.42),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: c, width: rx * 0.14, height: ry * 0.14),
+      Paint()..color = const Color(0xFFFFE082).withValues(alpha: 0.55),
     );
   }
 
@@ -381,7 +521,108 @@ class PadmaRangoliPainter extends CustomPainter {
 
 /// Golden prana motes rising through the light.
 class PranaDustPainter extends CustomPainter {
-  PranaDustPainter(this.clock, {this.count = 26}) : super(repaint: clock);
+  PranaDustPainter(this.clock, {this.count = 38, this.intensity = 1.0}) : super(repaint: clock);
+
+  final ValueListenable<double> clock;
+  final int count;
+  final double intensity;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = clock.value;
+    final glow = Paint()..blendMode = BlendMode.plus;
+    for (var i = 0; i < count; i++) {
+      final speed = 0.022 + mandirHash(i, 1) * 0.055;
+      final phase = mandirHash(i, 2);
+      final life = (t * speed + phase) % 1.0;
+      final x = mandirHash(i) * size.width + math.sin(t * 0.7 + phase * 9) * 18;
+      final y = size.height * (1.05 - life * 1.12);
+      final r = 0.55 + mandirHash(i, 4) * 1.15;
+      final twinkle = 0.5 + 0.5 * math.sin(t * 3 + i);
+      final fade = math.sin(life * math.pi);
+      final a = (0.78 * twinkle * fade * intensity).clamp(0.0, 1.0);
+      glow.color = const Color(0xFFFFD27A).withValues(alpha: a * 0.32);
+      canvas.drawCircle(Offset(x, y), r * 2.1, glow);
+      glow.color = const Color(0xFFFFF3C4).withValues(alpha: a);
+      canvas.drawCircle(Offset(x, y), r, glow);
+    }
+  }
+
+  @override
+  bool shouldRepaint(PranaDustPainter oldDelegate) =>
+      oldDelegate.clock != clock || oldDelegate.count != count || oldDelegate.intensity != intensity;
+}
+
+/// Soft incense haze drifting across the sanctum — the “bhaktimay” air.
+class SanctumHazePainter extends CustomPainter {
+  SanctumHazePainter(this.clock, {this.intensity = 1.0}) : super(repaint: clock);
+
+  final ValueListenable<double> clock;
+  final double intensity;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = clock.value;
+    final paint = Paint()..blendMode = BlendMode.plus;
+    for (var i = 0; i < 5; i++) {
+      final phase = i * 1.37;
+      final cx = size.width * (0.18 + 0.16 * i) + math.sin(t * 0.22 + phase) * size.width * 0.06;
+      final cy = size.height * (0.42 + 0.08 * math.sin(t * 0.18 + phase * 0.7));
+      final rx = size.width * (0.22 + mandirHash(i, 11) * 0.12);
+      final ry = size.height * (0.10 + mandirHash(i, 12) * 0.06);
+      final pulse = 0.75 + 0.25 * math.sin(t * 0.35 + phase);
+      paint.shader = ui.Gradient.radial(
+        Offset(cx, cy),
+        rx,
+        [
+          const Color(0xFFFFE0B2).withValues(alpha: (0.07 * intensity * pulse).clamp(0.0, 0.14)),
+          const Color(0xFFFFCC80).withValues(alpha: (0.03 * intensity * pulse).clamp(0.0, 0.08)),
+          const Color(0x00FFCC80),
+        ],
+        const [0.0, 0.45, 1.0],
+      );
+      canvas.drawOval(Rect.fromCenter(center: Offset(cx, cy), width: rx * 2, height: ry * 2), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(SanctumHazePainter oldDelegate) =>
+      oldDelegate.clock != clock || oldDelegate.intensity != intensity;
+}
+
+/// Dark mandap edges so the murti & lamp feel nested inside the garbhagriha.
+class TempleDepthVignettePainter extends CustomPainter {
+  const TempleDepthVignettePainter({this.strength = 1.0});
+
+  final double strength;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..blendMode = BlendMode.srcOver
+        ..shader = ui.Gradient.radial(
+          Offset(size.width * 0.5, size.height * 0.38),
+          size.longestSide * 0.78,
+          [
+            const Color(0x00000000),
+            Color.fromRGBO(8, 2, 1, (0.18 * strength).clamp(0.0, 0.35)),
+            Color.fromRGBO(4, 1, 0, (0.55 * strength).clamp(0.0, 0.72)),
+          ],
+          const [0.42, 0.72, 1.0],
+        ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(TempleDepthVignettePainter oldDelegate) => oldDelegate.strength != strength;
+}
+
+/// Slow marigold petal drift through the sanctum air.
+class AmbientPetalDriftPainter extends CustomPainter {
+  AmbientPetalDriftPainter(this.clock, {this.count = 10}) : super(repaint: clock);
 
   final ValueListenable<double> clock;
   final int count;
@@ -389,26 +630,64 @@ class PranaDustPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = clock.value;
-    final glow = Paint()..blendMode = BlendMode.plus;
     for (var i = 0; i < count; i++) {
-      final speed = 0.025 + mandirHash(i, 1) * 0.05;
-      final phase = mandirHash(i, 2);
-      final life = (t * speed + phase) % 1.0;
-      final x = mandirHash(i) * size.width + math.sin(t * 0.7 + phase * 9) * 14;
-      final y = size.height * (1.05 - life * 1.1);
-      final r = 0.45 + mandirHash(i, 4) * 0.85;
-      final twinkle = 0.5 + 0.5 * math.sin(t * 3 + i);
-      final fade = math.sin(life * math.pi);
-      final a = (0.65 * twinkle * fade).clamp(0.0, 1.0);
-      glow.color = const Color(0xFFFFD27A).withValues(alpha: a * 0.25);
-      canvas.drawCircle(Offset(x, y), r * 1.8, glow);
-      glow.color = const Color(0xFFFFF3C4).withValues(alpha: a);
-      canvas.drawCircle(Offset(x, y), r, glow);
+      final phase = mandirHash(i, 21);
+      final life = (t * (0.018 + mandirHash(i, 22) * 0.02) + phase) % 1.0;
+      final x = mandirHash(i, 23) * size.width + math.sin(t * 0.55 + phase * 8) * 22;
+      final y = -20 + life * (size.height + 40);
+      final rot = t * (0.4 + mandirHash(i, 24)) + phase * 6;
+      final fade = math.sin(life * math.pi).clamp(0.0, 1.0);
+      final s = 3.2 + mandirHash(i, 25) * 3.8;
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(rot);
+      final petal = Path()
+        ..moveTo(0, -s)
+        ..quadraticBezierTo(s * 0.75, -s * 0.2, 0, s)
+        ..quadraticBezierTo(-s * 0.75, -s * 0.2, 0, -s)
+        ..close();
+      canvas.drawPath(
+        petal,
+        Paint()..color = Color.lerp(const Color(0xFFFF8A65), const Color(0xFFFFD54F), mandirHash(i, 26))!
+            .withValues(alpha: 0.22 * fade),
+      );
+      canvas.restore();
     }
   }
 
   @override
-  bool shouldRepaint(PranaDustPainter oldDelegate) => oldDelegate.clock != clock;
+  bool shouldRepaint(AmbientPetalDriftPainter oldDelegate) =>
+      oldDelegate.clock != clock || oldDelegate.count != count;
+}
+
+/// Soft gold shimmer sweeping across the Prabhavali arch.
+class PrabhavaliShimmerPainter extends CustomPainter {
+  PrabhavaliShimmerPainter(this.clock) : super(repaint: clock);
+
+  final ValueListenable<double> clock;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = clock.value;
+    final sweep = (t * 0.12) % 1.0;
+    final cx = size.width * (-0.2 + sweep * 1.4);
+    final paint = Paint()
+      ..blendMode = BlendMode.plus
+      ..shader = ui.Gradient.linear(
+        Offset(cx - size.width * 0.12, 0),
+        Offset(cx + size.width * 0.12, size.height),
+        [
+          const Color(0x00FFE082),
+          const Color(0x55FFE082),
+          const Color(0x00FFE082),
+        ],
+        const [0.0, 0.5, 1.0],
+      );
+    canvas.drawRect(Offset.zero & size, paint);
+  }
+
+  @override
+  bool shouldRepaint(PrabhavaliShimmerPainter oldDelegate) => oldDelegate.clock != clock;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -567,8 +846,14 @@ class SinhasanPainter extends CustomPainter {
 /// Multi-layer living flame rooted at the bottom-centre of its box.
 /// [intensity] 0 shows a smoking wick; [surge] briefly flares it.
 class FlamePainter extends CustomPainter {
-  FlamePainter({required this.clock, required this.intensity, this.surge, this.seed = 0, this.lean = 0})
-    : super(repaint: Listenable.merge([clock, ?surge]));
+  FlamePainter({
+    required this.clock,
+    required this.intensity,
+    this.surge,
+    this.seed = 0,
+    this.lean = 0,
+    this.leanProvider,
+  }) : super(repaint: Listenable.merge([clock, ?surge]));
 
   final ValueListenable<double> clock;
   final double intensity;
@@ -577,6 +862,9 @@ class FlamePainter extends CustomPainter {
 
   /// -1..1: pushes the flame tip sideways, as when the lamp is moved.
   final double lean;
+
+  /// Optional live air-velocity sampler overriding static [lean].
+  final double Function()? leanProvider;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -605,7 +893,8 @@ class FlamePainter extends CustomPainter {
     final h = size.height * 0.78 * k.clamp(0.0, 1.6) * flicker;
     final w = size.width * 0.32 * (0.6 + 0.4 * k.clamp(0.0, 1.6)) * (1 - 0.04 * flutter);
     final draft = 0.20 * math.sin(t * 2.6) + 0.07 * math.sin(t * 4.9 + 0.6);
-    final sway = w * (draft + lean.clamp(-1.0, 1.0) * 1.1);
+    final activeLean = (leanProvider?.call() ?? lean).clamp(-1.0, 1.0);
+    final sway = w * (draft + activeLean * 1.15);
 
     final halo = base.translate(sway * 0.18, -h * 0.4);
     canvas.drawCircle(
@@ -839,12 +1128,17 @@ class GheeStreamPainter extends CustomPainter {
 
 /// Brass dhoop stand with three agarbattis and drifting volumetric smoke.
 class DhoopSmokePainter extends CustomPainter {
-  DhoopSmokePainter(this.clock, {this.surge, this.lightRendering = false})
-    : super(repaint: Listenable.merge([clock, ?surge]));
+  DhoopSmokePainter(
+    this.clock, {
+    this.surge,
+    this.lightRendering = false,
+    this.drawSmoke = true,
+  }) : super(repaint: Listenable.merge([clock, ?surge]));
 
   final ValueListenable<double> clock;
   final Animation<double>? surge;
   final bool lightRendering;
+  final bool drawSmoke;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -877,6 +1171,7 @@ class DhoopSmokePainter extends CustomPainter {
           ..color = const Color(0xFFFF7043)
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2 + math.sin(t * 4 + s) + (boost - 1) * 3),
       );
+      if (!drawSmoke) continue;
       if (lightRendering) {
         final bend = math.sin(t * 1.4 + s) * w * .15;
         final rise = h * .46;
@@ -907,7 +1202,10 @@ class DhoopSmokePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DhoopSmokePainter oldDelegate) =>
-      oldDelegate.clock != clock || oldDelegate.surge != surge || oldDelegate.lightRendering != lightRendering;
+      oldDelegate.clock != clock ||
+      oldDelegate.surge != surge ||
+      oldDelegate.lightRendering != lightRendering ||
+      oldDelegate.drawSmoke != drawSmoke;
 }
 
 /// Perspective-sculpted rosewood & brass Pooja Chowki (`Vedika`) resting on
@@ -1104,7 +1402,7 @@ class AltarPainter extends CustomPainter {
   bool shouldRepaint(AltarPainter oldDelegate) => oldDelegate.topFraction != topFraction;
 }
 
-/// Brass bhog thali with modaks and ladoos.
+/// Fallback brass bhog thali (used only if the photo asset fails to load).
 class NaivedyaPainter extends CustomPainter {
   const NaivedyaPainter();
 
@@ -1128,52 +1426,74 @@ class NaivedyaPainter extends CustomPainter {
             colors: const [Color(0xFFFFCC80), Color(0xFFF57C00), Color(0xFFB34700)],
           ).createShader(Rect.fromCircle(center: c, radius: r)),
       );
-      for (var d = 0; d < 6; d++) {
-        final a = d * 1.1 + i;
-        canvas.drawCircle(
-          c + Offset(math.cos(a), math.sin(a)) * r * 0.55,
-          0.9,
-          Paint()..color = const Color(0xFFFFE0B2),
-        );
-      }
     }
-    for (var i = 0; i < 2; i++) {
-      final cx = w * (0.39 + i * 0.22);
-      final base = h * 0.58;
-      final mh = h * 0.42;
-      final mw = w * 0.11;
-      final modak = Path()
-        ..moveTo(cx, base - mh)
-        ..cubicTo(cx + mw * 0.3, base - mh * 0.6, cx + mw, base - mh * 0.3, cx + mw * 0.8, base)
-        ..lineTo(cx - mw * 0.8, base)
-        ..cubicTo(cx - mw, base - mh * 0.3, cx - mw * 0.3, base - mh * 0.6, cx, base - mh)
-        ..close();
-      canvas.drawPath(
-        modak,
-        Paint()
-          ..shader = const LinearGradient(
-            colors: [Color(0xFFFFFDF5), Color(0xFFF1DFC0)],
-          ).createShader(Rect.fromLTWH(cx - mw, base - mh, mw * 2, mh)),
-      );
-      final ridge = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.8
-        ..color = const Color(0xFFC9A877);
-      for (var r = -2; r <= 2; r++) {
-        canvas.drawLine(Offset(cx, base - mh * 0.95), Offset(cx + r * mw * 0.32, base), ridge);
-      }
-    }
-    // Fresh green tulsi leaf + kesar pinch on top of the naivedya.
-    final tulsi = Path()
-      ..moveTo(w * 0.5, h * 0.22)
-      ..quadraticBezierTo(w * 0.56, h * 0.28, w * 0.5, h * 0.38)
-      ..quadraticBezierTo(w * 0.44, h * 0.28, w * 0.5, h * 0.22)
-      ..close();
-    canvas.drawPath(tulsi, Paint()..color = const Color(0xFF43A047));
   }
 
   @override
   bool shouldRepaint(NaivedyaPainter oldDelegate) => false;
+}
+
+/// Small brass jal patra (water cup) offered beside naivedya bhog.
+class JalPatraPainter extends CustomPainter {
+  const JalPatraPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final cup = Rect.fromCenter(
+      center: Offset(w * 0.5, h * 0.58),
+      width: w * 0.72,
+      height: h * 0.62,
+    );
+    // Soft contact shadow.
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(w * 0.5, h * 0.92), width: w * 0.7, height: h * 0.12),
+      Paint()..color = const Color(0xFF1A0A04).withValues(alpha: 0.35),
+    );
+    // Brass body.
+    final body = Path()
+      ..moveTo(cup.left + cup.width * 0.12, cup.top + cup.height * 0.18)
+      ..lineTo(cup.left, cup.bottom - cup.height * 0.08)
+      ..quadraticBezierTo(cup.center.dx, cup.bottom + cup.height * 0.06, cup.right, cup.bottom - cup.height * 0.08)
+      ..lineTo(cup.right - cup.width * 0.12, cup.top + cup.height * 0.18)
+      ..close();
+    canvas.drawPath(body, Paint()..shader = Brass.body(cup, vertical: true));
+    // Water surface.
+    final water = Rect.fromCenter(
+      center: Offset(cup.center.dx, cup.top + cup.height * 0.28),
+      width: cup.width * 0.7,
+      height: cup.height * 0.16,
+    );
+    canvas.drawOval(
+      water,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-0.2, -0.3),
+          colors: [Color(0xAAE3F2FD), Color(0xCC1565C0), Color(0xAA0D47A1)],
+        ).createShader(water),
+    );
+    // Rim.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(cup.center.dx, cup.top + cup.height * 0.16),
+        width: cup.width * 0.78,
+        height: cup.height * 0.14,
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.045
+        ..shader = Brass.body(cup),
+    );
+    // Specular highlight.
+    canvas.drawOval(
+      Rect.fromLTWH(cup.left + cup.width * 0.18, cup.top + cup.height * 0.34, cup.width * 0.12, cup.height * 0.28),
+      Paint()..color = const Color(0x66FFF8E1),
+    );
+  }
+
+  @override
+  bool shouldRepaint(JalPatraPainter oldDelegate) => false;
 }
 
 /// Hand-beaten brass pooja thali seen from a slight height: thick rim,
@@ -1462,61 +1782,264 @@ class SparkTrailPainter extends CustomPainter {
 //  PUSHPANJALI, BLESSINGS, SHANKH
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// 35 marigold and rose petals drifting down on sinusoidal air currents.
-class PetalRainPainter extends CustomPainter {
-  PetalRainPainter(this.progress, {this.count = 35, this.seconds = 5.5}) : super(repaint: progress);
+/// One independent shower burst spawned when Pushpanjali or Aarti complete fires.
+class PetalWave {
+  const PetalWave({required this.startedAt, required this.seed, required this.count});
 
-  final Animation<double> progress;
+  final double startedAt;
+  final int seed;
   final int count;
-  final double seconds;
+}
+
+/// Manages concurrent Pushpa Varsha waves so tapping Pushpanjali repeatedly
+/// launches overlapping cascades without resetting or vanishing flowers mid-air.
+class PushpanjaliController extends ChangeNotifier {
+  PushpanjaliController(TickerProvider vsync) {
+    _ticker = vsync.createTicker(_onTick);
+  }
+
+  static const double maxWaveLife = 10.6;
+
+  late final Ticker _ticker;
+  final List<PetalWave> waves = [];
+  double _baseTime = 0;
+  double _now = 0;
+  int _seed = 1;
+  bool _reducedMotion = false;
+
+  double get now => _now;
+
+  void setReducedMotion(bool value) {
+    _reducedMotion = value;
+    if (value && _ticker.isActive) {
+      _ticker.stop();
+      _baseTime = _now;
+      waves.clear();
+      notifyListeners();
+    }
+  }
+
+  /// Launches a new flower shower while preserving earlier falling waves.
+  void trigger({int count = 48}) {
+    if (_reducedMotion) return;
+    if (!_ticker.isActive) _baseTime = _now;
+    if (waves.length >= 5) waves.removeAt(0);
+    waves.add(PetalWave(startedAt: _now, seed: _seed++, count: count));
+    if (!_ticker.isActive) _ticker.start();
+    notifyListeners();
+  }
+
+  void _onTick(Duration elapsed) {
+    _now = _baseTime + elapsed.inMicroseconds / 1000000.0;
+    waves.removeWhere((w) => _now - w.startedAt >= maxWaveLife);
+    if (waves.isEmpty) {
+      _baseTime = _now;
+      _ticker.stop();
+    }
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+}
+
+/// Multi-wave Pushpa Varsha of real marigold, rose, mogra/jasmine blossoms,
+/// velvet petals, and tulsi leaves drifting down and gently settling onto the pedestal.
+class PetalRainPainter extends CustomPainter {
+  PetalRainPainter(this.controller, {this.floorRatio = 0.78, this.windSampler})
+    : super(repaint: controller);
+
+  final PushpanjaliController controller;
+  final double floorRatio;
+  final Offset Function(double nx, double ny)? windSampler;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final p = progress.value;
-    if (p <= 0 || p >= 1) return;
-    final time = p * seconds;
-    for (var i = 0; i < count; i++) {
-      final delay = mandirHash(i, 31) * 0.4;
-      final local = (p - delay) / (1 - delay);
-      if (local <= 0 || local >= 1) continue;
-      final x0 = (0.08 + mandirHash(i, 32) * 0.84) * size.width;
-      final amp = 12 + mandirHash(i, 33) * 26;
-      final freq = 1.2 + mandirHash(i, 34) * 1.6;
-      final x = x0 + math.sin(time * freq + i) * amp;
-      final y = -20 + local * size.height * (0.72 + mandirHash(i, 35) * 0.2);
-      final spin = time * (1.5 + mandirHash(i, 36) * 3) * (i.isEven ? 1 : -1);
-      final flip = 0.35 + 0.65 * math.cos(time * freq * 1.3 + i).abs();
-      final fade = local > 0.85 ? (1 - local) / 0.15 : 1.0;
-      final rose = i % 3 == 0;
-      final len = rose ? 11.0 : 9.0;
+    final waves = controller.waves;
+    if (waves.isEmpty) return;
+    final now = controller.now;
 
-      canvas.save();
-      canvas.translate(x, y);
-      canvas.rotate(spin);
-      canvas.scale(1, flip);
-      final petal = Path()
-        ..moveTo(0, -len / 2)
-        ..quadraticBezierTo(len * 0.55, -len * 0.1, 0, len / 2)
-        ..quadraticBezierTo(-len * 0.55, -len * 0.1, 0, -len / 2)
-        ..close();
-      canvas.drawPath(
-        petal,
-        Paint()
-          ..shader = ui.Gradient.linear(
-            Offset(0, -len / 2),
-            Offset(0, len / 2),
-            rose
-                ? [const Color(0xFFFF5C7A).withValues(alpha: fade), const Color(0xFFB0102E).withValues(alpha: fade)]
-                : [const Color(0xFFFFD54F).withValues(alpha: fade), const Color(0xFFFF8F00).withValues(alpha: fade)],
-          ),
+    for (final wave in waves) {
+      final elapsed = now - wave.startedAt;
+      if (elapsed <= 0) continue;
+      for (var i = 0; i < wave.count; i++) {
+        final id = wave.seed * 131 + i;
+        final stagger = mandirHash(id, 31) * 1.15;
+        final age = elapsed - stagger;
+        if (age <= 0) continue;
+
+        final kind = id % 10;
+        final isFullFlower = kind <= 5;
+        final fallTime = (isFullFlower ? 3.1 : 3.9) + mandirHash(id, 32) * 2.1;
+        final restTime = 2.8 + mandirHash(id, 33) * 1.6;
+        const fadeTime = 1.3;
+        if (age >= fallTime + restTime + fadeTime) continue;
+
+        final u = (age / fallTime).clamp(0.0, 1.0);
+        final landRoll = mandirHash(id, 34);
+        final landingNorm = landRoll < 0.30
+            ? (0.58 + mandirHash(id, 35) * 0.11)
+            : landRoll < 0.85
+            ? (floorRatio - 0.04 + mandirHash(id, 35) * 0.13)
+            : (0.88 + mandirHash(id, 35) * 0.09);
+
+        final startY = -18.0 - mandirHash(id, 36) * 44.0;
+        final landingY = size.height * landingNorm.clamp(0.55, 0.96);
+        final easedY = Curves.easeOutCubic.transform(u);
+        final y = ui.lerpDouble(startY, landingY, easedY)!;
+
+        final x0 = (0.06 + mandirHash(id, 37) * 0.88) * size.width;
+        final freq = 1.1 + mandirHash(id, 38) * 1.4;
+        final swayAmp = (12.0 + mandirHash(id, 39) * 26.0) * (1.0 - u * 0.82);
+        final driftX = (mandirHash(id, 40) - 0.5) * 24.0 * u;
+        var x = x0 + math.sin(age * freq + id) * swayAmp + driftX;
+        if (windSampler != null && u < 0.98 && size.width > 0 && size.height > 0) {
+          final air = windSampler!((x / size.width).clamp(0.0, 1.0), (y / size.height).clamp(0.0, 1.0));
+          x += air.dx * 34.0 * (1.0 - u * 0.7);
+        }
+
+        final activeAge = math.min(age, fallTime);
+        final spin = mandirHash(id, 41) * math.pi * 2 + activeAge * (1.1 + mandirHash(id, 42) * 2.2) * (id.isEven ? 1 : -1);
+        final flip = u >= 1.0 ? 0.68 : 0.42 + 0.58 * math.cos(activeAge * freq * 1.25 + id).abs();
+
+        final fadeIn = (age / 0.18).clamp(0.0, 1.0);
+        final fadeOut = age > (fallTime + restTime)
+            ? (1.0 - (age - fallTime - restTime) / fadeTime).clamp(0.0, 1.0)
+            : 1.0;
+        final alpha = fadeIn * fadeOut;
+        if (alpha <= 0.01) continue;
+
+        final depthScale = 0.78 + mandirHash(id, 43) * 0.48;
+
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.rotate(spin);
+        canvas.scale(depthScale, depthScale * (isFullFlower ? (0.82 + 0.18 * flip) : flip));
+
+        if (kind == 0 || kind == 1) {
+          _drawMarigold(canvas, alpha, deepOrange: kind == 1);
+        } else if (kind == 2 || kind == 3) {
+          _drawRoseBlossom(canvas, alpha, deepRed: kind == 3);
+        } else if (kind == 4 || kind == 5) {
+          _drawJasmine(canvas, alpha);
+        } else if (kind == 9) {
+          _drawSacredLeaf(canvas, alpha);
+        } else {
+          _drawLoosePetal(canvas, alpha, rose: kind == 6 || kind == 7);
+        }
+        canvas.restore();
+      }
+    }
+  }
+
+  void _drawMarigold(Canvas canvas, double alpha, {required bool deepOrange}) {
+    const r = 8.2;
+    canvas.drawCircle(const Offset(0.8, 1.4), r * 0.95, Paint()..color = Colors.black.withValues(alpha: 0.20 * alpha));
+    final outer = deepOrange ? const Color(0xFFFF6D00) : const Color(0xFFFFB300);
+    final inner = deepOrange ? const Color(0xFFFF9100) : const Color(0xFFFFD54F);
+    final pOuter = Paint()..color = outer.withValues(alpha: alpha);
+    final pInner = Paint()..color = inner.withValues(alpha: alpha);
+    for (var i = 0; i < 10; i++) {
+      final a = i * math.pi * 2 / 10;
+      canvas.drawCircle(Offset(math.cos(a) * r * 0.48, math.sin(a) * r * 0.48), r * 0.42, pOuter);
+    }
+    for (var i = 0; i < 8; i++) {
+      final a = i * math.pi * 2 / 8 + 0.2;
+      canvas.drawCircle(Offset(math.cos(a) * r * 0.24, math.sin(a) * r * 0.24), r * 0.32, pInner);
+    }
+    canvas.drawCircle(Offset.zero, r * 0.24, Paint()..color = const Color(0xFFBF360C).withValues(alpha: alpha));
+  }
+
+  void _drawRoseBlossom(Canvas canvas, double alpha, {required bool deepRed}) {
+    const r = 8.5;
+    canvas.drawCircle(const Offset(0.8, 1.4), r * 0.9, Paint()..color = Colors.black.withValues(alpha: 0.20 * alpha));
+    final cOuter = deepRed ? const Color(0xFFD81B60) : const Color(0xFFFF5C8A);
+    final cMid = deepRed ? const Color(0xFFAD1457) : const Color(0xFFE91E63);
+    final cCore = deepRed ? const Color(0xFF6A082D) : const Color(0xFF880E4F);
+    for (var i = 0; i < 6; i++) {
+      final a = i * math.pi * 2 / 6;
+      canvas.drawCircle(
+        Offset(math.cos(a) * r * 0.44, math.sin(a) * r * 0.44),
+        r * 0.50,
+        Paint()..color = cOuter.withValues(alpha: alpha * 0.94),
       );
+    }
+    for (var i = 0; i < 5; i++) {
+      final a = i * math.pi * 2 / 5 + 0.3;
+      canvas.drawCircle(
+        Offset(math.cos(a) * r * 0.22, math.sin(a) * r * 0.22),
+        r * 0.36,
+        Paint()..color = cMid.withValues(alpha: alpha),
+      );
+    }
+    canvas.drawCircle(Offset.zero, r * 0.26, Paint()..color = cCore.withValues(alpha: alpha));
+  }
+
+  void _drawJasmine(Canvas canvas, double alpha) {
+    const r = 6.8;
+    canvas.drawCircle(const Offset(0.6, 1.1), r * 0.8, Paint()..color = Colors.black.withValues(alpha: 0.16 * alpha));
+    final petalPaint = Paint()..color = const Color(0xFFFFFDF7).withValues(alpha: alpha * 0.96);
+    for (var i = 0; i < 5; i++) {
+      canvas.save();
+      canvas.rotate(i * math.pi * 2 / 5);
+      canvas.drawOval(Rect.fromCenter(center: const Offset(0, -r * 0.52), width: r * 0.48, height: r * 0.85), petalPaint);
       canvas.restore();
     }
+    canvas.drawCircle(Offset.zero, r * 0.22, Paint()..color = const Color(0xFFFFC107).withValues(alpha: alpha));
+  }
+
+  void _drawSacredLeaf(Canvas canvas, double alpha) {
+    const len = 11.5;
+    final leaf = Path()
+      ..moveTo(0, -len / 2)
+      ..quadraticBezierTo(len * 0.44, -len * 0.05, 0, len / 2)
+      ..quadraticBezierTo(-len * 0.44, -len * 0.05, 0, -len / 2)
+      ..close();
+    canvas.drawPath(
+      leaf,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(0, -len / 2),
+          const Offset(0, len / 2),
+          [const Color(0xFF66BB6A).withValues(alpha: alpha), const Color(0xFF1B5E20).withValues(alpha: alpha)],
+        ),
+    );
+    canvas.drawLine(
+      const Offset(0, -len * 0.36),
+      const Offset(0, len * 0.38),
+      Paint()
+        ..strokeWidth = 0.8
+        ..color = const Color(0xFFA5D6A7).withValues(alpha: alpha * 0.8),
+    );
+  }
+
+  void _drawLoosePetal(Canvas canvas, double alpha, {required bool rose}) {
+    final len = rose ? 10.5 : 8.8;
+    final petal = Path()
+      ..moveTo(0, len * 0.45)
+      ..cubicTo(len * 0.62, len * 0.12, len * 0.52, -len * 0.46, 0.8, -len * 0.40)
+      ..quadraticBezierTo(0, -len * 0.26, -0.8, -len * 0.40)
+      ..cubicTo(-len * 0.52, -len * 0.46, -len * 0.62, len * 0.12, 0, len * 0.45)
+      ..close();
+    canvas.drawPath(
+      petal,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(0, -len / 2),
+          Offset(0, len / 2),
+          rose
+              ? [const Color(0xFFFF6E8D).withValues(alpha: alpha), const Color(0xFFA80E2E).withValues(alpha: alpha)]
+              : [const Color(0xFFFFD54F).withValues(alpha: alpha), const Color(0xFFFF8F00).withValues(alpha: alpha)],
+        ),
+    );
   }
 
   @override
   bool shouldRepaint(PetalRainPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.count != count || oldDelegate.seconds != seconds;
+      oldDelegate.controller != controller || oldDelegate.floorRatio != floorRatio;
 }
 
 /// Marigold-and-rose mala that drops onto the murti's shoulders as
@@ -1577,19 +2100,24 @@ class GarlandPainter extends CustomPainter {
 
 /// Golden blessing particles rising from the Sinhasan feet.
 class BlessingParticlesPainter extends CustomPainter {
-  BlessingParticlesPainter({required this.progress, required this.origin, required this.spread})
-    : super(repaint: progress);
+  BlessingParticlesPainter({
+    required this.progress,
+    required this.origin,
+    required this.spread,
+    this.count = 44,
+  }) : super(repaint: progress);
 
   final Animation<double> progress;
   final Offset origin;
   final double spread;
+  final int count;
 
   @override
   void paint(Canvas canvas, Size size) {
     final p = progress.value;
     if (p <= 0 || p >= 1) return;
     final paint = Paint()..blendMode = BlendMode.plus;
-    for (var i = 0; i < 44; i++) {
+    for (var i = 0; i < count; i++) {
       final delay = mandirHash(i, 51) * 0.35;
       final local = ((p - delay) / (1 - delay)).clamp(0.0, 1.0);
       if (local <= 0) continue;
@@ -1606,7 +2134,84 @@ class BlessingParticlesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(BlessingParticlesPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.origin != origin;
+      oldDelegate.progress != progress ||
+      oldDelegate.origin != origin ||
+      oldDelegate.count != count;
+}
+
+/// Soft golden flash on the deity's feet at the moment of Charan Sparsh contact.
+class CharanContactGlowPainter extends CustomPainter {
+  CharanContactGlowPainter({required this.progress, required this.feet}) : super(repaint: progress);
+
+  final Animation<double> progress;
+  final Rect feet;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = progress.value;
+    if (p < 0.32 || p > 0.78) return;
+    final local = ((p - 0.32) / 0.46).clamp(0.0, 1.0);
+    final pulse = math.sin(local * math.pi);
+    if (pulse <= 0.01) return;
+
+    // Glow sits on the charan surface (upper feet hotspot), matching fingertip contact.
+    final center = Offset(feet.center.dx, feet.top + feet.height * 0.28);
+    final glow = Paint()
+      ..blendMode = BlendMode.plus
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, feet.width * 0.18);
+    glow.color = const Color(0xFFFFC107).withValues(alpha: 0.45 * pulse);
+    canvas.drawOval(
+      Rect.fromCenter(center: center, width: feet.width * 1.15, height: feet.height * 0.85),
+      glow,
+    );
+    glow
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, feet.width * 0.06)
+      ..color = const Color(0xFFFFF8E1).withValues(alpha: 0.7 * pulse);
+    canvas.drawOval(
+      Rect.fromCenter(center: center, width: feet.width * 0.72, height: feet.height * 0.48),
+      glow,
+    );
+
+    // Tiny kumkum spark at peak contact.
+    if (pulse > 0.55) {
+      final spark = ((pulse - 0.55) / 0.45).clamp(0.0, 1.0);
+      canvas.drawCircle(
+        center,
+        feet.width * 0.045 * spark,
+        Paint()..color = const Color(0xFFE53935).withValues(alpha: 0.85 * spark),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(CharanContactGlowPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.feet != feet;
+}
+
+/// Quiet daily residual: soft kumkum marks on the charan after sparsh.
+class CharanBlessingMarkPainter extends CustomPainter {
+  const CharanBlessingMarkPainter({required this.feet, required this.visible});
+
+  final Rect feet;
+  final bool visible;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!visible) return;
+    final paint = Paint()..color = const Color(0xFFD32F2F).withValues(alpha: 0.72);
+    final y = feet.center.dy - feet.height * 0.05;
+    canvas.drawCircle(Offset(feet.left + feet.width * 0.32, y), feet.width * 0.035, paint);
+    canvas.drawCircle(Offset(feet.left + feet.width * 0.68, y), feet.width * 0.035, paint);
+    canvas.drawCircle(
+      Offset(feet.center.dx, y - feet.height * 0.08),
+      feet.width * 0.022,
+      Paint()..color = const Color(0xFFFFC107).withValues(alpha: 0.55),
+    );
+  }
+
+  @override
+  bool shouldRepaint(CharanBlessingMarkPainter oldDelegate) =>
+      oldDelegate.visible != visible || oldDelegate.feet != feet;
 }
 
 /// Expanding golden rings: Shankh naad from the sanctum, or a bell's ring.

@@ -5,6 +5,7 @@ import '../../domain/entities/lyric_stanza.dart';
 const List<AartiItem> kKhatuShyamAartisCatalog = [
   AartiItem(
     id: 'khatushyam_aarti_01',
+    language: 'hi',
     title: 'Om Jai Shri Shyam Hare (Khatu Shyam Aarti)',
     titleHi: 'ॐ जय श्री श्याम हरे (खाटू श्याम आरती)',
     titleMr: 'ॐ जय श्री श्याम हरे (खाटू श्याम आरती)',
@@ -70,6 +71,7 @@ const List<AartiItem> kKhatuShyamAartisCatalog = [
   ),
   AartiItem(
     id: 'khatushyam_aarti_02',
+    language: 'hi',
     title: 'Shree Shyam Ji Ki Aarti / Ardas',
     titleHi: 'श्री श्याम जी की आरती / अरदास',
     titleMr: 'श्री श्याम जी की आरती / अरदास',

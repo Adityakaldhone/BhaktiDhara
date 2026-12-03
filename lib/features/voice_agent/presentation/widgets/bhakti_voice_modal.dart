@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
+import '../../../../presentation/providers/aarti_favorites_provider.dart';
 import '../../../../presentation/providers/bhakti_darshan_providers.dart';
 import '../../../../presentation/providers/locale_provider.dart';
 import '../../../../domain/entities/app_remote_config.dart';
@@ -39,6 +40,7 @@ class BhaktiVoiceModal extends ConsumerStatefulWidget {
   final bool fromWake;
   static bool _showing = false;
   static VoidCallback? _wakeIdleSheet;
+
   /// Intro greeting plays at most once per install.
   static const _greetingPlayedKey = 'bhakti_voice_greeting_played';
   static bool _greetingPlayedThisSession = false;
@@ -442,6 +444,7 @@ class _BhaktiVoiceModalState extends ConsumerState<BhaktiVoiceModal>
       localeHint: localeHint,
       pendingAction: _pendingAction,
       birthDetails: _birthDetails,
+      savedPrayerIds: ref.read(aartiFavoritesProvider),
       loadCatalog: () async => ref.read(bhaktiContentProvider),
       loadJaapProgress: () async {
         final current = ref.read(jaapProvider);

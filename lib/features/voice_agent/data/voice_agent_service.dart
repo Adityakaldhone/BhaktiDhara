@@ -144,17 +144,25 @@ class VoiceAgentService {
       if ((useProd || !kDebugMode) && BackendService.backendUrl.isNotEmpty)
         BackendService.backendUrl,
     ];
-    return [...{...urls}];
+    return [
+      ...{...urls},
+    ];
   }
 
   /// Resolve “open shiv aarti” style asks on-device when the server misses.
   static VoiceAgentResult? recoverMedia(
     String text,
     String locale,
-    List<AartiItem>? catalog,
-  ) {
+    List<AartiItem>? catalog, {
+    List<String> savedPrayerIds = const [],
+  }) {
     if (catalog == null || catalog.isEmpty) return null;
-    return VoiceCatalog.deityAartiList(text, catalog, locale) ??
+    return VoiceCatalog.deityAartiList(
+          text,
+          catalog,
+          locale,
+          savedPrayerIds: savedPrayerIds,
+        ) ??
         () {
           final item = VoiceCatalog.find(text, catalog, locale: locale);
           return item == null ? null : VoiceCatalog.result(item, text, locale);
@@ -244,6 +252,7 @@ class VoiceAgentService {
     String? localeHint,
     String? pendingAction,
     Map<String, String>? birthDetails,
+    List<String> savedPrayerIds = const [],
     Future<List<AartiItem>> Function()? loadCatalog,
     Future<JaapProgress> Function()? loadJaapProgress,
     http.Client? client,
@@ -317,8 +326,16 @@ class VoiceAgentService {
     if (loadCatalog != null) {
       try {
         catalog = await loadCatalog();
-        final listResult = VoiceCatalog.deityAartiList(clean, catalog, hint);
-        if (!askModel && !indirectCatalog && question == null && listResult != null) {
+        final listResult = VoiceCatalog.deityAartiList(
+          clean,
+          catalog,
+          hint,
+          savedPrayerIds: savedPrayerIds,
+        );
+        if (!askModel &&
+            !indirectCatalog &&
+            question == null &&
+            listResult != null) {
           return listResult;
         }
         final item = VoiceCatalog.find(
@@ -441,7 +458,12 @@ class VoiceAgentService {
             }
             // Outdated servers often return none for “open shiv aarti”. Recover on-device.
             if (result.action.type == 'none' || result.status == 'not_found') {
-              final recovered = recoverMedia(clean, hint, catalog);
+              final recovered = recoverMedia(
+                clean,
+                hint,
+                catalog,
+                savedPrayerIds: savedPrayerIds,
+              );
               if (recovered != null) return recovered;
               if (result.responseText.trim().isNotEmpty) return result;
             }
@@ -488,7 +510,12 @@ class VoiceAgentService {
               case 'open_grahan':
                 return result;
               case 'none':
-                final recovered = recoverMedia(clean, hint, catalog);
+                final recovered = recoverMedia(
+                  clean,
+                  hint,
+                  catalog,
+                  savedPrayerIds: savedPrayerIds,
+                );
                 if (recovered != null) return recovered;
                 return result.responseText.trim().isNotEmpty
                     ? result
@@ -503,8 +530,12 @@ class VoiceAgentService {
                   return result;
                 }
                 // Catalog id drift: still open the deity list for “shiv aarti”.
-                final listFallback =
-                    VoiceCatalog.deityAartiList(clean, catalog ?? const [], hint);
+                final listFallback = VoiceCatalog.deityAartiList(
+                  clean,
+                  catalog ?? const [],
+                  hint,
+                  savedPrayerIds: savedPrayerIds,
+                );
                 return listFallback ?? notFound(clean, hint);
               case BirthRashiDialog.action:
                 return pendingAction == 'ask_rashi'
@@ -532,7 +563,12 @@ class VoiceAgentService {
     if (kDebugMode) {
       debugPrint('Voice agent backend unavailable — using local intent parser');
     }
-    final recovered = recoverMedia(clean, hint, catalog);
+    final recovered = recoverMedia(
+      clean,
+      hint,
+      catalog,
+      savedPrayerIds: savedPrayerIds,
+    );
     if (recovered != null) return recovered;
     // Offline / unreachable server: still answer from the reviewed app guide.
     if (topics.isNotEmpty &&

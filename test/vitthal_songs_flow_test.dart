@@ -25,8 +25,8 @@ void main() {
   });
 
   group('Lord Vitthal YouTube Songs Catalog & Flow Tests', () {
-    test('kVitthalSongsCatalog contains all 100 embeddable YouTube songs', () {
-      expect(kVitthalSongsCatalog.length, 100);
+    test('kVitthalSongsCatalog contains all 105 embeddable YouTube songs', () {
+      expect(kVitthalSongsCatalog.length, 105);
 
       for (final song in kVitthalSongsCatalog) {
         expect(song.videoId.isNotEmpty, isTrue);

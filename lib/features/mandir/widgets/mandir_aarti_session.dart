@@ -9,13 +9,24 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../core/theme/motion.dart';
 import '../../../domain/entities/aarti_item.dart';
+import '../../../domain/entities/bhakti_deity.dart';
+import '../../../domain/logic/ishta_devta.dart';
+import '../../../presentation/providers/aarti_favorites_provider.dart';
 import '../../../presentation/providers/aarti_providers.dart';
 import '../../../presentation/providers/akhand_diya_provider.dart';
 import '../../../presentation/providers/locale_provider.dart';
+import '../../../presentation/widgets/language_prayer_choice_sheet.dart';
+import '../../../presentation/widgets/request_deity_section.dart';
+import '../../../presentation/widgets/request_deity_sheet.dart';
 import 'mandir_aarti_player.dart';
 import 'mandir_painters.dart';
 
-String _t(String lang, {required String en, required String hi, required String mr}) => switch (lang) {
+String _t(
+  String lang, {
+  required String en,
+  required String hi,
+  required String mr,
+}) => switch (lang) {
   'hi' => hi,
   'mr' => mr,
   _ => en,
@@ -68,7 +79,8 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
   Timer? _scrollTimer;
   List<GlobalKey> _keys = const [];
 
-  List<int> get _starts => _aarti?.lyrics.map((s) => s.startTimeMs).toList() ?? const [];
+  List<int> get _starts =>
+      _aarti?.lyrics.map((s) => s.startTimeMs).toList() ?? const [];
 
   bool get _timed => lyricsAreTimed(_starts);
 
@@ -91,31 +103,56 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
     });
   }
 
+  int _lastTickSec = -1;
+  bool _lastTickPlaying = false;
+  bool _lastTickReady = false;
+
   @override
   void dispose() {
     _scrollTimer?.cancel();
+    _player?.removeListener(_onPlayerTick);
     _player?.dispose();
     super.dispose();
   }
 
   void _setAarti(AartiItem aarti) {
+    _player?.removeListener(_onPlayerTick);
     _player?.dispose();
     _player = null;
     _aarti = aarti;
     _manualIndex = 0;
     _shownIndex = -1;
+    _lastTickSec = -1;
+    _lastTickPlaying = false;
+    _lastTickReady = false;
     _completed = false;
     _keys = List.generate(aarti.lyrics.length, (_) => GlobalKey());
-    if (_video) _player = MandirAartiPlayer(aarti, onEnded: _complete)..addListener(_onPlayerTick);
+    if (_video) {
+      _player = MandirAartiPlayer(aarti, onEnded: _complete)
+        ..addListener(_onPlayerTick);
+    }
     if (mounted) setState(() {});
   }
 
   void _onPlayerTick() {
     if (!mounted) return;
-    if (_player?.failed ?? false) {
+    final p = _player;
+    if (p == null) return;
+    if (p.failed) {
       _setVideo(false);
       return;
     }
+    final sec = p.positionMs ~/ 1000;
+    final stanza = _index;
+    if (p.ready == _lastTickReady &&
+        p.playing == _lastTickPlaying &&
+        sec == _lastTickSec &&
+        stanza == _shownIndex) {
+      return;
+    }
+    _lastTickReady = p.ready;
+    _lastTickPlaying = p.playing;
+    _lastTickSec = sec;
     setState(() {});
   }
 
@@ -125,11 +162,16 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
     HapticFeedback.selectionClick();
     setState(() {
       _video = video;
+      _player?.removeListener(_onPlayerTick);
       _player?.dispose();
       _player = null;
+      _lastTickSec = -1;
+      _lastTickPlaying = false;
+      _lastTickReady = false;
       final aarti = _aarti;
       if (video && aarti != null) {
-        _player = MandirAartiPlayer(aarti, onEnded: _complete)..addListener(_onPlayerTick);
+        _player = MandirAartiPlayer(aarti, onEnded: _complete)
+          ..addListener(_onPlayerTick);
       }
     });
     widget.onSingAlong(!video);
@@ -168,21 +210,49 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
     if (!first && _following) HapticFeedback.selectionClick();
     // Verses resize as they gain or lose focus; scroll once they have settled.
     _scrollTimer?.cancel();
-    _scrollTimer = Timer(AppMotion.entrance + const Duration(milliseconds: 20), () {
-      final ctx = index < _keys.length ? _keys[index].currentContext : null;
-      if (!mounted || ctx == null || !ctx.mounted) return;
-      Scrollable.ensureVisible(ctx, alignment: 0.15, duration: AppMotion.entrance, curve: AppMotion.easeOut);
-    });
+    _scrollTimer = Timer(
+      AppMotion.entrance + const Duration(milliseconds: 20),
+      () {
+        final ctx = index < _keys.length ? _keys[index].currentContext : null;
+        if (!mounted || ctx == null || !ctx.mounted) return;
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.15,
+          duration: AppMotion.entrance,
+          curve: AppMotion.easeOut,
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final aarti = _aarti;
-    if (aarti == null) return const SizedBox.shrink();
     final lang = ref.watch(localeProvider).languageCode;
     final deity = ref.watch(jyotDeityProvider);
-    final catalog = ref.watch(aartiCatalogProvider).valueOrNull ?? const <AartiItem>[];
-    final choices = catalog.where((i) => deity.matches(i.deity) && i.lyrics.isNotEmpty).toList();
+    final catalog =
+        ref.watch(aartiCatalogProvider).valueOrNull ?? const <AartiItem>[];
+    final choices = catalog
+        .where((i) => deity.matches(i.deity) && i.lyrics.isNotEmpty)
+        .toList();
+    final aarti = _aarti;
+    if (aarti == null) {
+      final allChoices = itemsForDeity(deity, catalog);
+      if (allChoices.isEmpty) return const SizedBox.shrink();
+      return Positioned.fromRect(
+        rect: widget.panel,
+        child: _NoPreferredLanguagePanel(
+          deity: deity,
+          choices: choices.isNotEmpty ? choices : allChoices,
+          lang: lang,
+          onSelect: (chosen) {
+            if (chosen.lyrics.isNotEmpty) {
+              _setAarti(chosen);
+            }
+            ref.read(aartiFavoritesProvider.notifier).pin(chosen.id);
+          },
+        ),
+      );
+    }
     final index = math.min(_index, math.max(aarti.lyrics.length - 1, 0));
     _revealActive(index);
 
@@ -211,7 +281,8 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
                 onVideo: _setVideo,
               ),
             ),
-            if (_video && player?.web != null) _floatingVideo(constraints.biggest, player!, lang),
+            if (_video && player?.web != null)
+              _floatingVideo(constraints.biggest, player!, lang),
           ],
         );
       },
@@ -233,10 +304,17 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
       if (!(p & Size(w, h)).overlaps(face)) return p;
       final roomLeft = face.left - gap;
       final roomRight = screen.width - face.right - gap;
-      return clamp(Offset(roomRight >= roomLeft ? face.right + gap : face.left - gap - w, p.dy));
+      return clamp(
+        Offset(
+          roomRight >= roomLeft ? face.right + gap : face.left - gap - w,
+          p.dy,
+        ),
+      );
     }
 
-    final pos = clamp(_videoPos ?? clearOfFace(Offset(screen.width - w - gap, widget.videoTop)));
+    final pos = clamp(
+      _videoPos ?? clearOfFace(Offset(screen.width - w - gap, widget.videoTop)),
+    );
 
     return Positioned(
       left: pos.dx,
@@ -247,7 +325,11 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           boxShadow: const [
-            BoxShadow(color: Color(0xCC000000), blurRadius: 16, offset: Offset(0, 6)),
+            BoxShadow(
+              color: Color(0xCC000000),
+              blurRadius: 16,
+              offset: Offset(0, 6),
+            ),
             BoxShadow(color: Color(0x44FFB300), blurRadius: 10),
           ],
         ),
@@ -257,21 +339,37 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
             children: [
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onPanUpdate: (d) => setState(() => _videoPos = clamp(pos + d.delta)),
+                onPanUpdate: (d) =>
+                    setState(() => _videoPos = clamp(pos + d.delta)),
                 onPanEnd: (_) => setState(() => _videoPos = clearOfFace(pos)),
                 child: Container(
                   height: 26,
                   padding: const EdgeInsets.only(left: 8),
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(colors: [Color(0xFF9A6B1C), Color(0xFFF7D27A), Color(0xFF9A6B1C)]),
+                    gradient: LinearGradient(
+                      colors: [
+                        Color(0xFF9A6B1C),
+                        Color(0xFFF7D27A),
+                        Color(0xFF9A6B1C),
+                      ],
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.drag_indicator_rounded, size: 16, color: Color(0xFF3A1A06)),
+                      const Icon(
+                        Icons.drag_indicator_rounded,
+                        size: 16,
+                        color: Color(0xFF3A1A06),
+                      ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          _t(lang, en: 'Drag to move', hi: 'खींचकर हटाएं', mr: 'ओढून हलवा'),
+                          _t(
+                            lang,
+                            en: 'Drag to move',
+                            hi: 'खींचकर हटाएं',
+                            mr: 'ओढून हलवा',
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.mukta(
@@ -283,14 +381,23 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
                       ),
                       Semantics(
                         button: true,
-                        label: _t(lang, en: 'Close video', hi: 'वीडियो बंद करें', mr: 'व्हिडिओ बंद करा'),
+                        label: _t(
+                          lang,
+                          en: 'Close video',
+                          hi: 'वीडियो बंद करें',
+                          mr: 'व्हिडिओ बंद करा',
+                        ),
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () => _setVideo(false),
                           child: const SizedBox(
                             width: 32,
                             height: 26,
-                            child: Icon(Icons.close_rounded, size: 17, color: Color(0xFF3A1A06)),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 17,
+                              color: Color(0xFF3A1A06),
+                            ),
                           ),
                         ),
                       ),
@@ -311,7 +418,10 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
                             child: SizedBox(
                               width: 22,
                               height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Brass.gold),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Brass.gold,
+                              ),
                             ),
                           ),
                         ),
@@ -366,8 +476,17 @@ class _LyricsCard extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: [Color(0xE63A1206), Color(0xF2140604)],
         ),
-        border: Border.all(color: Brass.gold.withValues(alpha: 0.75), width: 0.9),
-        boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 14, offset: Offset(0, 4))],
+        border: Border.all(
+          color: Brass.gold.withValues(alpha: 0.75),
+          width: 0.9,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0xAA000000),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -384,48 +503,90 @@ class _LyricsCard extends StatelessWidget {
       aarti.localizedTitle(lang),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: GoogleFonts.mukta(fontSize: 13.5, fontWeight: FontWeight.w700, color: const Color(0xFFFFE9B0)),
+      style: GoogleFonts.mukta(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w700,
+        color: const Color(0xFFFFE9B0),
+      ),
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 6, 6, 2),
       child: Row(
         children: [
-          const SizedBox(width: 18, height: 18, child: CustomPaint(painter: SevaIconPainter(SevaIcon.aarti))),
+          const SizedBox(
+            width: 18,
+            height: 18,
+            child: CustomPaint(painter: SevaIconPainter(SevaIcon.aarti)),
+          ),
           const SizedBox(width: 6),
           Expanded(
             child: choices.length < 2
                 ? title
                 : PopupMenuButton<AartiItem>(
-                    tooltip: _t(lang, en: 'Choose aarti', hi: 'आरती चुनें', mr: 'आरती निवडा'),
+                    tooltip: _t(
+                      lang,
+                      en: 'Choose aarti',
+                      hi: 'आरती चुनें',
+                      mr: 'आरती निवडा',
+                    ),
                     color: const Color(0xFF2A0B05),
                     onSelected: onChoose,
                     itemBuilder: (_) => [
                       for (final c in choices)
                         PopupMenuItem(
                           value: c,
-                          child: Text(
-                            c.localizedTitle(lang),
-                            style: GoogleFonts.mukta(
-                              fontSize: 14,
-                              fontWeight: c.id == aarti.id ? FontWeight.w700 : FontWeight.w400,
-                              color: c.id == aarti.id ? Brass.gold : const Color(0xFFFFE9B0),
-                            ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                c.localizedTitle(lang),
+                                style: GoogleFonts.mukta(
+                                  fontSize: 14,
+                                  fontWeight: c.id == aarti.id
+                                      ? FontWeight.w700
+                                      : FontWeight.w400,
+                                  color: c.id == aarti.id
+                                      ? Brass.gold
+                                      : const Color(0xFFFFE9B0),
+                                ),
+                              ),
+                              Text(
+                                '${c.primaryTypeLabel(lang)} • ${c.languageLabelOrUnspecified(lang)}',
+                                style: GoogleFonts.mukta(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: const Color(0xB3FFE9B0),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                     ],
                     child: Row(
                       children: [
                         Flexible(child: title),
-                        const Icon(Icons.expand_more_rounded, size: 18, color: Brass.gold),
+                        const Icon(
+                          Icons.expand_more_rounded,
+                          size: 18,
+                          color: Brass.gold,
+                        ),
                       ],
                     ),
                   ),
           ),
           if (video || canVideo)
             _ModePill(
-              icon: video ? Icons.record_voice_over_rounded : Icons.ondemand_video_rounded,
+              icon: video
+                  ? Icons.record_voice_over_rounded
+                  : Icons.ondemand_video_rounded,
               label: video
-                  ? _t(lang, en: 'Sing myself', hi: 'स्वयं गाएं', mr: 'स्वतः गा')
+                  ? _t(
+                      lang,
+                      en: 'Sing myself',
+                      hi: 'स्वयं गाएं',
+                      mr: 'स्वतः गा',
+                    )
                   : _t(lang, en: 'Video', hi: 'वीडियो', mr: 'व्हिडिओ'),
               onTap: () => onVideo(!video),
             ),
@@ -441,7 +602,12 @@ class _LyricsCard extends StatelessWidget {
       shaderCallback: (rect) => const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0x00000000), Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
+        colors: [
+          Color(0x00000000),
+          Color(0xFF000000),
+          Color(0xFF000000),
+          Color(0x00000000),
+        ],
         stops: [0, 0.08, 0.88, 1],
       ).createShader(rect),
       child: SingleChildScrollView(
@@ -458,11 +624,21 @@ class _LyricsCard extends StatelessWidget {
                   curve: AppMotion.easeOut,
                   width: double.infinity,
                   margin: const EdgeInsets.symmetric(vertical: 2),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: i == index ? const Color(0x26FFB300) : Colors.transparent,
+                    color: i == index
+                        ? const Color(0x26FFB300)
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: i == index ? const Color(0x66FFD54F) : Colors.transparent, width: 0.8),
+                    border: Border.all(
+                      color: i == index
+                          ? const Color(0x66FFD54F)
+                          : Colors.transparent,
+                      width: 0.8,
+                    ),
                   ),
                   child: Column(
                     children: [
@@ -473,13 +649,28 @@ class _LyricsCard extends StatelessWidget {
                         style: GoogleFonts.mukta(
                           fontSize: i == index ? 16.5 : 14,
                           height: 1.35,
-                          fontWeight: i == index ? FontWeight.w700 : FontWeight.w400,
-                          color: i == index ? const Color(0xFFFFE08A) : const Color(0x8CFFE9B0),
-                          shadows: i == index ? const [Shadow(color: Color(0xAAFF8F00), blurRadius: 10)] : const [],
+                          fontWeight: i == index
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                          color: i == index
+                              ? const Color(0xFFFFE08A)
+                              : const Color(0x8CFFE9B0),
+                          shadows: i == index
+                              ? const [
+                                  Shadow(
+                                    color: Color(0xAAFF8F00),
+                                    blurRadius: 10,
+                                  ),
+                                ]
+                              : const [],
                         ),
-                        child: Text(aarti.lyrics[i].devanagari, textAlign: TextAlign.center),
+                        child: Text(
+                          aarti.lyrics[i].devanagari,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
-                      if (showRoman && aarti.lyrics[i].transliteration.isNotEmpty)
+                      if (showRoman &&
+                          aarti.lyrics[i].transliteration.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
@@ -488,7 +679,9 @@ class _LyricsCard extends StatelessWidget {
                             style: GoogleFonts.mukta(
                               fontSize: 11.5,
                               fontStyle: FontStyle.italic,
-                              color: i == index ? const Color(0xCCFFE9B0) : const Color(0x66FFE9B0),
+                              color: i == index
+                                  ? const Color(0xCCFFE9B0)
+                                  : const Color(0x66FFE9B0),
                             ),
                           ),
                         ),
@@ -508,13 +701,25 @@ class _LyricsCard extends StatelessWidget {
     final double progress;
     final String label;
     if (video && p != null) {
-      progress = p.durationMs > 0 ? (p.positionMs / p.durationMs).clamp(0.0, 1.0) : 0;
+      progress = p.durationMs > 0
+          ? (p.positionMs / p.durationMs).clamp(0.0, 1.0)
+          : 0;
       label = p.ready
           ? '${_clock(p.positionMs)} / ${_clock(p.durationMs)}'
-          : _t(lang, en: 'Loading aarti…', hi: 'आरती लोड हो रही है…', mr: 'आरती लोड होत आहे…');
+          : _t(
+              lang,
+              en: 'Loading aarti…',
+              hi: 'आरती लोड हो रही है…',
+              mr: 'आरती लोड होत आहे…',
+            );
     } else {
       progress = n == 0 ? 0 : (index + 1) / n;
-      label = _t(lang, en: 'Verse ${index + 1}/$n', hi: 'पद ${index + 1}/$n', mr: 'कडवे ${index + 1}/$n');
+      label = _t(
+        lang,
+        en: 'Verse ${index + 1}/$n',
+        hi: 'पद ${index + 1}/$n',
+        mr: 'कडवे ${index + 1}/$n',
+      );
     }
 
     return Padding(
@@ -523,7 +728,12 @@ class _LyricsCard extends StatelessWidget {
         children: [
           _RoundButton(
             icon: Icons.chevron_left_rounded,
-            label: _t(lang, en: 'Previous verse', hi: 'पिछला पद', mr: 'मागील कडवे'),
+            label: _t(
+              lang,
+              en: 'Previous verse',
+              hi: 'पिछला पद',
+              mr: 'मागील कडवे',
+            ),
             onTap: () => onStep(-1),
           ),
           Expanded(
@@ -543,7 +753,9 @@ class _LyricsCard extends StatelessWidget {
                           widthFactor: progress,
                           child: const DecoratedBox(
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(colors: [Color(0xFFFF8F00), Color(0xFFFFD54F)]),
+                              gradient: LinearGradient(
+                                colors: [Color(0xFFFF8F00), Color(0xFFFFD54F)],
+                              ),
                             ),
                           ),
                         ),
@@ -586,7 +798,11 @@ class _LyricsCard extends StatelessWidget {
 }
 
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.icon, required this.label, required this.onTap});
+  const _RoundButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;
@@ -611,7 +827,10 @@ class _RoundButton extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: const Color(0xFF4A1508),
-                border: Border.all(color: Brass.gold.withValues(alpha: 0.8), width: 0.8),
+                border: Border.all(
+                  color: Brass.gold.withValues(alpha: 0.8),
+                  width: 0.8,
+                ),
               ),
               child: Icon(icon, size: 19, color: const Color(0xFFFFE9B0)),
             ),
@@ -623,7 +842,11 @@ class _RoundButton extends StatelessWidget {
 }
 
 class _ModePill extends StatelessWidget {
-  const _ModePill({required this.icon, required this.label, required this.onTap});
+  const _ModePill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;
@@ -642,7 +865,10 @@ class _ModePill extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             color: const Color(0xFF5A1A0A),
-            border: Border.all(color: Brass.gold.withValues(alpha: 0.8), width: 0.8),
+            border: Border.all(
+              color: Brass.gold.withValues(alpha: 0.8),
+              width: 0.8,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -651,11 +877,160 @@ class _ModePill extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 label,
-                style: GoogleFonts.mukta(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFFFE9B0)),
+                style: GoogleFonts.mukta(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFFFFE9B0),
+                ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _NoPreferredLanguagePanel extends StatelessWidget {
+  const _NoPreferredLanguagePanel({
+    required this.deity,
+    required this.choices,
+    required this.lang,
+    required this.onSelect,
+  });
+
+  final BhaktiDeity deity;
+  final List<AartiItem> choices;
+  final String lang;
+  final ValueChanged<AartiItem> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = deity.localizedName(lang);
+    final prefLang = preferredLanguageDisplayName(lang);
+    return Container(
+      key: const Key('mandir-language-choice-panel'),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xE63A1206), Color(0xF2140604)],
+        ),
+        border: Border.all(
+          color: Brass.gold.withValues(alpha: 0.75),
+          width: 0.9,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0xAA000000),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.translate_rounded, size: 16, color: Brass.gold),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  _t(
+                    lang,
+                    en: 'No verified $prefLang aarti for $name yet',
+                    hi: '$name की सत्यापित $prefLang आरती अभी उपलब्ध नहीं है',
+                    mr: '$name ची प्रमाणित $prefLang आरती अजून उपलब्ध नाही',
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.mukta(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFFFFE08A),
+                  ),
+                ),
+              ),
+              TextButton(
+                key: const Key('mandir-language-request-btn'),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 28),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => showRequestDeitySheet(
+                  context,
+                  lang: lang,
+                  initialText: '$name ($prefLang)',
+                  initialKind: DeityRequestKind.aarti,
+                  source: 'mandir_aarti_session',
+                ),
+                child: Text(
+                  _t(lang, en: 'Request 🙏', hi: 'अनुरोध 🙏', mr: 'विनंती 🙏'),
+                  style: GoogleFonts.mukta(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: Brass.gold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Expanded(
+            child: ListView.separated(
+              padding: EdgeInsets.zero,
+              itemCount: choices.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 4),
+              itemBuilder: (_, index) {
+                final item = choices[index];
+                return InkWell(
+                  key: Key('mandir-choice-${item.id}'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => onSelect(item),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0x33FFE9B0),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.localizedTitle(lang),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.mukta(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFFFFF4D2),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${item.primaryTypeLabel(lang)} • ${item.languageLabelOrUnspecified(lang)}',
+                          style: GoogleFonts.mukta(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: Brass.gold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

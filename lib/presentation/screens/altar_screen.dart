@@ -25,6 +25,8 @@ import '../providers/review_provider.dart';
 import '../widgets/devotional_review_dialog.dart';
 import '../widgets/lyric_card.dart';
 import '../widgets/nitya_pin_sheet.dart';
+import '../widgets/request_deity_section.dart';
+import 'request_deity_aarti_screen.dart';
 
 /// App origin used as Referer so YouTube embeds avoid Error 153 /
 /// "Watch on YouTube" interstitial.
@@ -62,6 +64,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
   bool _isDeepakLit = false;
   bool _showUnmuteHint = false;
   int _videoFallbackIndex = 0;
+  bool _webViewDetached = false;
 
   /// Foreground time on this screen that counts as a completed aarti when the
   /// video's end isn't observed (user reads lyrics only, or video errors).
@@ -123,13 +126,13 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
       item: widget.aarti.title,
       props: {'id': widget.aarti.id, 'deity': widget.aarti.deity},
     );
-    AnalyticsService.logFunnelEvent(FunnelEvent.aartiOpen, parameters: {
-      'item_id': widget.aarti.id,
-      'deity': widget.aarti.deity,
-    });
+    AnalyticsService.logFunnelEvent(
+      FunnelEvent.aartiOpen,
+      parameters: {'item_id': widget.aarti.id, 'deity': widget.aarti.deity},
+    );
     _resumeCompletionTimer();
     try {
-      WakelockPlus.enable();
+      WakelockPlus.enable().catchError((_) {});
     } catch (_) {}
     _loadPushpaAsset();
 
@@ -158,23 +161,24 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
       duration: const Duration(milliseconds: 900),
     );
 
-    _petalsController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 1),
-    )..addListener(() {
-        // Particles are repainted by the controller; rebuilding the screen here
-        // would also rebuild the YouTube platform view on every frame.
-        for (var p in _petals) {
-          p.update();
-        }
-        _petals.removeWhere((p) => p.y > 1.15);
-        if (_petals.isEmpty && _pushpaTimer == null) {
-          _petalsController.stop();
-        }
-      });
+    _petalsController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(seconds: 1),
+        )..addListener(() {
+          // Particles are repainted by the controller; rebuilding the screen here
+          // would also rebuild the YouTube platform view on every frame.
+          for (var p in _petals) {
+            p.update();
+          }
+          _petals.removeWhere((p) => p.y > 1.15);
+          if (_petals.isEmpty && _pushpaTimer == null) {
+            _petalsController.stop();
+          }
+        });
 
-    // 2. Embedded YouTube Player
-    if (!kIsWeb) {
+    // 2. Embedded YouTube Player (only when media is genuinely available)
+    if (!kIsWeb && widget.aarti.hasPlayableMedia) {
       _initMobileWebViewController();
     } else {
       _isLoading = false;
@@ -184,7 +188,8 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
   void _initMobileWebViewController() {
     try {
       final videoId = _activeVideoId;
-      final embedHtml = '''
+      final embedHtml =
+          '''
 <!DOCTYPE html>
 <html>
   <head>
@@ -438,26 +443,40 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
     if (_completionLogged) return;
     _completionLogged = true;
     _pauseCompletionTimer();
-    AnalyticsService.logFunnelEvent(FunnelEvent.aartiCompleted, parameters: {
-      'item_id': widget.aarti.id,
-      'deity': widget.aarti.deity,
-      'trigger': trigger,
-      'seconds': _dwell.elapsed.inSeconds,
-    });
+    AnalyticsService.logFunnelEvent(
+      FunnelEvent.aartiCompleted,
+      parameters: {
+        'item_id': widget.aarti.id,
+        'deity': widget.aarti.deity,
+        'trigger': trigger,
+        'seconds': _dwell.elapsed.inSeconds,
+      },
+    );
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _resumeCompletionTimer();
+      // Recreate the platform view after background/foreground transitions
+      // where Android may destroy the underlying surface.
+      if (!kIsWeb &&
+          widget.aarti.hasPlayableMedia &&
+          (_webViewDetached || _webController == null)) {
+        _webViewDetached = false;
+        if (mounted) setState(() => _isLoading = true);
+        _initMobileWebViewController();
+      } else {
+        _webViewDetached = false;
+      }
     }
     if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached ||
+        state == AppLifecycleState.hidden) {
       _pauseCompletionTimer();
       if (!kIsWeb && _webController != null) {
-        _webController?.runJavaScript(
-          'if(player && player.pauseVideo) player.pauseVideo();',
-        );
+        _detachWebViewForLifecycle();
       }
     }
   }
@@ -466,13 +485,14 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _completionTimer?.cancel();
+    _detachWebViewForLifecycle();
     _affinity.recordSession(
       widget.aarti.deity,
       _dwell.elapsed,
       completed: _completionLogged,
     );
     try {
-      WakelockPlus.disable();
+      WakelockPlus.disable().catchError((_) {});
     } catch (_) {}
     _pushpaTimer?.cancel();
     _audio.dispose();
@@ -483,6 +503,23 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
     super.dispose();
   }
 
+  void _detachWebViewForLifecycle() {
+    if (_webController == null || _webViewDetached) return;
+    _webViewDetached = true;
+    try {
+      _webController?.runJavaScript(
+        'try{if(window.player&&player.pauseVideo){player.pauseVideo();}}catch(e){}',
+      );
+    } catch (_) {}
+    try {
+      // Avoid RenderThread drawing on a destroyed surface on older Android/OEM builds.
+      _webController?.loadHtmlString(
+        '<!doctype html><html><body style="margin:0;background:#000"></body></html>',
+      );
+    } catch (_) {}
+    _webController = null;
+  }
+
   // ── Pooja Tool Handlers ──────────────────────────────────────────────────
 
   // ignore: unused_element
@@ -490,9 +527,9 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
     setState(() => _isScreenAwake = value);
     try {
       if (value) {
-        WakelockPlus.enable();
+        WakelockPlus.enable().catchError((_) {});
       } else {
-        WakelockPlus.disable();
+        WakelockPlus.disable().catchError((_) {});
       }
     } catch (_) {}
   }
@@ -553,8 +590,8 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
       final type = FlowerType.values[typeIndex];
       final baseSize =
           (type == FlowerType.blossom || type == FlowerType.marigoldFlower)
-              ? 26.0 + _random.nextDouble() * 12.0
-              : 18.0 + _random.nextDouble() * 10.0;
+          ? 26.0 + _random.nextDouble() * 12.0
+          : 18.0 + _random.nextDouble() * 10.0;
 
       _petals.add(
         _FlowerParticle(
@@ -640,95 +677,194 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
         await _handleBack(context);
       },
       child: Scaffold(
-      backgroundColor: const Color(0xFFFBEBD2),
-      body: Stack(
-        children: [
-          // 1. Full Temple Background
-          Positioned.fill(
-            child: Image.asset(
-              'assets/aarti_screen/bg.webp',
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
-            ),
-          ),
-
-          // 2. Main Content inside SafeArea
-          SafeArea(
-            bottom: false,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final availableHeight = constraints.maxHeight;
-                    final videoMaxHeight =
-                        (availableHeight * 0.30).clamp(150.0, 240.0);
-
-                    return Column(
-                      children: [
-                        const SizedBox(height: 4),
-
-                        // ── FIXED TOP SECTION ───────────────────────────────────
-                        // Header Bar
-                        _buildHeaderBar(context, titleText),
-
-                        const SizedBox(height: 6),
-
-                        // Video Card
-                        _buildVideoCard(maxHeight: videoMaxHeight),
-
-                        const SizedBox(height: 6),
-
-                        // Pooja Controls Card (Compact, perfect background match)
-                        _buildPoojaToolsCard(locale),
-
-                        const SizedBox(height: 6),
-
-                        // ── SCROLLABLE SECTION (manual scroll only) ─────────────
-                        Expanded(
-                          child: ListView.builder(
-                            physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(16, 2, 16, 88),
-                            itemCount: widget.aarti.lyrics.length,
-                            itemBuilder: (context, index) {
-                              final stanza = widget.aarti.lyrics[index];
-                              return LyricCard(
-                                devanagari: stanza.devanagari,
-                                transliteration: stanza.transliteration,
-                                fontScale: _fontScale,
-                                stanzaNumber: _toDevanagariNumeral(index + 1),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
+        backgroundColor: const Color(0xFFFBEBD2),
+        body: Stack(
+          children: [
+            // 1. Full Temple Background
+            Positioned.fill(
+              child: Image.asset(
+                'assets/aarti_screen/bg.webp',
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
               ),
             ),
-          ),
 
-          // 3. Flower Petals Shower Particle Layer
-          Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _PetalsPainter(
-                    petals: _petals,
-                    pushpaImage: _pushpaImage,
-                    repaint: _petalsController,
+            // 2. Main Content inside SafeArea
+            SafeArea(
+              bottom: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 600),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final availableHeight = constraints.maxHeight;
+                      final videoMaxHeight = (availableHeight * 0.30).clamp(
+                        150.0,
+                        240.0,
+                      );
+
+                      return Column(
+                        children: [
+                          const SizedBox(height: 4),
+
+                          // ── FIXED TOP SECTION ───────────────────────────────────
+                          // Header Bar
+                          _buildHeaderBar(context, titleText),
+
+                          if (widget.aarti.hasPlayableMedia) ...[
+                            const SizedBox(height: 6),
+
+                            // Video Card
+                            _buildVideoCard(maxHeight: videoMaxHeight),
+                          ],
+
+                          const SizedBox(height: 6),
+
+                          // Pooja Controls Card (Compact, perfect background match)
+                          _buildPoojaToolsCard(locale),
+
+                          const SizedBox(height: 6),
+
+                          // ── SCROLLABLE SECTION (manual scroll only) ─────────────
+                          Expanded(
+                            child: widget.aarti.lyrics.isEmpty
+                                ? Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        24,
+                                        12,
+                                        24,
+                                        88,
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.menu_book_rounded,
+                                            size: 36,
+                                            color: Color(0xFFFFD54F),
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Text(
+                                            switch (locale) {
+                                              'hi' =>
+                                                'लिखित पाठ अभी उपलब्ध नहीं है। ऊपर दिए गए प्लेयर से सुन सकते हैं।',
+                                              'mr' =>
+                                                'लिखित मजकूर अजून उपलब्ध नाही. तुम्ही वरील प्लेअरवरून ऐकू शकता.',
+                                              _ =>
+                                                'Written lyrics are not published yet. Listen using the player above.',
+                                            },
+                                            textAlign: TextAlign.center,
+                                            style: GoogleFonts.mukta(
+                                              fontSize: 15.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: const Color(0xFFFFF3E0),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 14),
+                                          OutlinedButton.icon(
+                                            key: const Key(
+                                              'altar-request-lyrics-btn',
+                                            ),
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: const Color(
+                                                0xFFFFE082,
+                                              ),
+                                              side: const BorderSide(
+                                                color: Color(0xFFFFD54F),
+                                              ),
+                                            ),
+                                            onPressed: () =>
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        RequestDeityAartiScreen(
+                                                          initialText: widget
+                                                              .aarti
+                                                              .localizedTitle(
+                                                                locale,
+                                                              ),
+                                                          initialKind: widget
+                                                                  .aarti
+                                                                  .isAarti
+                                                              ? DeityRequestKind
+                                                                    .aarti
+                                                              : DeityRequestKind
+                                                                    .bhajan,
+                                                          source:
+                                                              'altar_empty_lyrics',
+                                                        ),
+                                                  ),
+                                                ),
+                                            icon: const Icon(
+                                              Icons.playlist_add_rounded,
+                                              size: 18,
+                                            ),
+                                            label: Text(
+                                              switch (locale) {
+                                                'hi' => 'पाठ जोड़ने का अनुरोध करें',
+                                                'mr' => 'मजकूर जोडण्याची विनंती करा',
+                                                _ => 'Request Written Lyrics',
+                                              },
+                                              style: GoogleFonts.mukta(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                : ListView.builder(
+                                    physics: const BouncingScrollPhysics(),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      2,
+                                      16,
+                                      88,
+                                    ),
+                                    itemCount: widget.aarti.lyrics.length,
+                                    itemBuilder: (context, index) {
+                                      final stanza = widget.aarti.lyrics[index];
+                                      return LyricCard(
+                                        devanagari: stanza.devanagari,
+                                        transliteration:
+                                            stanza.transliteration,
+                                        fontScale: _fontScale,
+                                        stanzaNumber: _toDevanagariNumeral(
+                                          index + 1,
+                                        ),
+                                      );
+                                    },
+                                  ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
             ),
-          ),
 
-        ],
+            // 3. Flower Petals Shower Particle Layer
+            Positioned.fill(
+              child: IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _PetalsPainter(
+                      petals: _petals,
+                      pushpaImage: _pushpaImage,
+                      repaint: _petalsController,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   // ── Header Bar ─────────────────────────────────────────────────────────────
 
@@ -779,7 +915,9 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
               alignment: Alignment.centerRight,
               child: Consumer(
                 builder: (context, ref, _) {
-                  final isFav = ref.watch(aartiFavoritesProvider).contains(widget.aarti.id);
+                  final isFav = ref
+                      .watch(aartiFavoritesProvider)
+                      .contains(widget.aarti.id);
                   return Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -787,11 +925,17 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                       GestureDetector(
                         onTap: _cycleFontScale,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFFF8E8),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFDCA65D), width: 1.2),
+                            border: Border.all(
+                              color: const Color(0xFFDCA65D),
+                              width: 1.2,
+                            ),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.04),
@@ -801,7 +945,9 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                             ],
                           ),
                           child: Text(
-                            _fontScaleIndex == 0 ? 'A' : (_fontScaleIndex == 1 ? 'A+' : 'A++'),
+                            _fontScaleIndex == 0
+                                ? 'A'
+                                : (_fontScaleIndex == 1 ? 'A+' : 'A++'),
                             style: GoogleFonts.mukta(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -815,7 +961,9 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                       GestureDetector(
                         onTap: () {
                           HapticFeedback.lightImpact();
-                          ref.read(aartiFavoritesProvider.notifier).toggle(widget.aarti.id);
+                          ref
+                              .read(aartiFavoritesProvider.notifier)
+                              .toggle(widget.aarti.id);
                           if (!isFav) {
                             BackendService.trackEvent(
                               'nitya_pinned',
@@ -830,7 +978,9 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                                 !isFav
                                     ? 'नित्य आरती मध्ये जोडले 🙏'
                                     : 'नित्य आरती मधून काढले',
-                                style: GoogleFonts.mukta(fontWeight: FontWeight.bold),
+                                style: GoogleFonts.mukta(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                               duration: const Duration(milliseconds: 900),
                               behavior: SnackBarBehavior.floating,
@@ -842,7 +992,10 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                           decoration: BoxDecoration(
                             color: const Color(0xFFFFF8E8),
                             shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFFDCA65D), width: 1.2),
+                            border: Border.all(
+                              color: const Color(0xFFDCA65D),
+                              width: 1.2,
+                            ),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.04),
@@ -852,8 +1005,12 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                             ],
                           ),
                           child: Icon(
-                            isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                            color: isFav ? const Color(0xFFE53935) : const Color(0xFF7B1E1E),
+                            isFav
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            color: isFav
+                                ? const Color(0xFFE53935)
+                                : const Color(0xFF7B1E1E),
                             size: 20,
                           ),
                         ),
@@ -874,10 +1031,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
   Widget _buildVideoCard({double? maxHeight}) {
     return Center(
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 520,
-          maxHeight: maxHeight ?? 240,
-        ),
+        constraints: BoxConstraints(maxWidth: 520, maxHeight: maxHeight ?? 240),
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
@@ -914,15 +1068,13 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                         iframe.style.height = '100%';
                         iframe.allow =
                             'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
-                        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+                        iframe.referrerPolicy =
+                            'strict-origin-when-cross-origin';
                         iframe.allowFullscreen = true;
                       },
                     )
                   else if (_webController != null)
-                    WebViewWidget(
-                      key: ValueKey('yt_$_activeVideoId'),
-                      controller: _webController!,
-                    )
+                    _buildWebViewWidget()
                   else
                     const SizedBox.shrink(),
                   if (!kIsWeb && _isLoading)
@@ -992,6 +1144,25 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
     );
   }
 
+  Widget _buildWebViewWidget() {
+    final controller = _webController!;
+    if (controller.platform is AndroidWebViewController) {
+      final params = AndroidWebViewWidgetCreationParams(
+        controller: controller.platform as AndroidWebViewController,
+        // Hybrid composition is more stable on some Android 8/9/11 devices.
+        displayWithHybridComposition: true,
+      );
+      return WebViewWidget.fromPlatformCreationParams(
+        key: ValueKey('yt_$_activeVideoId'),
+        params: params,
+      );
+    }
+    return WebViewWidget(
+      key: ValueKey('yt_$_activeVideoId'),
+      controller: controller,
+    );
+  }
+
   // ── Pooja Tools Card ───────────────────────────────────────────────────────
 
   Widget _buildPoojaToolsCard(String locale) {
@@ -1008,122 +1179,127 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           decoration: const BoxDecoration(
             image: DecorationImage(
-          image: AssetImage('assets/aarti_screen/ghanti_card_container_bg.webp'),
-          fit: BoxFit.fill,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x182E1104),
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 4 Pooja Tools
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildToolItem(
-                label: 'पूजा घंटी',
-                onTap: _onGhantiTap,
-                iconWidget: AnimatedBuilder(
-                  animation: _bellController,
-                  builder: (context, child) {
-                    final angle =
-                        math.sin(_bellController.value * 6 * math.pi) *
-                        (1.0 - _bellController.value) *
-                        0.22;
-                    return Transform.rotate(angle: angle, child: child);
-                  },
-                  child: Image.asset(
-                    'assets/aarti_screen/ghanti.webp',
-                    width: 30,
-                    height: 30,
-                    fit: BoxFit.contain,
-                  ),
-                ),
+              image: AssetImage(
+                'assets/aarti_screen/ghanti_card_container_bg.webp',
               ),
-              _buildToolItem(
-                label: 'शंख',
-                onTap: _onShankhTap,
-                iconWidget: AnimatedBuilder(
-                  animation: _shankhController,
-                  builder: (context, child) {
-                    final scale =
-                        1.0 +
-                        math.sin(_shankhController.value * math.pi) * 0.08;
-                    return Transform.scale(scale: scale, child: child);
-                  },
-                  child: Image.asset(
-                    'assets/aarti_screen/shankh.webp',
-                    width: 28,
-                    height: 28,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-              _buildToolItem(
-                label: 'दीपक',
-                onTap: _onDeepakTap,
-                iconWidget: AnimatedBuilder(
-                  animation: _deepakController,
-                  builder: (context, child) {
-                    if (!_isDeepakLit) return child!;
-                    final glow =
-                        0.72 +
-                        0.28 * math.sin(_deepakController.value * math.pi);
-                    return Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFFFFB300)
-                                .withValues(alpha: 0.75 * glow),
-                            blurRadius: 18 * glow,
-                            spreadRadius: 4 * glow,
-                          ),
-                          BoxShadow(
-                            color: const Color(0xFFFF6D00)
-                                .withValues(alpha: 0.55 * glow),
-                            blurRadius: 8 * glow,
-                            spreadRadius: 2 * glow,
-                          ),
-                          BoxShadow(
-                            color: const Color(0xFFFFF9C4)
-                                .withValues(alpha: 0.85 * glow),
-                            blurRadius: 3,
-                            spreadRadius: 1,
-                          ),
-                        ],
-                      ),
-                      child: child,
-                    );
-                  },
-                  child: Image.asset(
-                    'assets/aarti_screen/deepak.webp',
-                    width: 28,
-                    height: 28,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-              _buildToolItem(
-                label: 'पुष्प',
-                onTap: _onPushpaTap,
-                iconWidget: Image.asset(
-                  'assets/aarti_screen/pushpa.webp',
-                  width: 28,
-                  height: 28,
-                  fit: BoxFit.contain,
-                ),
+              fit: BoxFit.fill,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x182E1104),
+                blurRadius: 8,
+                offset: Offset(0, 3),
               ),
             ],
           ),
-        ],
-      ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 4 Pooja Tools
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _buildToolItem(
+                    label: 'पूजा घंटी',
+                    onTap: _onGhantiTap,
+                    iconWidget: AnimatedBuilder(
+                      animation: _bellController,
+                      builder: (context, child) {
+                        final angle =
+                            math.sin(_bellController.value * 6 * math.pi) *
+                            (1.0 - _bellController.value) *
+                            0.22;
+                        return Transform.rotate(angle: angle, child: child);
+                      },
+                      child: Image.asset(
+                        'assets/aarti_screen/ghanti.webp',
+                        width: 30,
+                        height: 30,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                  _buildToolItem(
+                    label: 'शंख',
+                    onTap: _onShankhTap,
+                    iconWidget: AnimatedBuilder(
+                      animation: _shankhController,
+                      builder: (context, child) {
+                        final scale =
+                            1.0 +
+                            math.sin(_shankhController.value * math.pi) * 0.08;
+                        return Transform.scale(scale: scale, child: child);
+                      },
+                      child: Image.asset(
+                        'assets/aarti_screen/shankh.webp',
+                        width: 28,
+                        height: 28,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                  _buildToolItem(
+                    label: 'दीपक',
+                    onTap: _onDeepakTap,
+                    iconWidget: AnimatedBuilder(
+                      animation: _deepakController,
+                      builder: (context, child) {
+                        if (!_isDeepakLit) return child!;
+                        final glow =
+                            0.72 +
+                            0.28 * math.sin(_deepakController.value * math.pi);
+                        return Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(
+                                  0xFFFFB300,
+                                ).withValues(alpha: 0.75 * glow),
+                                blurRadius: 18 * glow,
+                                spreadRadius: 4 * glow,
+                              ),
+                              BoxShadow(
+                                color: const Color(
+                                  0xFFFF6D00,
+                                ).withValues(alpha: 0.55 * glow),
+                                blurRadius: 8 * glow,
+                                spreadRadius: 2 * glow,
+                              ),
+                              BoxShadow(
+                                color: const Color(
+                                  0xFFFFF9C4,
+                                ).withValues(alpha: 0.85 * glow),
+                                blurRadius: 3,
+                                spreadRadius: 1,
+                              ),
+                            ],
+                          ),
+                          child: child,
+                        );
+                      },
+                      child: Image.asset(
+                        'assets/aarti_screen/deepak.webp',
+                        width: 28,
+                        height: 28,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                  _buildToolItem(
+                    label: 'पुष्प',
+                    onTap: _onPushpaTap,
+                    iconWidget: Image.asset(
+                      'assets/aarti_screen/pushpa.webp',
+                      width: 28,
+                      height: 28,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1387,11 +1563,7 @@ class _PetalsPainter extends CustomPainter {
   final List<_FlowerParticle> petals;
   final ui.Image? pushpaImage;
 
-  _PetalsPainter({
-    required this.petals,
-    this.pushpaImage,
-    super.repaint,
-  });
+  _PetalsPainter({required this.petals, this.pushpaImage, super.repaint});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1495,7 +1667,14 @@ class _PetalsPainter extends CustomPainter {
     final path = Path()
       ..moveTo(0, -halfH)
       ..cubicTo(halfW * 1.15, -halfH * 0.4, halfW * 0.9, halfH * 0.5, 0, halfH)
-      ..cubicTo(-halfW * 0.9, halfH * 0.5, -halfW * 1.15, -halfH * 0.4, 0, -halfH)
+      ..cubicTo(
+        -halfW * 0.9,
+        halfH * 0.5,
+        -halfW * 1.15,
+        -halfH * 0.4,
+        0,
+        -halfH,
+      )
       ..close();
 
     final gradient = ui.Gradient.radial(

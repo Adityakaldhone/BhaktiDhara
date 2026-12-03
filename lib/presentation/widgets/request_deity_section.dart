@@ -13,7 +13,7 @@ import '../../services/backend_service.dart';
 
 const String _kSubmittedRequestsPrefsKey = 'submitted_deity_requests_v1';
 
-enum DeityRequestKind { deity, aarti }
+enum DeityRequestKind { deity, aarti, bhajan }
 
 String _tr(String lang, {required String en, required String hi, required String mr}) =>
     switch (lang) {
@@ -48,7 +48,11 @@ class SubmittedDeityRequest {
     final ts = raw['ts'] is int ? raw['ts'] as int : 0;
     return SubmittedDeityRequest(
       name: name,
-      kind: kindStr == 'aarti' ? DeityRequestKind.aarti : DeityRequestKind.deity,
+      kind: switch (kindStr) {
+        'aarti' => DeityRequestKind.aarti,
+        'bhajan' => DeityRequestKind.bhajan,
+        _ => DeityRequestKind.deity,
+      },
       submittedAtMs: ts,
     );
   }
@@ -83,7 +87,11 @@ Future<List<SubmittedDeityRequest>> submitDeityOrAartiRequest({
 }) async {
   final cleanName = name.trim();
   final cleanYoutube = youtubeUrl.trim();
-  final backendName = kind == DeityRequestKind.aarti ? '$cleanName (Aarti)' : cleanName;
+  final backendName = switch (kind) {
+    DeityRequestKind.aarti => '$cleanName (Aarti)',
+    DeityRequestKind.bhajan => '$cleanName (Bhajan)',
+    DeityRequestKind.deity => cleanName,
+  };
 
   try {
     await BackendService.submitDeityRequest(
@@ -108,12 +116,13 @@ Future<List<SubmittedDeityRequest>> submitDeityOrAartiRequest({
     );
   }
 
-  if (kind == DeityRequestKind.aarti) {
+  if (kind == DeityRequestKind.aarti || kind == DeityRequestKind.bhajan) {
     BackendService.trackEvent(
-      'aarti_requested',
+      kind == DeityRequestKind.bhajan ? 'bhajan_requested' : 'aarti_requested',
       item: cleanName,
       props: {
         'query': cleanName,
+        'kind': kind.name,
         'source': source,
         'locale': lang,
       },
@@ -121,7 +130,11 @@ Future<List<SubmittedDeityRequest>> submitDeityOrAartiRequest({
   }
 
   AnalyticsService.logCustomEvent(
-    kind == DeityRequestKind.aarti ? 'aarti_requested' : 'deity_requested',
+    switch (kind) {
+      DeityRequestKind.aarti => 'aarti_requested',
+      DeityRequestKind.bhajan => 'bhajan_requested',
+      DeityRequestKind.deity => 'deity_requested',
+    },
     parameters: {
       'deity_name': cleanName,
       'kind': kind.name,
@@ -282,6 +295,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
   late final TextEditingController _nameController;
   final TextEditingController _youtubeController = TextEditingController();
   final FocusNode _nameFocusNode = FocusNode();
+  late DeityRequestKind _kind;
   XFile? _image;
   bool _submitting = false;
   bool _showEmptyError = false;
@@ -291,6 +305,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
   @override
   void initState() {
     super.initState();
+    _kind = widget.initialKind;
     _nameController = TextEditingController(text: widget.initialText);
     _loadHistory();
   }
@@ -337,7 +352,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
 
     final updatedHistory = await submitDeityOrAartiRequest(
       name: name,
-      kind: widget.initialKind,
+      kind: _kind,
       lang: widget.lang,
       source: widget.source,
       youtubeUrl: _youtubeController.text,
@@ -354,7 +369,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
       _history = updatedHistory;
       _justSent = SubmittedDeityRequest(
         name: name,
-        kind: widget.initialKind,
+        kind: _kind,
         submittedAtMs: DateTime.now().millisecondsSinceEpoch,
       );
     });
@@ -365,7 +380,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
       context,
       lang: widget.lang,
       itemName: name,
-      kind: widget.initialKind,
+      kind: _kind,
     );
   }
 
@@ -441,6 +456,51 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
             ),
           ),
           const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final kind in DeityRequestKind.values)
+                ChoiceChip(
+                  key: Key('request-kind-${kind.name}'),
+                  label: Text(
+                    switch (kind) {
+                      DeityRequestKind.deity => _tr(
+                        lang,
+                        en: 'Deity',
+                        hi: 'देवता',
+                        mr: 'देवता',
+                      ),
+                      DeityRequestKind.aarti => _tr(
+                        lang,
+                        en: 'Aarti',
+                        hi: 'आरती',
+                        mr: 'आरती',
+                      ),
+                      DeityRequestKind.bhajan => _tr(
+                        lang,
+                        en: 'Bhajan',
+                        hi: 'भजन',
+                        mr: 'भजन',
+                      ),
+                    },
+                    style: GoogleFonts.mukta(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: _kind == kind
+                          ? Colors.white
+                          : MandirTheme.secondaryMaroon,
+                    ),
+                  ),
+                  selected: _kind == kind,
+                  selectedColor: MandirTheme.secondaryMaroon,
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: MandirTheme.goldenAccent),
+                  onSelected: (_) => setState(() => _kind = kind),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Text(
             _tr(
               lang,

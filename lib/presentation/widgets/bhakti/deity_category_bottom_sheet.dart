@@ -778,15 +778,41 @@ class _DeityCategoryBottomSheetState
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        item.songItem != null
+                        item.songItem != null ||
+                                (item.aartiItem?.hasPlayableMedia ?? false)
                             ? Icons.play_arrow_rounded
-                            : Icons.temple_hindu_rounded,
+                            : Icons.menu_book_rounded,
                         size: 16,
                         color: const Color(0xFFD84315),
                       ),
                       const SizedBox(width: 3),
                       Text(
-                        item.durationText ?? (localeCode == 'en' ? 'Open' : 'उघडा'),
+                        item.aartiItem != null
+                            ? switch ((
+                                item.aartiItem!.lyrics.isNotEmpty,
+                                item.aartiItem!.hasPlayableMedia,
+                              )) {
+                                (true, false) => switch (localeCode) {
+                                  'hi' => 'पढ़ें',
+                                  'mr' => 'वाचा',
+                                  _ => 'Read',
+                                },
+                                (false, true) => switch (localeCode) {
+                                  'hi' => 'सुनें',
+                                  'mr' => 'ऐका',
+                                  _ => 'Listen',
+                                },
+                                _ => switch (localeCode) {
+                                  'hi' => 'पढ़ें · सुनें',
+                                  'mr' => 'वाचा · ऐका',
+                                  _ => 'Read · Listen',
+                                },
+                              }
+                            : switch (localeCode) {
+                                'hi' => 'सुनें',
+                                'mr' => 'ऐका',
+                                _ => 'Listen',
+                              },
                         style: GoogleFonts.mukta(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,

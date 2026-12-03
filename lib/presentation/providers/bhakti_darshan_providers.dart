@@ -1,39 +1,31 @@
+import '../../data/datasources/resolved_deity_catalog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/datasources/bhakti_deity_catalog.dart';
-import '../../data/datasources/bundled_aarti_catalog.dart';
 import '../../data/repositories/recent_deities_repository.dart';
 import '../../domain/entities/aarti_item.dart';
 import '../../domain/entities/bhakti_deity.dart';
-import '../../domain/entities/remote_devotional_catalog.dart';
+import 'aarti_providers.dart';
+import 'nitya_onboarding_providers.dart';
 import 'remote_catalog_provider.dart';
 
 /// Bundled + remote deities (local keys win).
 final allBhaktiDeitiesProvider = Provider<List<BhaktiDeity>>((ref) {
   final remote = ref.watch(remoteCatalogProvider);
-  return mergeDeityCatalogs(
-    kBhaktiDeities,
-    remote.deities,
-    deitySort: remote.deitySort,
-  );
+  return remote.allDeities;
 });
 
-/// Every aarti, bhajan, mantra and stotra across the catalogs, de-duplicated by id.
+/// Complete repository-backed inventory (aartis, abhangs, bhajans, mantras and
+/// stotras across bundled and remote catalogs), de-duplicated by id.
 final bhaktiContentProvider = Provider<List<AartiItem>>((ref) {
-  final remote = ref.watch(remoteCatalogProvider);
-  final seen = <String>{};
-  final merged = [
-    for (final item in [
-      ...bundledAartiCatalog,
-      ...remote.aartis,
-    ])
-      if (seen.add(item.id)) item,
-  ];
-  return applyAartiSortOrder(merged, remote.aartiSort);
+  final repoCatalog = ref.watch(aartiCatalogProvider).valueOrNull;
+  if (repoCatalog != null) return repoCatalog;
+  return ref.watch(remoteCatalogProvider).allAartis;
 });
 
 /// Repository for persisting recent deity order.
-final recentDeitiesRepositoryProvider = Provider<RecentDeitiesRepository>((ref) {
+final recentDeitiesRepositoryProvider = Provider<RecentDeitiesRepository>((
+  ref,
+) {
   return RecentDeitiesRepository();
 });
 
@@ -49,7 +41,7 @@ class RecentDeitiesNotifier extends StateNotifier<List<String>> {
   final Ref _ref;
 
   RecentDeitiesNotifier(this._repository, this._ref, List<String> initial)
-      : super(initial) {
+    : super(initial) {
     if (initial.isEmpty) {
       _loadFromPrefs();
     }
@@ -92,10 +84,10 @@ class RecentDeitiesNotifier extends StateNotifier<List<String>> {
 /// Provider for the list of recently opened deity keys.
 final recentDeitiesProvider =
     StateNotifierProvider<RecentDeitiesNotifier, List<String>>((ref) {
-  final repo = ref.watch(recentDeitiesRepositoryProvider);
-  final initial = ref.watch(initialRecentDeitiesProvider);
-  return RecentDeitiesNotifier(repo, ref, initial);
-});
+      final repo = ref.watch(recentDeitiesRepositoryProvider);
+      final initial = ref.watch(initialRecentDeitiesProvider);
+      return RecentDeitiesNotifier(repo, ref, initial);
+    });
 
 /// Deity key to show first in the carousel (e.g. last opened from Sacred Collection).
 final pinnedDeityKeyProvider = StateProvider<String?>((ref) {
@@ -103,22 +95,24 @@ final pinnedDeityKeyProvider = StateProvider<String?>((ref) {
   return recent.isNotEmpty ? recent.first : null;
 });
 
-/// Deities that have content, in display order with recently opened deities first.
+/// Deities that have content, in display order with saved Ishta Devta first,
+/// followed by recently opened / pinned deities and remaining deities.
 final bhaktiDeitiesProvider = Provider<List<BhaktiDeity>>((ref) {
   final content = ref.watch(bhaktiContentProvider);
   final recentKeys = ref.watch(recentDeitiesProvider);
   final pinnedKey = ref.watch(pinnedDeityKeyProvider);
+  final ishtaKey = ref.watch(ishtaDevtaProvider);
   final allDeities = ref.watch(allBhaktiDeitiesProvider);
 
   final available = allDeities
       .where((d) => content.any((item) => d.matches(item.deity)))
       .toList();
 
-  // Combine recent keys with pinnedKey if pinnedKey is set and not already present
-  final keysToOrder = List<String>.from(recentKeys);
-  if (pinnedKey != null && !keysToOrder.contains(pinnedKey)) {
-    keysToOrder.insert(0, pinnedKey);
-  }
+  final keysToOrder = <String>[
+    if (ishtaKey != null && ishtaKey.trim().isNotEmpty) ishtaKey.trim(),
+    if (pinnedKey != null && pinnedKey.trim().isNotEmpty) pinnedKey.trim(),
+    ...recentKeys,
+  ];
 
   if (keysToOrder.isEmpty) {
     return available;
@@ -128,7 +122,10 @@ final bhaktiDeitiesProvider = Provider<List<BhaktiDeity>>((ref) {
   final remaining = List<BhaktiDeity>.from(available);
 
   for (final key in keysToOrder) {
-    final index = remaining.indexWhere((d) => d.matches(key));
+    var index = remaining.indexWhere((d) => d.key == key);
+    if (index == -1) {
+      index = remaining.indexWhere((d) => d.matches(key));
+    }
     if (index != -1) {
       ordered.add(remaining.removeAt(index));
     }
@@ -143,8 +140,10 @@ final bhaktiDeitiesProvider = Provider<List<BhaktiDeity>>((ref) {
 final selectedDeityIndexProvider = StateProvider<int>((ref) => 0);
 
 /// All catalog items for a deity key.
-final deityContentProvider =
-    Provider.family<List<AartiItem>, String>((ref, deityKey) {
+final deityContentProvider = Provider.family<List<AartiItem>, String>((
+  ref,
+  deityKey,
+) {
   final deities = ref.watch(allBhaktiDeitiesProvider);
   final deity = deities.firstWhere(
     (d) => d.key == deityKey,
@@ -163,8 +162,10 @@ final deityContentProvider =
 });
 
 /// Category buttons available for a deity, in [BhaktiCategory] order.
-final deityCategoriesProvider =
-    Provider.family<List<BhaktiCategory>, String>((ref, deityKey) {
+final deityCategoriesProvider = Provider.family<List<BhaktiCategory>, String>((
+  ref,
+  deityKey,
+) {
   if (deityKey == 'Lord Ganesha' || deityKey == 'Ganesha') {
     return const [
       BhaktiCategory.chalisa,
@@ -173,7 +174,9 @@ final deityCategoriesProvider =
       BhaktiCategory.song,
     ];
   }
-  if (deityKey == 'Lord Shiva' || deityKey == 'Shiva' || deityKey == 'Mahadev') {
+  if (deityKey == 'Lord Shiva' ||
+      deityKey == 'Shiva' ||
+      deityKey == 'Mahadev') {
     return const [
       BhaktiCategory.aarti,
       BhaktiCategory.chalisa,
@@ -199,25 +202,24 @@ final deityCategoriesProvider =
     ];
   }
   if (deityKey == 'Lord Khandoba' || deityKey == 'Khandoba') {
-    return const [
-      BhaktiCategory.aarti,
-      BhaktiCategory.song,
-    ];
+    return const [BhaktiCategory.aarti, BhaktiCategory.song];
   }
-  if (deityKey == 'Gondavalekar Maharaj' || deityKey == 'Brahmachaitanya Gondavalekar Maharaj') {
-    return const [
-      BhaktiCategory.aarti,
-      BhaktiCategory.song,
-    ];
+  if (deityKey == 'Gondavalekar Maharaj' ||
+      deityKey == 'Brahmachaitanya Gondavalekar Maharaj') {
+    return const [BhaktiCategory.aarti, BhaktiCategory.song];
   }
-  if (deityKey == 'Goddess Lakshmi' || deityKey == 'Lakshmi' || deityKey == 'Mahalakshmi') {
+  if (deityKey == 'Goddess Lakshmi' ||
+      deityKey == 'Lakshmi' ||
+      deityKey == 'Mahalakshmi') {
     return const [
       BhaktiCategory.aarti,
       BhaktiCategory.stotra,
       BhaktiCategory.song,
     ];
   }
-  if (deityKey == 'Lord Rama' || deityKey == 'Rama' || deityKey == 'Prabhu Shri Ram') {
+  if (deityKey == 'Lord Rama' ||
+      deityKey == 'Rama' ||
+      deityKey == 'Prabhu Shri Ram') {
     return const [
       BhaktiCategory.aarti,
       BhaktiCategory.stotra,
@@ -228,50 +230,35 @@ final deityCategoriesProvider =
       deityKey == 'Renuka Mata' ||
       deityKey == 'Renuka Yellamma' ||
       deityKey == 'Yellamma') {
-    return const [
-      BhaktiCategory.aarti,
-      BhaktiCategory.song,
-    ];
+    return const [BhaktiCategory.aarti, BhaktiCategory.song];
   }
   if (deityKey == 'Chandra Dev' || deityKey == 'Chandra') {
-    return const [
-      BhaktiCategory.aarti,
-      BhaktiCategory.song,
-    ];
+    return const [BhaktiCategory.aarti, BhaktiCategory.song];
   }
   if (deityKey == 'Lord Siddhanath' || deityKey == 'Siddhanath') {
-    return const [
-      BhaktiCategory.aarti,
-      BhaktiCategory.song,
-    ];
+    return const [BhaktiCategory.aarti, BhaktiCategory.song];
   }
-  if (deityKey == 'Lord Vitthal' || deityKey == 'Vitthal' || deityKey == 'Shri Vitthal') {
-    return const [
-      BhaktiCategory.aarti,
-      BhaktiCategory.song,
-    ];
+  if (deityKey == 'Lord Vitthal' ||
+      deityKey == 'Vitthal' ||
+      deityKey == 'Shri Vitthal') {
+    return const [BhaktiCategory.aarti, BhaktiCategory.song];
   }
-  if (deityKey == 'Lord Vishnu' || deityKey == 'Vishnu' || deityKey == 'Shri Vishnu') {
-    return const [
-      BhaktiCategory.aarti,
-      BhaktiCategory.song,
-    ];
+  if (deityKey == 'Lord Vishnu' ||
+      deityKey == 'Vishnu' ||
+      deityKey == 'Shri Vishnu') {
+    return const [BhaktiCategory.aarti, BhaktiCategory.song];
   }
-  if (deityKey == 'Goddess Narmada' || deityKey == 'Narmada' || deityKey == 'Narmada Mata') {
-    return const [
-      BhaktiCategory.aarti,
-      BhaktiCategory.song,
-    ];
+  if (deityKey == 'Goddess Narmada' ||
+      deityKey == 'Narmada' ||
+      deityKey == 'Narmada Mata') {
+    return const [BhaktiCategory.aarti, BhaktiCategory.song];
   }
   if (deityKey == 'Lord Venkatesh' ||
       deityKey == 'Venkatesh' ||
       deityKey == 'Shri Venkatesh' ||
       deityKey == 'Venkateswara' ||
       deityKey == 'Balaji') {
-    return const [
-      BhaktiCategory.aarti,
-      BhaktiCategory.song,
-    ];
+    return const [BhaktiCategory.aarti, BhaktiCategory.song];
   }
   if (deityKey == 'Sant Balumama' ||
       deityKey == 'Balumama' ||
@@ -297,10 +284,7 @@ final deityCategoriesProvider =
   if (deityKey == 'Radha' ||
       deityKey == 'Radha Rani' ||
       deityKey == 'Shri Radha') {
-    return const [
-      BhaktiCategory.aarti,
-      BhaktiCategory.song,
-    ];
+    return const [BhaktiCategory.aarti, BhaktiCategory.song];
   }
   if (deityKey == 'Goddess Gayatri' ||
       deityKey == 'Gayatri' ||

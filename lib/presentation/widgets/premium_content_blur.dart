@@ -225,6 +225,7 @@ class PremiumContentBlur extends ConsumerWidget {
   }
 
   Widget _floatingBadge(BuildContext context) {
+    final copy = SubscriptionPromptCopy.forLanguage(langCode);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 24),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -269,14 +270,12 @@ class PremiumContentBlur extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            langCode == 'en'
-                ? '7 days free trial • then ₹33/mo'
-                : (langCode == 'hi'
-                      ? '7 दिन मुफ्त ट्रायल • फिर ₹33/मा.'
-                      : '७ दिवस मोफत ट्रायल • मग ₹३३/मा.'),
+            copy.offerBadge,
+            textAlign: TextAlign.center,
             style: GoogleFonts.mukta(
               fontSize: 12.5,
-              color: MandirTheme.textMuted,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF7A0C08),
             ),
           ),
           const SizedBox(height: 10),
@@ -304,19 +303,27 @@ class PremiumContentBlur extends ConsumerWidget {
                   size: 16,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  langCode == 'en'
-                      ? 'Start Free Trial'
-                      : (langCode == 'hi'
-                            ? 'मुफ्त ट्रायल शुरू करें'
-                            : 'मोफत ट्रायल सुरू करा'),
-                  style: GoogleFonts.mukta(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                Flexible(
+                  child: Text(
+                    copy.buttonLabel,
+                    style: GoogleFonts.mukta(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            copy.disclosure,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.mukta(
+              fontSize: 11,
+              color: MandirTheme.textMuted,
+              height: 1.25,
             ),
           ),
         ],

@@ -36,14 +36,30 @@ void main() {
       expect(aarti.toJson()['id'], 'hanuman_aarti_remote_1');
     });
 
-    test('rejects incomplete aarti as invalid remote', () {
-      final aarti = AartiItem.fromJson({
-        'id': 'broken',
-        'title': 'No video',
+    test('accepts lyrics-only and video-only remote aartis', () {
+      final lyricsOnly = AartiItem.fromJson({
+        'id': 'lyrics_only',
+        'title': 'Lyrics only',
         'deity': 'Lord Hanuman',
         'lyrics': [
           {'startTimeMs': 0, 'devanagari': 'जय'},
         ],
+      });
+      final videoOnly = AartiItem.fromJson({
+        'id': 'video_only',
+        'title': 'Video only',
+        'deity': 'Lord Hanuman',
+        'youtubeVideoId': 'abc123XYZ_',
+      });
+      expect(lyricsOnly.isValidRemote, isTrue);
+      expect(videoOnly.isValidRemote, isTrue);
+    });
+
+    test('rejects incomplete aarti with neither video nor lyrics', () {
+      final aarti = AartiItem.fromJson({
+        'id': 'broken',
+        'title': 'No media or lyrics',
+        'deity': 'Lord Hanuman',
       });
       expect(aarti.isValidRemote, isFalse);
     });
@@ -154,7 +170,7 @@ void main() {
               {'startTimeMs': 0, 'devanagari': 'जय'},
             ],
           },
-          {'id': 'bad', 'title': 'No lyrics', 'deity': 'Lord Hanuman', 'youtubeVideoId': 'x'},
+          {'id': 'bad', 'title': 'No media or lyrics', 'deity': 'Lord Hanuman'},
         ],
         'deities': [
           {'key': 'Goddess New', 'nameEn': 'New'},

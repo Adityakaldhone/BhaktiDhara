@@ -13,6 +13,7 @@ import 'popular_demanded_aartis_catalog.dart';
 final List<AartiItem> kDevotionalCatalog = [
   AartiItem(
     id: 'hanuman_chalisa',
+    language: 'hi',
     title: 'Hanuman Chalisa',
     titleHi: 'हनुमान चालीसा',
     titleMr: 'हनुमान चालीसा',
@@ -301,6 +302,7 @@ LyricStanza(
   ),
   AartiItem(
     id: 'ganesh_aarti',
+    language: 'mr',
     title: 'Shree Ganesh Aarti',
     titleHi: 'श्री गणेश आरती',
     titleMr: 'श्री गणेश आरती',
@@ -308,7 +310,7 @@ LyricStanza(
     deityHi: 'गणेश जी',
     deityMr: 'गणेश',
     singer: 'Lata Mangeshkar',
-    tags: const ['Aarti', 'Chalisa'],
+    tags: const ['Aarti'],
     youtubeVideoId: 'qux5HuSgaI4',
     backupVideoIds: const ['q72FRIUFcvM', 'UlLAxTVT1Qk'],
     durationText: '4:20',
@@ -372,6 +374,7 @@ LyricStanza(
   ),
   AartiItem(
     id: 'ganesh_shendur_lal',
+    language: 'hi',
     title: 'Shendur Lal Chadhayo Aarti',
     titleHi: 'शेंदूर लाल चढायो आरती',
     titleMr: 'शेंदूर लाल चढायो आरती',
@@ -456,6 +459,7 @@ LyricStanza(
   ),
   AartiItem(
     id: 'ganesh_jai_ganesh_deva',
+    language: 'hi',
     title: 'Jai Ganesh Jai Ganesh Deva',
     titleHi: 'जय गणेश जय गणेश देवा',
     titleMr: 'जय गणेश जय गणेश देवा',
@@ -512,6 +516,7 @@ LyricStanza(
   ),
   AartiItem(
     id: 'ganesh_ghalin_lotangan',
+    language: 'mr',
     title: 'Ganpati Bappa Morya Aarti',
     titleHi: 'गणपती बाप्पा मोरया आरती',
     titleMr: 'गणपती बाप्पा मोरया आरती',
@@ -574,6 +579,7 @@ LyricStanza(
   ),
   AartiItem(
     id: 'ganesh_siddhivinayak',
+    language: 'hi',
     title: 'Siddhivinayak Aarti',
     titleHi: 'सिद्धिविनायक आरती',
     titleMr: 'सिद्धिविनायक आरती',
@@ -636,6 +642,7 @@ LyricStanza(
   ),
   AartiItem(
     id: 'ganesh_mangalmurti',
+    language: 'sa',
     title: 'Mangalmurti Morya Aarti',
     titleHi: 'मंगलमूर्ती मोरया आरती',
     titleMr: 'मंगलमूर्ती मोरया आरती',
@@ -705,6 +712,7 @@ LyricStanza(
   ),
   AartiItem(
     id: 'shiv_aarti',
+    language: 'hi',
     title: 'Shiv Aarti',
     titleHi: 'शिव आरती',
     titleMr: 'शिव आरती',
@@ -786,6 +794,7 @@ LyricStanza(
   ),
   AartiItem(
     id: 'durga_aarti',
+    language: 'hi',
     title: 'Durga Aarti',
     titleHi: 'दुर्गा आरती',
     titleMr: 'दुर्गा आरती',
@@ -793,7 +802,7 @@ LyricStanza(
     deityHi: 'दुर्गा माँ',
     deityMr: 'दुर्गा',
     singer: 'Anuradha Paudwal',
-    tags: const ['Aarti', 'Chalisa'],
+    tags: const ['Aarti'],
     youtubeVideoId: '-rKAOaS7Q3I',
     backupVideoIds: const ['RY1jmTTjvhI', 'Iyki_pDrOUM'],
     durationText: '6:05',
@@ -867,6 +876,7 @@ LyricStanza(
   ),
   AartiItem(
     id: 'lakshmi_hindi_aarti',
+    language: 'hi',
     title: 'Om Jai Lakshmi Mata',
     titleHi: 'श्री लक्ष्मी माता आरती (ॐ जय लक्ष्मी माता)',
     titleMr: 'श्री लक्ष्मी माता आरती (ॐ जय लक्ष्मी माता)',

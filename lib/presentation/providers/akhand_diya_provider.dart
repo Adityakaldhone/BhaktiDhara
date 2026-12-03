@@ -1,3 +1,4 @@
+import 'bhakti_darshan_providers.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,20 +10,33 @@ import '../../domain/logic/akhand_diya.dart';
 import '../../domain/logic/ishta_devta.dart';
 import '../../services/akhand_diya_service.dart';
 import '../../services/backend_service.dart';
+import 'aarti_favorites_provider.dart';
 import 'aarti_providers.dart';
 import 'locale_provider.dart';
 import 'nitya_onboarding_providers.dart';
 
 /// The deity whose Akhand Jyot burns on Home: the Ishta Devta, else Ganesh.
 final jyotDeityProvider = Provider<BhaktiDeity>(
-  (ref) => ishtaOrDefault(ref.watch(ishtaDevtaProvider)),
+  (ref) => ishtaOrDefault(
+    ref.watch(ishtaDevtaProvider),
+    ref.watch(allBhaktiDeitiesProvider),
+  ),
 );
 
-/// The aarti that feeds the Akhand Jyot; null while the catalog loads.
+/// The aarti that feeds the Akhand Jyot; null while the catalog loads or when
+/// no saved prayer or verified preferred-language aarti exists yet.
 final jyotAartiProvider = Provider<AartiItem?>((ref) {
   final catalog = ref.watch(aartiCatalogProvider).valueOrNull;
   if (catalog == null) return null;
-  return mainAartiFor(ref.watch(jyotDeityProvider), catalog);
+  final deity = ref.watch(jyotDeityProvider);
+  final lang = ref.watch(localeProvider).languageCode;
+  final savedPrayerIds = ref.watch(aartiFavoritesProvider);
+  return mainAartiFor(
+    deity,
+    catalog,
+    preferredLanguage: lang,
+    savedPrayerIds: savedPrayerIds,
+  );
 });
 
 /// Akhand Jyot state; null until loaded from SharedPreferences.
@@ -44,7 +58,10 @@ class AkhandDiyaNotifier extends StateNotifier<AkhandDiyaState?> {
 
   /// Fills the diya to 100% and moves the streak on. [source] is where the
   /// ghee came from: `first_light` or `aarti`.
-  Future<AkhandDiyaState> refill({required String source, String? aartiId}) async {
+  Future<AkhandDiyaState> refill({
+    required String source,
+    String? aartiId,
+  }) async {
     final now = DateTime.now();
     final before = state ?? await ready;
     final next = before.refilled(now);
@@ -56,7 +73,10 @@ class AkhandDiyaNotifier extends StateNotifier<AkhandDiyaState?> {
       'source': source,
       'streak': next.streakDays,
       'ghee_before': before.gheePercent(now).round(),
-      'revived': before.everLit && before.level(now) == JyotLevel.out && next.streakDays > 1,
+      'revived':
+          before.everLit &&
+          before.level(now) == JyotLevel.out &&
+          next.streakDays > 1,
     };
     BackendService.trackEvent(
       firstLight ? 'diya_lit' : 'diya_refilled',
@@ -65,7 +85,11 @@ class AkhandDiyaNotifier extends StateNotifier<AkhandDiyaState?> {
     );
     AnalyticsService.logFunnelEvent(
       firstLight ? FunnelEvent.diyaLit : FunnelEvent.diyaRefilled,
-      parameters: {...props, 'revived': props['revived'].toString(), 'deity': deity.key},
+      parameters: {
+        ...props,
+        'revived': props['revived'].toString(),
+        'deity': deity.key,
+      },
     );
 
     await AkhandDiyaService.save(
@@ -78,6 +102,7 @@ class AkhandDiyaNotifier extends StateNotifier<AkhandDiyaState?> {
   }
 }
 
-final akhandDiyaProvider = StateNotifierProvider<AkhandDiyaNotifier, AkhandDiyaState?>(
-  (ref) => AkhandDiyaNotifier(ref),
-);
+final akhandDiyaProvider =
+    StateNotifierProvider<AkhandDiyaNotifier, AkhandDiyaState?>(
+      (ref) => AkhandDiyaNotifier(ref),
+    );

@@ -30,6 +30,7 @@ AartiItem _buildItem(_UkRow row) {
     deityEmoji: deity.emoji,
     about: '${row.title} — devotion to ${deity.nameEn}.',
     aboutHi: '${row.titleHi} — ${deity.nameHi} की भक्ति।',
+    language: row.language,
     aboutMr: '${row.titleHi} — ${deity.nameMr} यांची भक्ती.',
     lyrics: row.lyricsFromId != null
         ? kDevotionalCatalog.firstWhere((i) => i.id == row.lyricsFromId).lyrics
@@ -66,6 +67,7 @@ class _UkRow {
   final String? lyricsFromId;
   final String devanagari;
   final String transliteration;
+  final String language;
 
   const _UkRow(
     this.deity,
@@ -77,6 +79,7 @@ class _UkRow {
     this.lyricsFromId,
     this.devanagari = '',
     this.transliteration = '',
+    this.language = '',
   });
 }
 
@@ -119,31 +122,31 @@ const _jyotirlingaHi = 'द्वादश ज्योतिर्लिंग 
 const List<_UkRow> _rows = [
   // ── Kedarnath ───────────────────────────────────────────────────────────
   _UkRow('Kedarnath', _aarti, 'Shri Kedarnath Aarti (Jai Kedar Udar Shankar)', 'श्री केदारनाथ आरती (जय केदार उदार शंकर)', 'L-t1V35G-HY', 'Shemaroo Bhakti'),
-  _UkRow('Kedarnath', _stotra, 'Shri Kedarnath Suprabhatam', 'श्री केदारनाथ सुप्रभातम्', 'SY8LfusHEwc', 'Pt. Mritunjay Hiremath'),
+  _UkRow('Kedarnath', _stotra, 'Shri Kedarnath Suprabhatam', 'श्री केदारनाथ सुप्रभातम्', 'SY8LfusHEwc', 'Pt. Mritunjay Hiremath', language: 'sa'),
   _UkRow('Kedarnath', _stotra, _jyotirlinga, _jyotirlingaHi, 'QgkBIoUeAa0', 'Pt. Mritunjay Hiremath'),
   _UkRow('Kedarnath', _aarti, _shivAarti, _shivAartiHi, 'BhwOproElxU', 'Anuradha Paudwal', lyricsFromId: 'shiv_aarti'),
   _UkRow('Kedarnath', _chalisa, _shivChalisa, _shivChalisaHi, 'DhTsvZavDNM', 'Suresh Wadkar'),
 
   // ── Badrinath ───────────────────────────────────────────────────────────
   _UkRow('Badrinath', _aarti, 'Shri Badrinath Aarti (Pawan Mand Sugandh Sheetal)', 'श्री बद्रीनाथ आरती (पवन मंद सुगंध शीतल)', '-UEgquPjKlI', 'Anuradha Paudwal'),
-  _UkRow('Badrinath', _stotra, 'Shri Badrinath Ashtakam', 'श्री बद्रीनाथ अष्टकम्', '8vnaZ3wskBo', 'Rajshri Soul'),
-  _UkRow('Badrinath', _stotra, 'Shri Badrinarayan Stotram (Shridhar Swami)', 'श्री बद्रीनारायण स्तोत्रम् (श्रीधर स्वामी)', 'DXix2UR7tN0', 'Prakash Ketkar'),
+  _UkRow('Badrinath', _stotra, 'Shri Badrinath Ashtakam', 'श्री बद्रीनाथ अष्टकम्', '8vnaZ3wskBo', 'Rajshri Soul', language: 'sa'),
+  _UkRow('Badrinath', _stotra, 'Shri Badrinarayan Stotram (Shridhar Swami)', 'श्री बद्रीनारायण स्तोत्रम् (श्रीधर स्वामी)', 'DXix2UR7tN0', 'Prakash Ketkar', language: 'sa'),
   _UkRow('Badrinath', _mantra, 'Om Namo Narayanaya (108 Times)', 'ॐ नमो नारायणाय (108 बार)', 'Tvy4Wt7zsNg', 'Quiet Space',
-      devanagari: 'ॐ नमो नारायणाय।', transliteration: 'Om Namo Narayanaya.'),
+      devanagari: 'ॐ नमो नारायणाय।', transliteration: 'Om Namo Narayanaya.', language: 'sa'),
 
   // ── Gangotri (Ganga) ────────────────────────────────────────────────────
   _UkRow('Gangotri', _aarti, 'Ganga Aarti (Om Jai Gange Mata)', 'गंगा आरती (ॐ जय गंगे माता)', 'Y5kIExTTtvY', 'Anuradha Paudwal',
-      lyricsFromId: 'ganga_jai_gange_mata_aarti'),
+      lyricsFromId: 'ganga_jai_gange_mata_aarti', language: 'hi'),
   _UkRow('Gangotri', _chalisa, 'Shri Ganga Chalisa', 'श्री गंगा चालीसा', 'zePrQdOZdus', 'Anuradha Paudwal'),
-  _UkRow('Gangotri', _stotra, 'Ganga Stotram (Devi Sureshvari Bhagavati Gange)', 'श्री गंगा स्तोत्रम् (देवि सुरेश्वरि भगवति गंगे)', 'wvw6pBcviLo', 'Shemaroo Bhakti'),
-  _UkRow('Gangotri', _stotra, 'Gangashtakam (Adi Shankaracharya)', 'गंगाष्टकम् (आदि शंकराचार्य)', '5Z7sZ0riNrI', 'Mantra Sagaraa'),
-  _UkRow('Gangotri', _stotra, 'Gangashtakam (Valmiki)', 'गंगाष्टकम् (वाल्मीकि)', 'Gcf2EmWWML0', 'Anuradha Paudwal & Pt. Sanjeev Abhyankar'),
-  _UkRow('Gangotri', _stotra, 'Ganga Lahari (Panditaraja Jagannatha)', 'गंगा लहरी (पण्डितराज जगन्नाथ)', 'yY13vYa5_cM', 'Swami Govindadev Giri'),
+  _UkRow('Gangotri', _stotra, 'Ganga Stotram (Devi Sureshvari Bhagavati Gange)', 'श्री गंगा स्तोत्रम् (देवि सुरेश्वरि भगवति गंगे)', 'wvw6pBcviLo', 'Shemaroo Bhakti', language: 'sa'),
+  _UkRow('Gangotri', _stotra, 'Gangashtakam (Adi Shankaracharya)', 'गंगाष्टकम् (आदि शंकराचार्य)', '5Z7sZ0riNrI', 'Mantra Sagaraa', language: 'sa'),
+  _UkRow('Gangotri', _stotra, 'Gangashtakam (Valmiki)', 'गंगाष्टकम् (वाल्मीकि)', 'Gcf2EmWWML0', 'Anuradha Paudwal & Pt. Sanjeev Abhyankar', language: 'sa'),
+  _UkRow('Gangotri', _stotra, 'Ganga Lahari (Panditaraja Jagannatha)', 'गंगा लहरी (पण्डितराज जगन्नाथ)', 'yY13vYa5_cM', 'Swami Govindadev Giri', language: 'sa'),
 
   // ── Yamunotri (Yamuna) ──────────────────────────────────────────────────
-  _UkRow('Yamunotri', _aarti, 'Yamuna Aarti (Om Jai Yamuna Mata)', 'यमुना आरती (ॐ जय यमुना माता)', 'T9qBYe0kF9k', 'T-Series Bhakti Sagar'),
-  _UkRow('Yamunotri', _chalisa, 'Shri Yamuna Chalisa', 'श्री यमुना चालीसा', 'Qi23pxtWc1A', 'Raftaar News'),
-  _UkRow('Yamunotri', _stotra, 'Yamunashtakam (Vallabhacharya)', 'यमुनाष्टकम् (वल्लभाचार्य)', 'X5JXjHFTBcY', 'NakshatraPedia'),
+  _UkRow('Yamunotri', _aarti, 'Yamuna Aarti (Om Jai Yamuna Mata)', 'यमुना आरती (ॐ जय यमुना माता)', 'T9qBYe0kF9k', 'T-Series Bhakti Sagar', language: 'hi'),
+  _UkRow('Yamunotri', _chalisa, 'Shri Yamuna Chalisa', 'श्री यमुना चालीसा', 'Qi23pxtWc1A', 'Raftaar News', language: 'hi'),
+  _UkRow('Yamunotri', _stotra, 'Yamunashtakam (Vallabhacharya)', 'यमुनाष्टकम् (वल्लभाचार्य)', 'X5JXjHFTBcY', 'NakshatraPedia', language: 'sa'),
 
   // ── Jageshwar Mahadev ───────────────────────────────────────────────────
   _UkRow('Jageshwar Mahadev', _aarti, 'Aarti Jageshwar Ji Ki', 'आरती जागेश्वर जी की', 'spDb9eUVgZk', 'Beauty of Jageshwar Dham'),
@@ -152,9 +155,9 @@ const List<_UkRow> _rows = [
   _UkRow('Jageshwar Mahadev', _chalisa, _shivChalisa, _shivChalisaHi, 'DhTsvZavDNM', 'Suresh Wadkar'),
 
   // ── Neelkanth Mahadev ───────────────────────────────────────────────────
-  _UkRow('Neelkanth Mahadev', _stotra, 'Parvati Vallabha Ashtakam (Bhaje Parvati Vallabham Neelkantham)', 'पार्वतीवल्लभ अष्टकम् (भजे पार्वतीवल्लभं नीलकण्ठम्)', 'ehd2G7x3EwU', 'Madhvi Madhukar'),
-  _UkRow('Neelkanth Mahadev', _stotra, 'Neelkanth Ashtakam (Namo Namah Shivaya)', 'नीलकण्ठ अष्टकम् (नमो नमः शिवाय)', '2qxZxnDurvU', 'Nothing but Shiva'),
-  _UkRow('Neelkanth Mahadev', _stotra, 'Shri Neelkanth Stotram', 'श्री नीलकण्ठ स्तोत्रम्', 'UmXgRnrsuR8', 'Mantra Tantra Yantra'),
+  _UkRow('Neelkanth Mahadev', _stotra, 'Parvati Vallabha Ashtakam (Bhaje Parvati Vallabham Neelkantham)', 'पार्वतीवल्लभ अष्टकम् (भजे पार्वतीवल्लभं नीलकण्ठम्)', 'ehd2G7x3EwU', 'Madhvi Madhukar', language: 'sa'),
+  _UkRow('Neelkanth Mahadev', _stotra, 'Neelkanth Ashtakam (Namo Namah Shivaya)', 'नीलकण्ठ अष्टकम् (नमो नमः शिवाय)', '2qxZxnDurvU', 'Nothing but Shiva', language: 'sa'),
+  _UkRow('Neelkanth Mahadev', _stotra, 'Shri Neelkanth Stotram', 'श्री नीलकण्ठ स्तोत्रम्', 'UmXgRnrsuR8', 'Mantra Tantra Yantra', language: 'sa'),
   _UkRow('Neelkanth Mahadev', _aarti, _shivAarti, _shivAartiHi, 'BhwOproElxU', 'Anuradha Paudwal', lyricsFromId: 'shiv_aarti'),
   _UkRow('Neelkanth Mahadev', _chalisa, _shivChalisa, _shivChalisaHi, 'DhTsvZavDNM', 'Suresh Wadkar'),
 
@@ -163,18 +166,18 @@ const List<_UkRow> _rows = [
   _UkRow('Baleshwar Mahadev', _chalisa, _shivChalisa, _shivChalisaHi, 'DhTsvZavDNM', 'Suresh Wadkar'),
 
   // ── Kartik Swami ────────────────────────────────────────────────────────
-  _UkRow('Kartik Swami', _stotra, 'Shri Subrahmanya Bhujangam', 'श्री सुब्रह्मण्य भुजङ्गम्', 'iBmCao3u3ho', 'Sringeri Sharada Peetham'),
-  _UkRow('Kartik Swami', _stotra, 'Pradnya Vivardhan Kartikeya Stotram', 'प्रज्ञाविवर्धन कार्तिकेय स्तोत्रम्', 'dkVnDPJiUi4', 'Bhakti Mantras India'),
-  _UkRow('Kartik Swami', _stotra, 'Skanda Shashti Kavacham', 'स्कन्द षष्ठि कवचम्', 'ElVaIJJmpBk', 'K. S. Chithra'),
+  _UkRow('Kartik Swami', _stotra, 'Shri Subrahmanya Bhujangam', 'श्री सुब्रह्मण्य भुजङ्गम्', 'iBmCao3u3ho', 'Sringeri Sharada Peetham', language: 'sa'),
+  _UkRow('Kartik Swami', _stotra, 'Pradnya Vivardhan Kartikeya Stotram', 'प्रज्ञाविवर्धन कार्तिकेय स्तोत्रम्', 'dkVnDPJiUi4', 'Bhakti Mantras India', language: 'sa'),
+  _UkRow('Kartik Swami', _stotra, 'Skanda Shashti Kavacham', 'स्कन्द षष्ठि कवचम्', 'ElVaIJJmpBk', 'K. S. Chithra', language: 'ta'),
 
   // ── Narsingh Devta ──────────────────────────────────────────────────────
-  _UkRow('Narsingh Devta', _aarti, 'Om Jai Narsingh Hare (Narsingh Aarti)', 'ॐ जय नरसिंह हरे (नरसिंह आरती)', '2TWYZumGZcA', 'Tilak'),
+  _UkRow('Narsingh Devta', _aarti, 'Om Jai Narsingh Hare (Narsingh Aarti)', 'ॐ जय नरसिंह हरे (नरसिंह आरती)', '2TWYZumGZcA', 'Tilak', language: 'hi'),
   _UkRow('Narsingh Devta', _chalisa, 'Shri Narsingh Chalisa', 'श्री नरसिंह चालीसा', 'NOZtCz1kaUI', 'Anuradha Paudwal'),
-  _UkRow('Narsingh Devta', _stotra, 'Narasimha Kavacham', 'नरसिंह कवचम्', 'aai1k4SX_uk', 'ISKCON Bangalore'),
-  _UkRow('Narsingh Devta', _stotra, 'Lakshmi Narasimha Karavalamba Stotram', 'लक्ष्मी नृसिंह करावलम्ब स्तोत्रम्', 'M7oL2YrT7YI', 'T. S. Ranganathan'),
+  _UkRow('Narsingh Devta', _stotra, 'Narasimha Kavacham', 'नरसिंह कवचम्', 'aai1k4SX_uk', 'ISKCON Bangalore', language: 'sa'),
+  _UkRow('Narsingh Devta', _stotra, 'Lakshmi Narasimha Karavalamba Stotram', 'लक्ष्मी नृसिंह करावलम्ब स्तोत्रम्', 'M7oL2YrT7YI', 'T. S. Ranganathan', language: 'sa'),
   _UkRow('Narsingh Devta', _mantra, 'Narasimha Mantraraja (Ugram Viram)', 'नृसिंह मन्त्रराज (उग्रं वीरं)', 'DWyDQQbhHPo', 'ISKCON Bangalore',
       devanagari: 'उग्रं वीरं महाविष्णुं ज्वलन्तं सर्वतोमुखम्।\nनृसिंहं भीषणं भद्रं मृत्युमृत्युं नमाम्यहम्॥',
-      transliteration: 'Ugram Viram Mahavishnum Jvalantam Sarvatomukham,\nNrisimham Bhishanam Bhadram Mrityumrityum Namamyaham.'),
+      transliteration: 'Ugram Viram Mahavishnum Jvalantam Sarvatomukham,\nNrisimham Bhishanam Bhadram Mrityumrityum Namamyaham.', language: 'sa'),
 
   // ── Nanda Devi ──────────────────────────────────────────────────────────
   _UkRow('Nanda Devi', _stuti, 'Maa Nanda Stuti (Ayi Shive Bhave Shankara Priye)', 'माँ नंदा स्तुति (अयि शिवे भवे शंकर प्रिये)', 'WCiOeXl8ViY', 'Shail Dhwani'),
@@ -192,7 +195,7 @@ const List<_UkRow> _rows = [
 
   // ── Golu Devta ──────────────────────────────────────────────────────────
   _UkRow('Golu Devta', _aarti, 'Shri Golu Devta Ki Aarti (Jai Gwal Dev)', 'श्री गोलू देवता की आरती (जय ग्वल देव)', 'uXWSqNklWiE', 'Jyotsna Jyoti Pant'),
-  _UkRow('Golu Devta', _chalisa, 'Shri Goljyu Chalisa', 'श्री गोल्ज्यू चालीसा', '1ivXdmCQxE4', 'Raftaar News'),
+  _UkRow('Golu Devta', _chalisa, 'Shri Goljyu Chalisa', 'श्री गोल्ज्यू चालीसा', '1ivXdmCQxE4', 'Raftaar News', language: 'hi'),
   _UkRow('Golu Devta', _mantra, 'Golu Devta Jaap Maha Mantra', 'गोलू देवता जाप महामंत्र', 'cfa_T6mMF0s', 'Nanda Bhakti'),
 
   // ── Mahasu Devta ────────────────────────────────────────────────────────

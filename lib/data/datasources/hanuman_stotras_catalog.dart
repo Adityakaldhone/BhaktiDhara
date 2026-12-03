@@ -6,6 +6,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 1. Hanuman Chalisa (Tulsidas)
   AartiItem(
     id: 'stotra_hanuman_chalisa_tulsidas',
+    language: 'hi',
     title: 'Hanuman Chalisa (Tulsidas)',
     titleHi: 'श्री हनुमान चालीसा',
     titleMr: 'श्री हनुमान चालीसा',
@@ -73,6 +74,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 2. Bajrang Baan (Tulsidas)
   AartiItem(
     id: 'stotra_hanuman_bajrang_baan',
+    language: 'hi',
     title: 'Bajrang Baan (Tulsidas)',
     titleHi: 'श्री बजरंग बाण',
     titleMr: 'श्री बजरंग बाण',
@@ -140,6 +142,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 3. Sankat Mochan Hanuman Ashtak (Tulsidas)
   AartiItem(
     id: 'stotra_sankat_mochan_ashtak',
+    language: 'hi',
     title: 'Sankat Mochan Hanuman Ashtak',
     titleHi: 'संकटमोचन हनुमानाष्टक',
     titleMr: 'संकटमोचन हनुमानाष्टक',
@@ -202,6 +205,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 4. Hanuman Aarti – Aarti Kije Hanuman Lala Ki
   AartiItem(
     id: 'aarti_hanuman_lala_ki',
+    language: 'hi',
     title: 'Aarti Kije Hanuman Lala Ki',
     titleHi: 'आरती कीजै हनुमान लला की',
     titleMr: 'आरती कीजै हनुमान लला की',
@@ -239,6 +243,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 5. Maruti Stotra – Bhimrupi Maharudra (Samarth Ramdas)
   AartiItem(
     id: 'stotra_maruti_bhimrupi',
+    language: 'mr',
     title: 'Maruti Stotra – Bhimrupi Maharudra',
     titleHi: 'मारुति स्तोत्र (भीमरूपी महारुद्रा)',
     titleMr: 'श्री मारुती स्तोत्र (भीमरूपी महारुद्रा)',
@@ -328,6 +333,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 7. Hanuman Dwadash Nama Stotram (12 names)
   AartiItem(
     id: 'stotra_hanuman_dwadash_nama_stotram',
+    language: 'sa',
     title: 'Hanuman Dwadash Nama Stotram (12 Names)',
     titleHi: 'श्री हनुमान द्वादश नाम स्तोत्र',
     titleMr: 'श्री हनुमान द्वादश नाम स्तोत्र',
@@ -355,6 +361,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 8. Manojavam Maruta Tulya Vegam (Hanuman Dhyana Shloka)
   AartiItem(
     id: 'stotra_hanuman_manojavam',
+    language: 'sa',
     title: 'Manojavam Maruta Tulya Vegam',
     titleHi: 'मनोजवं मारुततुल्यवेगं (ध्यान श्लोक)',
     titleMr: 'मनोजवं मारुततुल्यवेगं (ध्यान श्लोक)',
@@ -382,6 +389,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 9. Panchmukhi Hanuman Kavach (Sudarshana Samhita)
   AartiItem(
     id: 'stotra_panchmukhi_kavach_sudarshana',
+    language: 'sa',
     title: 'Panchmukhi Hanuman Kavach (Sudarshana Samhita)',
     titleHi: 'पंचमुखी हनुमान कवच (सुदर्शन संहिता)',
     titleMr: 'पंचमुखी हनुमान कवच (सुदर्शन संहिता)',
@@ -424,6 +432,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 10. Ekadashmukhi Hanuman Kavach (Rudrayamala)
   AartiItem(
     id: 'stotra_ekadashmukhi_hanuman_kavach',
+    language: 'sa',
     title: 'Ekadashmukhi Hanuman Kavach (Rudrayamala)',
     titleHi: 'एकादशमुखी हनुमत् कवचम्',
     titleMr: 'एकादशमुखी हनुमत् कवच',
@@ -471,6 +480,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 11. Hanuman Ashtottara Shatanamavali (108 names)
   AartiItem(
     id: 'stotra_hanuman_ashtottara_shatanamavali',
+    language: 'sa',
     title: 'Hanuman Ashtottara Shatanamavali (108 Names)',
     titleHi: 'श्री हनुमानाष्टोत्तर शतनामावली',
     titleMr: 'श्री हनुमानाष्टोत्तर शतनामावली',
@@ -513,6 +523,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 12. Anjaneya Mangalashtakam (Kapishreshthaya Shooraya)
   AartiItem(
     id: 'stotra_anjaneya_mangalashtakam',
+    language: 'sa',
     title: 'Anjaneya Mangalashtakam',
     titleHi: 'श्री आञ्जनेय मङ्गलाष्टकम्',
     titleMr: 'श्री आंजनेय मंगलाष्टकम',
@@ -545,6 +556,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 13. Hanuman Bahuk (Tulsidas)
   AartiItem(
     id: 'stotra_hanuman_bahuk',
+    language: 'hi',
     title: 'Hanuman Bahuk (Tulsidas)',
     titleHi: 'श्री हनुमान बाहुक',
     titleMr: 'श्री हनुमान बाहुक',
@@ -592,6 +604,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 14. Hanuman Vadvanal Stotra (Vibhishana)
   AartiItem(
     id: 'stotra_hanuman_vadvanal',
+    language: 'sa',
     title: 'Hanuman Vadvanal Stotra (Vibhishana)',
     titleHi: 'श्री हनुमान वडवानल स्तोत्र',
     titleMr: 'श्री हनुमान वडवानल स्तोत्र',
@@ -629,6 +642,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 15. Hanuman (Anjaneya) Gayatri Mantra
   AartiItem(
     id: 'stotra_hanuman_gayatri_mantra',
+    language: 'sa',
     title: 'Hanuman (Anjaneya) Gayatri Mantra',
     titleHi: 'श्री हनुमान गायत्री मंत्र',
     titleMr: 'श्री हनुमान गायत्री मंत्र',
@@ -656,6 +670,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 16. Hanuman Mool Mantra – Om Ham Hanumate Namah
   AartiItem(
     id: 'stotra_hanuman_mool_mantra',
+    language: 'sa',
     title: 'Hanuman Mool Mantra – Om Ham Hanumate Namah',
     titleHi: 'हनुमान मूल मंत्र (ॐ हं हनुमते नमः)',
     titleMr: 'हनुमान मूल मंत्र (ॐ हं हनुमते नमः)',
@@ -683,6 +698,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 17. Hanumat Pancharatnam (Adi Shankaracharya)
   AartiItem(
     id: 'stotra_hanumat_pancharatnam_shankara',
+    language: 'sa',
     title: 'Hanumat Pancharatnam (Adi Shankaracharya)',
     titleHi: 'श्री हनुमत्पञ्चरत्नम्',
     titleMr: 'श्री हनुमत् पंचरत्न',
@@ -752,6 +768,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 19. Hanuman Sathika (Tulsidas)
   AartiItem(
     id: 'stotra_hanuman_sathika',
+    language: 'hi',
     title: 'Hanuman Sathika (Tulsidas)',
     titleHi: 'श्री हनुमान साठिका',
     titleMr: 'श्री हनुमान साठिका',
@@ -799,6 +816,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 20. Hanuman Raksha Stotram (Vame kare vairibhidam)
   AartiItem(
     id: 'stotra_hanuman_raksha_stotram',
+    language: 'sa',
     title: 'Hanuman Raksha Stotram (Vame Kare Vairibhidam)',
     titleHi: 'श्री हनुमद्रक्षास्तोत्रम्',
     titleMr: 'श्री हनुमद्रक्षास्तोत्र',
@@ -831,6 +849,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 21. Hanuman Bhujanga Prayata Stotram (Adi Shankaracharya)
   AartiItem(
     id: 'stotra_hanuman_bhujanga_prayata',
+    language: 'sa',
     title: 'Hanuman Bhujanga Prayata Stotram',
     titleHi: 'श्री हनुमद् भुजङ्गप्रयात स्तोत्रम्',
     titleMr: 'श्री हनुमद् भुजंगप्रयात स्तोत्र',
@@ -873,6 +892,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 22. Hanuman Tandav Stotram
   AartiItem(
     id: 'stotra_hanuman_tandav',
+    language: 'sa',
     title: 'Hanuman Tandav Stotram',
     titleHi: 'श्री हनुमत्ताण्डवस्तोत्रम्',
     titleMr: 'श्री हनुमत्तांडव स्तोत्र',
@@ -910,6 +930,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 23. Langoolastra Shatrunjaya Hanuman Stotram
   AartiItem(
     id: 'stotra_langoolastra_shatrunjaya',
+    language: 'sa',
     title: 'Langoolastra Shatrunjaya Hanuman Stotram',
     titleHi: 'श्री लाङ्गूलास्त्र शत्रुञ्जय हनुमत्स्तोत्रम्',
     titleMr: 'श्री लांगूलास्त्र शत्रुंजय हनुमत्स्तोत्र',
@@ -952,6 +973,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 24. Apaduddharaka Hanumat Stotram (Vibhishana)
   AartiItem(
     id: 'stotra_apaduddharaka_hanumat',
+    language: 'sa',
     title: 'Apaduddharaka Hanumat Stotram',
     titleHi: 'आपदुद्धारक श्रीहनूमत्स्तोत्रम्',
     titleMr: 'आपदुद्धारक श्रीहनुमत्स्तोत्र',
@@ -989,6 +1011,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 25. Ekamukhi Hanuman Kavach
   AartiItem(
     id: 'stotra_ekamukhi_hanuman_kavach',
+    language: 'sa',
     title: 'Ekamukhi Hanuman Kavach',
     titleHi: 'श्री एकमुखी हनुमत्कवचम्',
     titleMr: 'श्री एकमुखी हनुमत्कवच',
@@ -1036,6 +1059,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 26. Maruti Aarti – Satrane Uddane Hunkar Vadani (Samarth Ramdas)
   AartiItem(
     id: 'aarti_maruti_satrane_uddane',
+    language: 'mr',
     title: 'Maruti Aarti – Satrane Uddane',
     titleHi: 'सत्राणे उड्डाणे (मारुति आरती)',
     titleMr: 'सत्राणे उड्डाणे हुंकार वदनी (मारुती आरती)',
@@ -1063,6 +1087,7 @@ const List<AartiItem> kHanumanStotrasCatalog = [
   // 27. Hanumat Stotram (Vibhishana krit – Namo Hanumate Tubhyam)
   AartiItem(
     id: 'stotra_hanumat_stotram_vibhishana',
+    language: 'sa',
     title: 'Hanumat Stotram (Vibhishana Krit)',
     titleHi: 'विभीषण कृत श्री हनुमत् स्तोत्रम्',
     titleMr: 'विभीषण कृत श्री हनुमत् स्तोत्र',

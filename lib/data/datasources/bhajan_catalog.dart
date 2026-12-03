@@ -11,6 +11,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ─────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'bhajan_achyutam_keshavam',
+    language: 'hi',
     title: 'Achyutam Keshavam',
     titleHi: 'अच्युतम केशवं',
     titleMr: 'अच्युतम केशवं',
@@ -154,6 +155,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ─────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'bhajan_shri_ram_chandra_kripalu',
+    language: 'sa',
     title: 'Shri Ram Chandra Kripalu',
     titleHi: 'श्री रामचंद्र कृपालु',
     titleMr: 'श्री रामचंद्र कृपालु',
@@ -218,6 +220,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ─────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'bhajan_raghupati_raghav',
+    language: 'hi',
     title: 'Raghupati Raghav Raja Ram',
     titleHi: 'रघुपति राघव राजा राम',
     titleMr: 'रघुपति राघव राजा राम',
@@ -278,6 +281,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ─────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'bhajan_hare_krishna_mahamantra',
+    language: 'sa',
     title: 'Hare Krishna Mahamantra',
     titleHi: 'हरे कृष्ण महामंत्र',
     titleMr: 'हरे कृष्ण महामंत्र',
@@ -347,6 +351,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ─────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'bhajan_har_har_shambhu',
+    language: 'sa',
     title: 'Har Har Shambhu',
     titleHi: 'हर हर शंभू शिव महादेवा',
     titleMr: 'हर हर शंभू शिव महादेवा',
@@ -439,6 +444,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ─────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'bhajan_vitthal_vitthal',
+    language: 'mr',
     title: 'Vitthal Vitthal Jai Hari',
     titleHi: 'विट्ठल विट्ठल जय हरि',
     titleMr: 'विठ्ठल विठ्ठल जय हरी',
@@ -486,6 +492,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ─────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'bhajan_chalo_bulawa_aaya_hai',
+    language: 'hi',
     title: 'Chalo Bulawa Aaya Hai',
     titleHi: 'चलो बुलावा आया है',
     titleMr: 'चलो बुलावा आया है',
@@ -571,6 +578,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ─────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'bhajan_pratham_tula_vandito',
+    language: 'mr',
     title: 'Pratham Tula Vandito',
     titleHi: 'प्रथम तुला वंदितो',
     titleMr: 'प्रथम तुला वंदितो कृपाळा',
@@ -643,6 +651,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ─────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'bhajan_mangal_bhavan',
+    language: 'hi',
     title: 'Mangal Bhavan Amangal Hari',
     titleHi: 'मंगल भवन अमंगल हारी',
     titleMr: 'मंगल भवन अमंगल हारी',
@@ -714,6 +723,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ─────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'bhajan_radhe_radhe_govind',
+    language: 'hi',
     title: 'Radhe Radhe Gaate Rehna',
     titleHi: 'राधे राधे गाते रहना',
     titleMr: 'राधे राधे गाते रहना',
@@ -785,6 +795,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ─────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'bhajan_om_namah_shivaya_dhun',
+    language: 'sa',
     title: 'Om Namah Shivaya Dhun',
     titleHi: 'ॐ नमः शिवाय धुन',
     titleMr: 'ॐ नमः शिवाय धुन',
@@ -850,6 +861,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ─────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'bhajan_shree_krishna_govind',
+    language: 'hi',
     title: 'Shree Krishna Govind Hare Murari',
     titleHi: 'श्री कृष्ण गोविंद हरे मुरारी',
     titleMr: 'श्री कृष्ण गोविंद हरे मुरारी',
@@ -927,6 +939,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ═══════════════════════════════════════════════════════════════════════════
   AartiItem(
     id: 'stotra_hanuman_chalisa',
+    language: 'hi',
     title: 'Hanuman Chalisa',
     titleHi: 'हनुमान चालीसा',
     titleMr: 'श्री हनुमान चालीसा',
@@ -984,6 +997,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_ram_raksha',
+    language: 'sa',
     title: 'Shri Ram Raksha Stotra',
     titleHi: 'श्री रामरक्षा स्तोत्र',
     titleMr: 'श्री रामरक्षा स्तोत्र',
@@ -1031,6 +1045,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_maruti',
+    language: 'mr',
     title: 'Shri Maruti Stotra',
     titleHi: 'श्री मारुति स्तोत्र',
     titleMr: 'श्री मारुती स्तोत्र',
@@ -1068,6 +1083,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_shiv_tandav',
+    language: 'sa',
     title: 'Shiv Tandav Stotra',
     titleHi: 'शिव तांडव स्तोत्र',
     titleMr: 'शिव तांडव स्तोत्र',
@@ -1100,6 +1116,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_ganesh_atharvashirsha',
+    language: 'sa',
     title: 'Ganpati Atharvashirsha',
     titleHi: 'गणपति अथर्वशीर्ष',
     titleMr: 'श्री गणपती अथर्वशीर्ष',
@@ -1132,6 +1149,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_mahalakshmi_ashtakam',
+    language: 'sa',
     title: 'Shri Mahalakshmi Ashtakam',
     titleHi: 'श्री महालक्ष्मी अष्टकम',
     titleMr: 'श्री महालक्ष्मी अष्टकम्',
@@ -1164,6 +1182,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_gananayak_ashtakam',
+    language: 'sa',
     title: 'Shree Gananayakashtakam',
     titleHi: 'श्री गणनायकाष्टकम्',
     titleMr: 'श्री गणनायकाष्टकम्',
@@ -1230,6 +1249,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_ganapati_stavah',
+    language: 'sa',
     title: 'Shree Ganapati Stavah',
     titleHi: 'श्री गणपति स्तवः',
     titleMr: 'श्री गणपति स्तवः',
@@ -1316,6 +1336,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_ganesh_divyadurg',
+    language: 'sa',
     title: 'Shree Ganesh Divyadurg Stotram',
     titleHi: 'श्री गणेश दिव्यदुर्ग स्तोत्रम्',
     titleMr: 'श्री गणेश दिव्यदुर्ग स्तोत्रम्',
@@ -1412,6 +1433,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_ganesh_pancharatnam',
+    language: 'sa',
     title: 'Shree Ganesh Pancharatnam',
     titleHi: 'श्री गणेश पञ्चरत्नम्',
     titleMr: 'श्री गणेश पंचरत्न स्तोत्र',
@@ -1463,6 +1485,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_sankat_nashan',
+    language: 'sa',
     title: 'Sankat Nashan Ganesh Stotra',
     titleHi: 'संकटनाशन गणेश स्तोत्र',
     titleMr: 'संकटनाशन गणेश स्तोत्र',
@@ -1498,6 +1521,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ═══════════════════════════════════════════════════════════════════════════
   AartiItem(
     id: 'mantra_gayatri',
+    language: 'sa',
     title: 'Gayatri Mantra',
     titleHi: 'गायत्री मंत्र',
     titleMr: 'गायत्री मंत्र',
@@ -1525,6 +1549,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_mahamrityunjaya',
+    language: 'sa',
     title: 'Mahamrityunjaya Mantra',
     titleHi: 'महामृत्युंजय मंत्र',
     titleMr: 'महामृत्युंजय मंत्र',
@@ -1552,6 +1577,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganesh',
+    language: 'sa',
     title: 'Om Gam Ganapataye Namah',
     titleHi: 'ॐ गं गणपतये नमः',
     titleMr: 'ॐ गं गणपतये नमः',
@@ -1579,6 +1605,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_om_namah_shivaya',
+    language: 'sa',
     title: 'Om Namah Shivaya',
     titleHi: 'ॐ नमः शिवाय',
     titleMr: 'ॐ नमः शिवाय',
@@ -1606,6 +1633,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_swami_samarth',
+    language: 'mr',
     title: 'Swami Samarth Tarak Mantra',
     titleHi: 'स्वामी समर्थ तारक मंत्र',
     titleMr: 'श्री स्वामी समर्थ तारक मंत्र',
@@ -1638,6 +1666,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_radha',
+    language: 'sa',
     title: 'Radha Radha Dhun',
     titleHi: 'राधा राधा धुन',
     titleMr: 'राधा राधा नाम जप',
@@ -1665,6 +1694,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_vasudevaya',
+    language: 'sa',
     title: 'Om Namo Bhagavate Vasudevaya',
     titleHi: 'ॐ नमो भगवते वासुदेवाय',
     titleMr: 'ॐ नमो भगवते वासुदेवाय',
@@ -1692,6 +1722,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_shani',
+    language: 'sa',
     title: 'Shani Shloka & Mantra',
     titleHi: 'शनि देव मंत्र',
     titleMr: 'शनि मंत्र (नीलांजन समाभासं)',
@@ -1719,6 +1750,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganapati_mantraksharavali',
+    language: 'sa',
     title: 'Shri Ganapati Mantraksharavali Stotram',
     titleHi: 'श्री गणपति मन्त्राक्षरावलि स्तोत्रम्',
     titleMr: 'श्री गणपति मन्त्राक्षरावलि स्तोत्रम्',
@@ -1900,6 +1932,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganesh_moolamantra_padamala',
+    language: 'sa',
     title: 'Shri Ganesh Moolamantra Padamala Stotram',
     titleHi: 'श्री गणेश मूलमन्त्रपदमाला स्तोत्रम्',
     titleMr: 'श्री गणेश मूलमन्त्रपदमाला स्तोत्रम्',
@@ -1996,6 +2029,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganesh_vakratunda',
+    language: 'sa',
     title: 'Vakratunda Maha-Kaya Mantra',
     titleHi: 'वक्रतुण्ड महाकाय मंत्र',
     titleMr: 'वक्रतुंड महाकाय मंत्र',
@@ -2048,6 +2082,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganesh_gayatri',
+    language: 'sa',
     title: 'Ganesha Gayatri Mantra',
     titleHi: 'श्री गणेश गायत्री मंत्र',
     titleMr: 'श्री गणेश गायत्री मंत्र',
@@ -2074,6 +2109,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganesh_maha_moola',
+    language: 'sa',
     title: 'Maha Ganapati Moola Mantra',
     titleHi: 'महागणपति मूल मंत्र',
     titleMr: 'महागणपती मूळ मंत्र',
@@ -2100,6 +2136,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganesh_rinharta',
+    language: 'sa',
     title: 'Rinharta Ganapati Mantra',
     titleHi: 'ऋणहर्ता गणपति मंत्र',
     titleMr: 'ऋणहर्ता गणपती मंत्र',
@@ -2126,6 +2163,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganesh_haridra',
+    language: 'sa',
     title: 'Haridra Ganapati Mantra',
     titleHi: 'हरिद्रा गणपति मंत्र',
     titleMr: 'हरिद्रा गणपती मंत्र',
@@ -2152,6 +2190,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganesh_heramba',
+    language: 'sa',
     title: 'Heramba Ganapati Mantra',
     titleHi: 'हेरम्ब गणपति मंत्र',
     titleMr: 'हेरंब गणपती मंत्र',
@@ -2178,6 +2217,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganesh_ekakshari',
+    language: 'sa',
     title: 'Ganesha Ekakshari Mantra',
     titleHi: 'गणेश एकाक्षरी मंत्र',
     titleMr: 'गणेश एकाक्षरी मंत्र',
@@ -2204,6 +2244,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganesh_shadakshara',
+    language: 'sa',
     title: 'Ganesha Shadakshara Mantra',
     titleHi: 'गणेश षडाक्षरा मंत्र',
     titleMr: 'गणेश षडाक्षरी मंत्र',
@@ -2230,6 +2271,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganesh_ashtakshara',
+    language: 'sa',
     title: 'Ganesha Ashtakshara Mantra',
     titleHi: 'गणेश अष्टाक्षरा मंत्र',
     titleMr: 'गणेश अष्टाक्षरी मंत्र',
@@ -2256,6 +2298,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_ganesh_kshipra_prasada',
+    language: 'sa',
     title: 'Kshipra Prasada Ganapati Mantra',
     titleHi: 'क्षिप्रप्रसाद गणपति मंत्र',
     titleMr: 'क्षिप्रप्रसाद गणपती मंत्र',
@@ -2282,6 +2325,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'chalisa_ganesh',
+    language: 'hi',
     title: 'Shri Ganesha Chalisa',
     titleHi: 'श्री गणेश चालीसा',
     titleMr: 'श्री गणेश चालीसा',
@@ -2408,6 +2452,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'chalisa_shiv',
+    language: 'hi',
     title: 'Shri Shiv Chalisa',
     titleHi: 'श्री शिव चालीसा',
     titleMr: 'श्री शिव चालीसा',
@@ -2587,6 +2632,7 @@ final List<AartiItem> kBhajanCatalog = [
   // ───────────────────────────────────────────────────────────────────────────
   AartiItem(
     id: 'mantra_hanuman_beej',
+    language: 'sa',
     title: 'Basic Beej Mantra',
     titleHi: 'मूल बीज मंत्र',
     titleMr: 'मूळ बीज मंत्र',
@@ -2613,6 +2659,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_hanuman_moola',
+    language: 'sa',
     title: 'Hanuman Mool Mantra',
     titleHi: 'हनुमान मूल मंत्र',
     titleMr: 'हनुमान मूल मंत्र',
@@ -2639,6 +2686,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_hanuman_gayatri',
+    language: 'sa',
     title: 'Hanuman Gayatri Mantra',
     titleHi: 'हनुमान गायत्री मंत्र',
     titleMr: 'हनुमान गायत्री मंत्र',
@@ -2665,6 +2713,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_hanuman_courage_strength',
+    language: 'sa',
     title: 'Courage & Strength Mantra',
     titleHi: 'शक्ति एवं आत्मविश्वास मंत्र',
     titleMr: 'शक्ती आणि आत्मविश्वासासाठी',
@@ -2691,6 +2740,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_panchmukhi_hanuman_kavach',
+    language: 'sa',
     title: 'Panchmukhi Hanuman Kavach',
     titleHi: 'पंचमुखी हनुमान कवच',
     titleMr: 'पंचमुखी हनुमान कवच',
@@ -2767,6 +2817,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_aanjaney_dwadash_namah',
+    language: 'sa',
     title: 'Aanjaney Dwadash Namah Stotram',
     titleHi: 'आञ्जनेय द्वादश नाम स्तोत्रम्',
     titleMr: 'आञ्जनेय द्वादश नाम स्तोत्रम्',
@@ -2803,6 +2854,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_mahabal_hanumat_stuti',
+    language: 'sa',
     title: 'Mahabal Hanumat Stuti',
     titleHi: 'महाबल हनुमत् स्तुतिः',
     titleMr: 'महाबल हनुमत् स्तुतिः',
@@ -2844,6 +2896,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_navgraha_shanti_hanuman',
+    language: 'sa',
     title: 'NavGraha Shanti Hanuman Mantra',
     titleHi: 'नवग्रह शांति हनुमान मंत्र',
     titleMr: 'नवग्रह शांती हनुमान मंत्र',
@@ -2870,6 +2923,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_hanuman_smaran',
+    language: 'sa',
     title: 'Hanuman Smaran Mantra',
     titleHi: 'हनुमान स्मरण मंत्र',
     titleMr: 'हनुमान स्मरण मंत्र',
@@ -2906,6 +2960,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'stotra_hanuman_pancharatna',
+    language: 'sa',
     title: 'Hanuman Pancharatna Stotra',
     titleHi: 'हनुमान पंचरत्न स्तोत्र',
     titleMr: 'हनुमान पंचरत्न स्तोत्र',
@@ -2957,6 +3012,7 @@ final List<AartiItem> kBhajanCatalog = [
 
   AartiItem(
     id: 'mantra_hanuman_vadavanala',
+    language: 'sa',
     title: 'Shri Hanuman Mantra',
     titleHi: 'श्री हनुमान मंत्र',
     titleMr: 'श्री हनुमान मंत्र',

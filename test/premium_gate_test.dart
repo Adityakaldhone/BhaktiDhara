@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:nitya_aarti/domain/entities/panchang_city.dart';
 import 'package:nitya_aarti/l10n/app_localizations.dart';
 import 'package:nitya_aarti/presentation/providers/locale_provider.dart';
 import 'package:nitya_aarti/presentation/providers/panchang_provider.dart';
 import 'package:nitya_aarti/presentation/providers/premium_provider.dart';
+import 'package:nitya_aarti/presentation/providers/remote_config_provider.dart';
 import 'package:nitya_aarti/presentation/screens/horoscope_screen.dart';
 import 'package:nitya_aarti/presentation/screens/panchang_screen.dart';
 import 'package:nitya_aarti/presentation/widgets/premium_blurred_gate.dart';
@@ -16,6 +18,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
   });
 
@@ -26,6 +29,7 @@ void main() {
         ProviderScope(
           overrides: [
             isPremiumProvider.overrideWith((ref) => PremiumNotifier()),
+            premiumAccessProvider.overrideWith((ref) => ref.watch(isPremiumProvider)),
           ],
           child: const MaterialApp(
             home: Scaffold(
@@ -42,14 +46,25 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Free user must see the 7-day trial offer banner and unlock button
-      expect(find.text('७ दिवस मोफत! मग फक्त ₹३३/महिना'), findsOneWidget);
+      // Free user must see the 7-day trial offer banner, clear post-trial price, and cancel disclosure
+      expect(
+        find.text('७ दिवस मोफत ट्रायल • मग ₹३९९/वर्ष (₹३३/महिना)'),
+        findsOneWidget,
+      );
       expect(find.text('संपूर्ण राशीभविष्य व उपाय अनलॉक करा'), findsOneWidget);
       expect(find.text('मोफत ट्रायल सुरू करा — ७ दिवस'), findsOneWidget);
+      expect(
+        find.textContaining('Google Play → सदस्यता मधून कधीही रद्द करा'),
+        findsOneWidget,
+      );
 
       // Child is rendered inside ImageFiltered blur
       expect(find.byType(ImageFiltered), findsOneWidget);
       expect(find.text('Secret Vedic Astrological Remedy Content'), findsOneWidget);
+
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('PremiumBlurredGate reveals content without blur when user has premium',
@@ -61,6 +76,7 @@ void main() {
         ProviderScope(
           overrides: [
             isPremiumProvider.overrideWith((ref) => premiumNotifier),
+            premiumAccessProvider.overrideWith((ref) => ref.watch(isPremiumProvider)),
           ],
           child: const MaterialApp(
             home: Scaffold(
@@ -79,7 +95,10 @@ void main() {
 
       // Premium user must NOT see the blur or unlock card
       expect(find.byType(ImageFiltered), findsNothing);
-      expect(find.text('७ दिवस मोफत! मग फक्त ₹३३/महिना'), findsNothing);
+      expect(
+        find.text('७ दिवस मोफत ट्रायल • मग ₹३९९/वर्ष (₹३३/महिना)'),
+        findsNothing,
+      );
       expect(find.text('मोफत ट्रायल सुरू करा — ७ दिवस'), findsNothing);
 
       // Secret content is clear and accessible
@@ -95,6 +114,7 @@ void main() {
         ProviderScope(
           overrides: [
             isPremiumProvider.overrideWith((ref) => PremiumNotifier()),
+            premiumAccessProvider.overrideWith((ref) => ref.watch(isPremiumProvider)),
           ],
           child: const MaterialApp(
             home: Scaffold(
@@ -115,11 +135,16 @@ void main() {
       await tester.tap(find.text('मोफत ट्रायल सुरू करा — ७ दिवस'));
       await tester.pumpAndSettle();
 
-      // Verify Paywall sheet opens with subscription details
+      // Verify Paywall sheet opens with subscription details and explicit offer/cancellation terms
       expect(find.text('भक्तिधारा प्रीमियम'), findsOneWidget);
       expect(find.text('🎉 ७ दिवस मोफत ट्रायल — कधीही रद्द करा'), findsOneWidget);
       expect(find.text('मासिक'), findsOneWidget);
       expect(find.text('वार्षिक'), findsOneWidget);
+      expect(find.text('ऑफरच्या अटी व रद्द करण्याची पद्धत'), findsOneWidget);
+      expect(
+        find.textContaining('७ दिवसांचा मोफत ट्रायल ७ दिवसांनंतर संपेल'),
+        findsOneWidget,
+      );
 
       // Tap subscribe button to activate premium in test
       final subscribeBtn = find.byType(ElevatedButton).last;

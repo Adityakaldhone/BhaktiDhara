@@ -7,13 +7,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../core/analytics/analytics_service.dart';
 import '../../core/theme/theme.dart';
 import '../../domain/entities/app_remote_config.dart';
 import '../../domain/entities/aarti_item.dart';
@@ -67,22 +65,23 @@ class MandirDashboardScreen extends ConsumerStatefulWidget {
 
 class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   static final _cardTitleStyle = GoogleFonts.notoSansDevanagari(
-    fontSize: 15.5,
+    fontSize: 12.5,
     fontWeight: FontWeight.w700,
     color: MandirTheme.cardTitle,
-    height: 1.15,
+    height: 1.12,
   );
   static final _cardSubtitleStyle = GoogleFonts.notoSans(
-    fontSize: 12,
+    fontSize: 10.5,
     fontWeight: FontWeight.w500,
     color: MandirTheme.cardSubtitle,
-    height: 1.15,
+    height: 1.12,
   );
-  static final _cardButtonStyle = GoogleFonts.notoSans(
-    color: MandirTheme.cardButtonText,
-    fontSize: 11.5,
-    fontWeight: FontWeight.w600,
-  );
+  // Temporarily unused while the Read · Listen button is commented out in the 3-column grid.
+  // static final _cardButtonStyle = GoogleFonts.notoSans(
+  //   color: MandirTheme.cardButtonText,
+  //   fontSize: 11.5,
+  //   fontWeight: FontWeight.w600,
+  // );
   static final _chipSelectedStyle = GoogleFonts.mukta(
     fontSize: 14.5,
     fontWeight: FontWeight.w600,
@@ -98,8 +97,6 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   late final _voiceEntry = _activeVoiceHandler;
   MaterialPageRoute<void>? _voiceResultRoute;
 
-  BannerAd? _bannerAd;
-  bool _isBannerAdLoaded = false;
   _DashTab _tab = _DashTab.home;
   final Set<_DashTab> _visitedTabs = {_DashTab.home};
 
@@ -115,7 +112,6 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   /// Held back briefly so it doesn't stack on the startup permission prompts.
   bool _festivePopupReady = false;
   Timer? _festivePopupTimer;
-  Timer? _bannerAdTimer;
   late final AppLifecycleListener _lifecycleListener;
   Timer? _searchDebounce;
   Timer? _deityWarmupTimer;
@@ -124,7 +120,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _voiceBinding = ref.read(homeVoiceBindingProvider)..homeHandler = _homeVoice
+    _voiceBinding = ref.read(homeVoiceBindingProvider)
+      ..homeHandler = _homeVoice
       ..activeHandler = _voiceEntry;
     _lifecycleListener = AppLifecycleListener(
       onResume: () => ref.read(deityAffinityProvider.notifier).refreshTop(),
@@ -133,13 +130,6 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Speech is initialized on the first mic tap: initializing here shows the
       // microphone prompt at launch, and Android then drops the notification prompt.
-      // Delay banner initialization until after MobileAds.initialize() (2s) so
-      // Chromium WebView creation never collides with frame 0 or permission prompts.
-      if (!Platform.environment.containsKey('FLUTTER_TEST')) {
-        _bannerAdTimer = Timer(const Duration(milliseconds: 3000), () {
-          if (mounted) _loadBannerAd();
-        });
-      }
       if (kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST')) {
         AppPermissionService.checkAndRequestStartupPermissions(ref);
       }
@@ -157,7 +147,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   }
 
   void _maybeShowFestivePopup() {
-    if (!_festivePopupReady || _tab != _DashTab.home) return;
+    if (!mounted || !_festivePopupReady || _tab != _DashTab.home) return;
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
     FestiveOfferPopup.maybeShow(
       context,
@@ -165,7 +155,6 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
       ref.read(localeProvider).languageCode,
     );
   }
-
 
   /// Pre-warms only the first few visible portraits at thumbnail size so
   /// initial scroll is smooth without flooding low-RAM devices with ~80 bitmaps.
@@ -204,13 +193,14 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
         }
         // Yield briefly between decodes so UI frames stay responsive on older devices.
         await Future<void>.delayed(const Duration(milliseconds: 32));
+        if (!mounted) return;
       }
     });
   }
 
   void _onHomeScroll() {
-    final show = _homeScrollController.hasClients &&
-        _homeScrollController.offset > 320;
+    final show =
+        _homeScrollController.hasClients && _homeScrollController.offset > 320;
     if (show != _showScrollToTop) {
       setState(() => _showScrollToTop = show);
     }
@@ -226,25 +216,6 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     }
   }
 
-  void _loadBannerAd() {
-    if (kIsWeb) return;
-    _bannerAd = BannerAd(
-      adUnitId: AdUnits.homeBanner,
-      request: const AdRequest(),
-      size: AdSize.banner,
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          if (mounted) setState(() => _isBannerAdLoaded = true);
-        },
-        onAdFailedToLoad: (ad, error) {
-          ad.dispose();
-          _bannerAd = null;
-        },
-        onPaidEvent: AnalyticsService.onPaidEvent('banner'),
-      ),
-    )..load();
-  }
-
   @override
   void dispose() {
     if (_voiceBinding.activeHandler == _voiceEntry) {
@@ -255,12 +226,10 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     _searchDebounce?.cancel();
     _deityWarmupTimer?.cancel();
     _festivePopupTimer?.cancel();
-    _bannerAdTimer?.cancel();
     _homeScrollController.removeListener(_onHomeScroll);
     _searchController.dispose();
     _homeScrollController.dispose();
     _speechToText.stop();
-    _bannerAd?.dispose();
     super.dispose();
   }
 
@@ -290,7 +259,11 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     return _homeVoice;
   }
 
-  HomeVoiceReply? _homeVoice(String text, String lang, {HomeCommand? prediction}) {
+  HomeVoiceReply? _homeVoice(
+    String text,
+    String lang, {
+    HomeCommand? prediction,
+  }) {
     if (!mounted) return null;
     final cmd = prediction ?? HomeCommand.parse(text);
     String say(String en, String hi, String mr) => lang == 'en'
@@ -498,13 +471,15 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
           (_DashTab.mandir, const SizedBox.shrink()),
           (
             _DashTab.horoscope,
-            _visitedTabs.contains(_DashTab.horoscope) && tabs.contains(_DashTab.horoscope)
+            _visitedTabs.contains(_DashTab.horoscope) &&
+                    tabs.contains(_DashTab.horoscope)
                 ? const HoroscopeScreen()
                 : const SizedBox.shrink(),
           ),
           (
             _DashTab.panchang,
-            _visitedTabs.contains(_DashTab.panchang) && tabs.contains(_DashTab.panchang)
+            _visitedTabs.contains(_DashTab.panchang) &&
+                    tabs.contains(_DashTab.panchang)
                 ? const PanchangScreen()
                 : const SizedBox.shrink(),
           ),
@@ -520,21 +495,16 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
       ],
     );
 
-    // Hidden tabs stay alive in the IndexedStack, so their banner lives here
-    // and only exists while the tab is on screen.
-    final tabBannerId = switch (currentTab) {
+    // Home mounts its banner at the top side beneath the Remove All Ads card;
+    // the remaining tabs keep their banners inside Scaffold.bottomNavigationBar
+    // above BottomNavigationBar so the FAB never overlaps the AdWidget.
+    final activeBannerId = switch (currentTab) {
       _DashTab.horoscope => AdUnits.horoscopeBanner,
       _DashTab.panchang => AdUnits.panchangBanner,
       _DashTab.more => AdUnits.moreTabBanner,
       _ => null,
     };
-    final tabBody = Column(
-      children: [
-        Expanded(child: tabStack),
-        if (tabBannerId != null)
-          AppBannerAd(key: ValueKey(currentTab), adUnitId: tabBannerId),
-      ],
-    );
+    final tabBody = tabStack;
 
     return PopScope(
       canPop: false,
@@ -545,7 +515,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
         if (_tab != _DashTab.home) {
           setState(() {
             _tab = _DashTab.home;
-            _showScrollToTop = _homeScrollController.hasClients &&
+            _showScrollToTop =
+                _homeScrollController.hasClients &&
                 _homeScrollController.offset > 320;
           });
           return;
@@ -569,8 +540,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
           final msg = localeCode == 'mr'
               ? 'बाहेर पडण्यासाठी पुन्हा एकदा मागे दाबा'
               : (localeCode == 'hi'
-                  ? 'बाहर निकलने के लिए फिर से बैक दबाएं'
-                  : 'Press back again to exit');
+                    ? 'बाहर निकलने के लिए फिर से बैक दबाएं'
+                    : 'Press back again to exit');
 
           ScaffoldMessenger.of(context).clearSnackBars();
           ScaffoldMessenger.of(context).showSnackBar(
@@ -616,7 +587,9 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
             : tabBody,
 
         // ── Floating Bhakti AI Orb & Scroll-to-Top ───────────────────────────
-        floatingActionButton: (kEnableBhaktiAi || (currentTab == _DashTab.home && _showScrollToTop))
+        floatingActionButton:
+            (kEnableBhaktiAi ||
+                (currentTab == _DashTab.home && _showScrollToTop))
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -644,103 +617,134 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
               )
             : null,
 
-        // ── Bottom Navigation ──────────────────────────────────────────────
+        // ── Banner + Bottom Navigation ─────────────────────────────────────
         // BottomNavigationBar needs at least two items.
-        bottomNavigationBar: tabs.length < 2 ? null : Container(
-          decoration: BoxDecoration(
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 12,
-                offset: const Offset(0, -4),
+        bottomNavigationBar: tabs.length < 2
+            ? (activeBannerId != null
+                  ? AppBannerAd(
+                      key: ValueKey(currentTab),
+                      adUnitId: activeBannerId,
+                      adaptive: true,
+                    )
+                  : null)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (activeBannerId != null)
+                    AppBannerAd(
+                      key: ValueKey(currentTab),
+                      adUnitId: activeBannerId,
+                      adaptive: true,
+                      safeArea: false,
+                    ),
+                  Container(
+                    decoration: BoxDecoration(
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.06),
+                          blurRadius: 12,
+                          offset: const Offset(0, -4),
+                        ),
+                      ],
+                    ),
+                    child: BottomNavigationBar(
+                      currentIndex: navIndex,
+                      onTap: (index) {
+                        final tapped = tabs[index];
+                        if (tapped == _DashTab.mandir) {
+                          openGarbhagriha(context, ref, source: 'nav_tab');
+                          return;
+                        }
+                        // Re-tapping Home scrolls the collection back to the top
+                        if (tapped == _DashTab.home &&
+                            currentTab == _DashTab.home &&
+                            _homeScrollController.hasClients) {
+                          _homeScrollController.animateTo(
+                            0,
+                            duration: const Duration(milliseconds: 450),
+                            curve: Curves.easeOutCubic,
+                          );
+                        }
+                        setState(() {
+                          _tab = tapped;
+                          _visitedTabs.add(tapped);
+                          if (tapped != _DashTab.home) {
+                            _showScrollToTop = false;
+                          } else if (_homeScrollController.hasClients) {
+                            _showScrollToTop =
+                                _homeScrollController.offset > 320;
+                          }
+                        });
+                        if (tapped == _DashTab.home) _maybeShowFestivePopup();
+                        if (tapped == _DashTab.horoscope ||
+                            tapped == _DashTab.panchang) {
+                          RewardedInterstitialAdService.instance.showIfEligible(
+                            adsEnabled: ref.read(showAdsProvider),
+                            canShow: () =>
+                                mounted &&
+                                (_tab == _DashTab.horoscope ||
+                                    _tab == _DashTab.panchang) &&
+                                (ModalRoute.of(context)?.isCurrent ?? false),
+                          );
+                        }
+                      },
+                      type: BottomNavigationBarType.fixed,
+                      backgroundColor: MandirTheme.surfaceWhite,
+                      selectedItemColor: MandirTheme.primarySaffron,
+                      unselectedItemColor: MandirTheme.textMuted,
+                      iconSize: 26,
+                      selectedFontSize: 15,
+                      unselectedFontSize: 13.5,
+                      selectedLabelStyle: GoogleFonts.mukta(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        height: 1.2,
+                      ),
+                      unselectedLabelStyle: GoogleFonts.mukta(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                        height: 1.2,
+                      ),
+                      items: [
+                        for (final tab in tabs)
+                          switch (tab) {
+                            _DashTab.home => BottomNavigationBarItem(
+                              icon: const Icon(Icons.home_filled),
+                              label: l10n.navHome,
+                            ),
+                            _DashTab.mandir => BottomNavigationBarItem(
+                              icon: const Icon(Icons.temple_hindu_rounded),
+                              label: l10n.navMandir,
+                            ),
+                            _DashTab.horoscope => BottomNavigationBarItem(
+                              icon: const Icon(Icons.auto_awesome),
+                              label: l10n.navHoroscope,
+                            ),
+                            _DashTab.panchang => BottomNavigationBarItem(
+                              icon: const Icon(Icons.calendar_month_rounded),
+                              label: l10n.navPanchang,
+                            ),
+                            _DashTab.more => BottomNavigationBarItem(
+                              icon: const Icon(
+                                Icons.dashboard_customize_outlined,
+                              ),
+                              activeIcon: const Icon(
+                                Icons.dashboard_customize_rounded,
+                              ),
+                              label: l10n.navMore,
+                            ),
+                          },
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: BottomNavigationBar(
-            currentIndex: navIndex,
-            onTap: (index) {
-              final tapped = tabs[index];
-              if (tapped == _DashTab.mandir) {
-                openGarbhagriha(context, ref, source: 'nav_tab');
-                return;
-              }
-              // Re-tapping Home scrolls the collection back to the top
-              if (tapped == _DashTab.home &&
-                  currentTab == _DashTab.home &&
-                  _homeScrollController.hasClients) {
-                _homeScrollController.animateTo(
-                  0,
-                  duration: const Duration(milliseconds: 450),
-                  curve: Curves.easeOutCubic,
-                );
-              }
-              setState(() {
-                _tab = tapped;
-                _visitedTabs.add(tapped);
-                if (tapped != _DashTab.home) {
-                  _showScrollToTop = false;
-                } else if (_homeScrollController.hasClients) {
-                  _showScrollToTop = _homeScrollController.offset > 320;
-                }
-              });
-              if (tapped == _DashTab.home) _maybeShowFestivePopup();
-              if (tapped == _DashTab.horoscope || tapped == _DashTab.panchang) {
-                RewardedInterstitialAdService.instance.showIfEligible(
-                  adsEnabled: ref.read(showAdsProvider),
-                );
-              }
-            },
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: MandirTheme.surfaceWhite,
-            selectedItemColor: MandirTheme.primarySaffron,
-            unselectedItemColor: MandirTheme.textMuted,
-            iconSize: 26,
-            selectedFontSize: 15,
-            unselectedFontSize: 13.5,
-            selectedLabelStyle: GoogleFonts.mukta(
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
-              height: 1.2,
-            ),
-            unselectedLabelStyle: GoogleFonts.mukta(
-              fontWeight: FontWeight.w600,
-              fontSize: 13.5,
-              height: 1.2,
-            ),
-            items: [
-              for (final tab in tabs)
-                switch (tab) {
-                  _DashTab.home => BottomNavigationBarItem(
-                      icon: const Icon(Icons.home_filled),
-                      label: l10n.navHome,
-                    ),
-                  _DashTab.mandir => BottomNavigationBarItem(
-                      icon: const Icon(Icons.temple_hindu_rounded),
-                      label: l10n.navMandir,
-                    ),
-                  _DashTab.horoscope => BottomNavigationBarItem(
-                      icon: const Icon(Icons.auto_awesome),
-                      label: l10n.navHoroscope,
-                    ),
-                  _DashTab.panchang => BottomNavigationBarItem(
-                      icon: const Icon(Icons.calendar_month_rounded),
-                      label: l10n.navPanchang,
-                    ),
-                  _DashTab.more => BottomNavigationBarItem(
-                      icon: const Icon(Icons.dashboard_customize_outlined),
-                      activeIcon: const Icon(Icons.dashboard_customize_rounded),
-                      label: l10n.navMore,
-                    ),
-                },
-            ],
-          ),
-        ),
       ),
     );
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  //  HOME TAB (Collapsing header + pinned search + scrolling collection)
+  //  HOME TAB (Simple compact AppBar + pinned search + scrolling collection)
   // ═══════════════════════════════════════════════════════════════════════════
   Widget _buildHomeTab(
     AsyncValue<List<AartiItem>> catalogAsync,
@@ -750,6 +754,14 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     return SafeArea(
       child: Column(
         children: [
+          _buildHomeAppBar(l10n, localeCode),
+          const AppBannerAd(
+            key: ValueKey(_DashTab.home),
+            adUnitId: AdUnits.homeBanner,
+            adaptive: true,
+            safeArea: false,
+            initialDelay: Duration(milliseconds: 1600),
+          ),
           Expanded(
             child: CustomScrollView(
               controller: _homeScrollController,
@@ -757,10 +769,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 parent: AlwaysScrollableScrollPhysics(),
               ),
               slivers: [
-                // ── Decorative Header (collapses to a compact bar) ───────
-                _buildSliverHeader(l10n),
-
-                // ── Remove Ads compact banner ────────────────────────────
+                // ── Remove All Ads compact card (below the sticky top banner) ─
                 const SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(16, 4, 16, 2),
@@ -775,8 +784,9 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 SliverToBoxAdapter(
                   child: Builder(
                     builder: (context) {
-                      final showJaap =
-                          ref.watch(featureEnabledProvider(AppRemoteConfig.jaap));
+                      final showJaap = ref.watch(
+                        featureEnabledProvider(AppRemoteConfig.jaap),
+                      );
                       final showGreetings = ref.watch(greetingsEnabledProvider);
                       if (!showJaap && !showGreetings) {
                         return const SizedBox.shrink();
@@ -788,7 +798,9 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Expanded(child: JaapDashboardCard(compact: true)),
+                                Expanded(
+                                  child: JaapDashboardCard(compact: true),
+                                ),
                                 SizedBox(width: 10),
                                 Expanded(
                                   child: GreetingDashboardCard(compact: true),
@@ -805,6 +817,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   ),
                 ),
 
+                /* Temporarily hidden to save vertical space (notifications & language moved to AppBar):
                 // ── Section Title Row ────────────────────────────────────
                 SliverToBoxAdapter(
                   child: Padding(
@@ -832,8 +845,10 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                     ),
                   ),
                 ),
+                */
+                const SliverToBoxAdapter(child: SizedBox(height: 4)),
 
-                // ── Search Bar (positioned under Sacred Collection & Language) ──
+                // ── Search Bar ───────────────────────────────────────────
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _PinnedSearchBarDelegate(
@@ -845,9 +860,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 ),
 
                 // ── 24-Hour Deity / Aarti Request Quick Banner ───────────
-                SliverToBoxAdapter(
-                  child: _buildDeityRequestBanner(localeCode),
-                ),
+                SliverToBoxAdapter(child: _buildDeityRequestBanner(localeCode)),
 
                 // ── Multi-Category Search: Matching Scriptures ───────────
                 if (ref.watch(searchQueryProvider).trim().isNotEmpty)
@@ -893,11 +906,16 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                           final portraitCache =
                               <String, ({String asset, String url})>{};
                           return SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                            sliver: SliverList.separated(
+                            padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                            sliver: SliverGrid.builder(
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 3,
+                                    mainAxisSpacing: 10,
+                                    crossAxisSpacing: 10,
+                                    childAspectRatio: 0.72,
+                                  ),
                               itemCount: catalog.length,
-                              separatorBuilder: (context, i) =>
-                                  const SizedBox(height: 12),
                               itemBuilder: (context, index) {
                                 final item = catalog[index];
                                 final portrait = portraitCache.putIfAbsent(
@@ -936,19 +954,6 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
               ],
             ),
           ),
-
-          // ── AdMob Banner (Ad-Free for Premium & Free Trial) ────────────
-          if (!kIsWeb &&
-              _isBannerAdLoaded &&
-              _bannerAd != null &&
-              ref.watch(featureEnabledProvider(AppRemoteConfig.ads)) &&
-              !ref.watch(isPremiumProvider))
-            Container(
-              color: MandirTheme.backgroundCream,
-              width: _bannerAd!.size.width.toDouble(),
-              height: _bannerAd!.size.height.toDouble(),
-              child: AdWidget(ad: _bannerAd!),
-            ),
         ],
       ),
     );
@@ -1109,7 +1114,10 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: MandirTheme.secondaryMaroon,
                     borderRadius: BorderRadius.circular(20),
@@ -1138,12 +1146,14 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   void _openRequestDeityAartiScreen(
     BuildContext context, {
     String initialText = '',
+    DeityRequestKind initialKind = DeityRequestKind.deity,
     String source = 'home_screen',
   }) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => RequestDeityAartiScreen(
           initialText: initialText,
+          initialKind: initialKind,
           source: source,
         ),
       ),
@@ -1189,7 +1199,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
             const SizedBox(height: 6),
             Text(
               switch (localeCode) {
-                'hi' => 'चिंता न करें! हम २४ घंटे में यह आरती ऐप में जोड़ देंगे।',
+                'hi' =>
+                  'चिंता न करें! हम २४ घंटे में यह आरती ऐप में जोड़ देंगे।',
                 'mr' => 'काळजी करू नका! आम्ही २४ तासांत ही आरती ॲपमध्ये जोडू.',
                 _ => 'Don’t worry! We will add this aarti within 24 hours.',
               },
@@ -1201,11 +1212,20 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
             ),
             const SizedBox(height: 18),
             ElevatedButton.icon(
-              onPressed: () => _openRequestDeityAartiScreen(
-                context,
-                initialText: query,
-                source: 'home_empty_search',
-              ),
+              onPressed: () {
+                final low = query.toLowerCase();
+                final kind = (low.contains('bhajan') || query.contains('भजन'))
+                    ? DeityRequestKind.bhajan
+                    : (low.contains('aarti') || query.contains('आरती'))
+                    ? DeityRequestKind.aarti
+                    : DeityRequestKind.deity;
+                _openRequestDeityAartiScreen(
+                  context,
+                  initialText: query,
+                  initialKind: kind,
+                  source: 'home_empty_search',
+                );
+              },
               icon: const Icon(Icons.add_task_rounded, size: 20),
               label: Text(
                 query.isNotEmpty
@@ -1223,7 +1243,10 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: MandirTheme.secondaryMaroon,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
                 elevation: 2,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -1275,8 +1298,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                     localeCode == 'hi'
                         ? 'पवित्र ग्रंथ (${matches.length})'
                         : (localeCode == 'en'
-                            ? 'Scriptures (${matches.length})'
-                            : 'पवित्र ग्रंथ (${matches.length})'),
+                              ? 'Scriptures (${matches.length})'
+                              : 'पवित्र ग्रंथ (${matches.length})'),
                     style: GoogleFonts.mukta(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
@@ -1331,8 +1354,9 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                                 width: 38,
                                 height: 38,
                                 decoration: BoxDecoration(
-                                  color: MandirTheme.primarySaffron
-                                      .withValues(alpha: 0.12),
+                                  color: MandirTheme.primarySaffron.withValues(
+                                    alpha: 0.12,
+                                  ),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Center(
@@ -1396,239 +1420,48 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  //  COLLAPSING SLIVER HEADER (Full header → compact Om + title bar)
+  //  HOME APP BAR (Compact Om + BhaktiDhara + Notifications + Language bar)
   // ═══════════════════════════════════════════════════════════════════════════
-  static const double _collapsedHeaderHeight = 60;
+  static const double _homeAppBarHeight = 56;
 
-  Widget _buildSliverHeader(AppLocalizations l10n) {
-    const expandedHeight = 124.0;
-
-    return SliverAppBar(
-      primary: false,
-      pinned: true,
-      automaticallyImplyLeading: false,
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      shadowColor: Colors.transparent,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      toolbarHeight: _collapsedHeaderHeight,
-      collapsedHeight: _collapsedHeaderHeight,
-      expandedHeight: expandedHeight,
-      flexibleSpace: LayoutBuilder(
-        builder: (context, constraints) {
-          // 1.0 = fully expanded, 0.0 = fully collapsed
-          final expandRatio =
-              ((constraints.maxHeight - _collapsedHeaderHeight) /
-                      (expandedHeight - _collapsedHeaderHeight))
-                  .clamp(0.0, 1.0);
-          final collapseRatio = 1.0 - expandRatio;
-          final collapsedOpacity = ((collapseRatio - 0.5) / 0.5).clamp(
-            0.0,
-            1.0,
-          );
-          final expandedOpacity = Curves.easeIn.transform(
-            ((expandRatio - 0.25) / 0.75).clamp(0.0, 1.0),
-          );
-
-          return Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [
-              // Solid backdrop fades in so cards don't show through
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: MandirTheme.backgroundCream,
-                    border: Border(
-                      bottom: BorderSide(
-                        color: MandirTheme.goldenAccent.withValues(
-                          alpha: 0.45 * collapsedOpacity,
-                        ),
-                        width: 1,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              // Full header slides up and fades out while collapsing
-              if (expandedOpacity > 0)
-                Positioned(
-                  top: constraints.maxHeight - expandedHeight,
-                  left: 0,
-                  right: 0,
-                  child: IgnorePointer(
-                    ignoring: expandRatio < 0.5,
-                    child: Opacity(
-                      opacity: expandedOpacity,
-                      child: RepaintBoundary(child: _buildHeader(l10n)),
-                    ),
-                  ),
-                ),
-
-              // Compact bar (built only once mostly collapsed)
-              if (collapsedOpacity > 0)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: _collapsedHeaderHeight,
-                  child: Opacity(
-                    opacity: collapsedOpacity,
-                    child: RepaintBoundary(
-                      child: _buildCollapsedHeader(l10n),
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
+  Widget _buildHomeAppBar(AppLocalizations l10n, String localeCode) {
+    return Container(
+      height: _homeAppBarHeight,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: MandirTheme.backgroundCream,
+        border: Border(
+          bottom: BorderSide(
+            color: MandirTheme.goldenAccent.withValues(alpha: 0.45),
+            width: 1,
+          ),
+        ),
       ),
-    );
-  }
-
-  Widget _buildCollapsedHeader(AppLocalizations l10n) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           Image.asset(
             'assets/decorations/om.webp',
-            height: 28,
-            width: 28,
+            height: 26,
+            width: 26,
             cacheWidth: 96,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               l10n.appTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.yatraOne(
-                fontSize: 22,
+                fontSize: 20.5,
                 color: MandirTheme.secondaryMaroon,
                 height: 1.0,
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  //  HEADER (Om + BhaktiDhara + Aarti Sangrah + Tagline)
-  // ═══════════════════════════════════════════════════════════════════════════
-  Widget _buildHeader(AppLocalizations l10n) {
-    return SizedBox(
-      width: double.infinity,
-      child: Stack(
-        children: [
-          // ── Header Background Decoration ────────────────────────────────
-          Positioned.fill(
-            child: Image.asset(
-              'assets/decorations/corner_mandala.webp',
-              fit: BoxFit.cover,
-              cacheWidth: 512,
-              opacity: const AlwaysStoppedAnimation(0.15),
-            ),
-          ),
-
-          // ── Main Header Content ────────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(0, 4, 0, 4),
-            child: Column(
-              children: [
-                // Top row: Bells on sides, Om + Title + Subtitle + Tagline in center
-                SizedBox(
-                  width: double.infinity,
-                  child: Stack(
-                    alignment: Alignment.topCenter,
-                    clipBehavior: Clip.none,
-                    children: [
-                      // Left bell — positioned at far left edge with some space
-                      Positioned(
-                        left: 12,
-                        top: -15,
-                        child: Image.asset(
-                          'assets/decorations/bell.webp',
-                          width: 48,
-                          height: 96,
-                          cacheWidth: 144,
-                          cacheHeight: 288,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-
-                      // Right bell — positioned at far right edge with some space
-                      Positioned(
-                        right: 12,
-                        top: -15,
-                        child: Image.asset(
-                          'assets/decorations/bell.webp',
-                          width: 48,
-                          height: 96,
-                          cacheWidth: 144,
-                          cacheHeight: 288,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-
-                      // Center column: Om + Title + Subtitle + Tagline
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            // Om symbol (decorative image)
-                            Image.asset(
-                              'assets/decorations/om.webp',
-                              height: 42,
-                              width: 42,
-                              cacheWidth: 128,
-                            ),
-                            const SizedBox(height: 4),
-                            // App title
-                            Text(
-                              l10n.appTitle,
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.yatraOne(
-                                fontSize: 28,
-                                color: MandirTheme.secondaryMaroon,
-                                height: 1.1,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            // Subtitle
-                            Text(
-                              l10n.appSubtitle,
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.mukta(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: MandirTheme.goldenAccent,
-                                letterSpacing: 1.2,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            // Tagline
-                            Text(
-                              l10n.appTagline,
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.mukta(
-                                fontSize: 12.5,
-                                color: MandirTheme.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const SizedBox(width: 6),
+          const HomeNotificationsButton(compact: true),
+          const SizedBox(width: 6),
+          _buildLanguageDropdown(localeCode, l10n, compact: true),
         ],
       ),
     );
@@ -1751,8 +1584,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                     localeCode == 'en'
                         ? 'BhaktiDhara VIP Member'
                         : (localeCode == 'hi'
-                            ? 'भक्तिधारा वीआईपी सदस्य'
-                            : 'भक्तिधारा व्हीआयपी सदस्य'),
+                              ? 'भक्तिधारा वीआईपी सदस्य'
+                              : 'भक्तिधारा व्हीआयपी सदस्य'),
                     style: GoogleFonts.yatraOne(
                       fontSize: 20,
                       color: const Color(0xFF5D120B),
@@ -1783,11 +1616,11 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                         Text(
                           sub.isTrial
                               ? (localeCode == 'en'
-                                  ? '7-Day Free Trial'
-                                  : '७-दिवसीय मोफत ट्रायल')
+                                    ? '7-Day Free Trial'
+                                    : '७-दिवसीय मोफत ट्रायल')
                               : (localeCode == 'en'
-                                  ? 'Annual VIP Plan'
-                                  : 'वार्षिक व्हीआयपी योजना'),
+                                    ? 'Annual VIP Plan'
+                                    : 'वार्षिक व्हीआयपी योजना'),
                           style: GoogleFonts.mukta(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -1877,8 +1710,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                     localeCode == 'en'
                         ? 'Manage / Cancel on Google Play'
                         : (localeCode == 'hi'
-                            ? 'Google Play पर सदस्यता प्रबंधित / रद्द करें'
-                            : 'Google Play वर सदस्यता व्यवस्थापित / रद्द करा'),
+                              ? 'Google Play पर सदस्यता प्रबंधित / रद्द करें'
+                              : 'Google Play वर सदस्यता व्यवस्थापित / रद्द करा'),
                     style: GoogleFonts.mukta(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
@@ -1895,8 +1728,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   localeCode == 'en'
                       ? 'ℹ️ To cancel auto-renewal or update billing, manage your subscription directly in Google Play. Cancellation takes effect at the end of the billing cycle; your VIP access remains active until then.'
                       : (localeCode == 'hi'
-                          ? 'ℹ️ ऑटो-पे रद्द करने या भुगतान बदलने के लिए Google Play में सदस्यता प्रबंधित करें। बिलिंग चक्र समाप्त होने तक आपकी वीआईपी सुविधाएं सक्रिय रहेंगी।'
-                          : 'ℹ️ ऑटो-पे रद्द करण्यासाठी Google Play मध्ये सदस्यता व्यवस्थापित करा. बिलिंग सायकल संपेपर्यंत तुमचे व्हीआयपी सदस्यत्व सुरू राहील.'),
+                            ? 'ℹ️ ऑटो-पे रद्द करने या भुगतान बदलने के लिए Google Play में सदस्यता प्रबंधित करें। बिलिंग चक्र समाप्त होने तक आपकी वीआईपी सुविधाएं सक्रिय रहेंगी।'
+                            : 'ℹ️ ऑटो-पे रद्द करण्यासाठी Google Play मध्ये सदस्यता व्यवस्थापित करा. बिलिंग सायकल संपेपर्यंत तुमचे व्हीआयपी सदस्यत्व सुरू राहील.'),
                   textAlign: TextAlign.center,
                   style: GoogleFonts.mukta(
                     fontSize: 11.5,
@@ -1944,8 +1777,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   localeCode == 'en'
                       ? 'Subscription Terms & Policy'
                       : (localeCode == 'hi'
-                          ? 'सदस्यता नियम व नीतियां'
-                          : 'सदस्यता नियम व धोरण'),
+                            ? 'सदस्यता नियम व नीतियां'
+                            : 'सदस्यता नियम व धोरण'),
                   style: GoogleFonts.mukta(
                     fontSize: 12.5,
                     color: MandirTheme.textMuted,
@@ -2026,8 +1859,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                     localeCode == 'en'
                         ? 'Settings & Preferences'
                         : (localeCode == 'hi'
-                            ? 'सेटिंग्स व प्राथमिकताएं'
-                            : 'सेटिंग्ज व प्राधान्ये'),
+                              ? 'सेटिंग्स व प्राथमिकताएं'
+                              : 'सेटिंग्ज व प्राधान्ये'),
                     style: GoogleFonts.yatraOne(
                       fontSize: 19,
                       color: const Color(0xFF5D120B),
@@ -2053,14 +1886,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: isPremium
-                          ? [
-                              const Color(0xFF5D120B),
-                              const Color(0xFF8B1D18),
-                            ]
-                          : [
-                              const Color(0xFFFFF3DC),
-                              const Color(0xFFFFE8B8),
-                            ],
+                          ? [const Color(0xFF5D120B), const Color(0xFF8B1D18)]
+                          : [const Color(0xFFFFF3DC), const Color(0xFFFFE8B8)],
                     ),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
@@ -2082,11 +1909,11 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                             Text(
                               isPremium
                                   ? (localeCode == 'en'
-                                      ? 'BhaktiDhara VIP Active'
-                                      : 'भक्तिधारा व्हीआयपी सक्रिय')
+                                        ? 'BhaktiDhara VIP Active'
+                                        : 'भक्तिधारा व्हीआयपी सक्रिय')
                                   : (localeCode == 'en'
-                                      ? 'Upgrade to VIP (7 Days Free)'
-                                      : 'व्हीआयपी व्हा (७ दिवस मोफत)'),
+                                        ? 'Upgrade to BhaktiDhara VIP'
+                                        : 'भक्तिधारा व्हीआयपी व्हा'),
                               style: GoogleFonts.mukta(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
@@ -2098,11 +1925,11 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                             Text(
                               isPremium
                                   ? (localeCode == 'en'
-                                      ? 'Tap to view membership details'
-                                      : 'तपशील पाहण्यासाठी टॅप करा')
+                                        ? 'Tap to view membership details'
+                                        : 'तपशील पाहण्यासाठी टॅप करा')
                                   : (localeCode == 'en'
-                                      ? 'Remove ads & unlock full panchang'
-                                      : 'जाहिरातमुक्त व सखोल पंचांग अनलॉक करा'),
+                                        ? 'View plans & offer terms • Cancel anytime'
+                                        : 'प्लान व ऑफर अटी पहा • कधीही रद्द करा'),
                               style: GoogleFonts.mukta(
                                 fontSize: 12,
                                 color: isPremium
@@ -2177,11 +2004,11 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                         content: Text(
                           restored
                               ? (localeCode == 'en'
-                                  ? '✅ Purchases restored successfully!'
-                                  : '✅ सदस्यता यशस्वीरीत्या पुनर्संचयित केली!')
+                                    ? '✅ Purchases restored successfully!'
+                                    : '✅ सदस्यता यशस्वीरीत्या पुनर्संचयित केली!')
                               : (localeCode == 'en'
-                                  ? 'No active subscription found.'
-                                  : 'कोणतीही सक्रिय सदस्यता आढळली नाही.'),
+                                    ? 'No active subscription found.'
+                                    : 'कोणतीही सक्रिय सदस्यता आढळली नाही.'),
                           style: GoogleFonts.mukta(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -2214,8 +2041,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   localeCode == 'en'
                       ? 'Manage / Cancel Subscription'
                       : (localeCode == 'hi'
-                          ? 'सदस्यता प्रबंधित / रद्द करें'
-                          : 'सदस्यता व्यवस्थापित / रद्द करा'),
+                            ? 'सदस्यता प्रबंधित / रद्द करें'
+                            : 'सदस्यता व्यवस्थापित / रद्द करा'),
                   style: GoogleFonts.mukta(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -2226,8 +2053,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   localeCode == 'en'
                       ? 'Google Play auto-renewal & cancellations'
                       : (localeCode == 'hi'
-                          ? 'Google Play ऑटो-पे व रद्दीकरण'
-                          : 'Google Play ऑटो-पे व रद्द करणे'),
+                            ? 'Google Play ऑटो-पे व रद्दीकरण'
+                            : 'Google Play ऑटो-पे व रद्द करणे'),
                   style: GoogleFonts.mukta(
                     fontSize: 12,
                     color: MandirTheme.textMuted,
@@ -2269,8 +2096,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   localeCode == 'en'
                       ? 'Rate BhaktiDhara'
                       : (localeCode == 'hi'
-                          ? 'भक्तिधारा को रेटिंग दें'
-                          : 'भक्तिधारा ला रेटिंग द्या'),
+                            ? 'भक्तिधारा को रेटिंग दें'
+                            : 'भक्तिधारा ला रेटिंग द्या'),
                   style: GoogleFonts.mukta(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -2281,8 +2108,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   localeCode == 'en'
                       ? 'Share your blessings on Play Store'
                       : (localeCode == 'hi'
-                          ? 'Play Store पर अपना आशीर्वाद दें'
-                          : 'Play Store वर तुमचा आशीर्वाद द्या'),
+                            ? 'Play Store पर अपना आशीर्वाद दें'
+                            : 'Play Store वर तुमचा आशीर्वाद द्या'),
                   style: GoogleFonts.mukta(
                     fontSize: 12,
                     color: MandirTheme.textMuted,
@@ -2319,8 +2146,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   localeCode == 'en'
                       ? 'Terms of Use & Subscription Policy'
                       : (localeCode == 'hi'
-                          ? 'नियम व शर्तें एवं सदस्यता नीति'
-                          : 'वापर नियम व सदस्यता धोरण'),
+                            ? 'नियम व शर्तें एवं सदस्यता नीति'
+                            : 'वापर नियम व सदस्यता धोरण'),
                   style: GoogleFonts.mukta(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -2331,8 +2158,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   localeCode == 'en'
                       ? 'Trial terms, auto-renewal & cancellation policy'
                       : (localeCode == 'hi'
-                          ? 'ट्रायल, स्वतः नवीनीकरण एवं रद्दीकरण नियम'
-                          : 'ट्रायल, स्वयं-नूतनीकरण व रद्द करण्याचे नियम'),
+                            ? 'ट्रायल, स्वतः नवीनीकरण एवं रद्दीकरण नियम'
+                            : 'ट्रायल, स्वयं-नूतनीकरण व रद्द करण्याचे नियम'),
                   style: GoogleFonts.mukta(
                     fontSize: 12,
                     color: MandirTheme.textMuted,
@@ -2362,9 +2189,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   ),
                 ),
                 title: Text(
-                  localeCode == 'en'
-                      ? 'Privacy Policy'
-                      : 'गोपनीयता धोरण',
+                  localeCode == 'en' ? 'Privacy Policy' : 'गोपनीयता धोरण',
                   style: GoogleFonts.mukta(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -2380,7 +2205,9 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 ),
                 trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                 onTap: () async {
-                  final uri = Uri.parse('http://46.225.142.210/privacy.html');
+                  final uri = Uri.parse(
+                    'https://adityakaldhone.github.io/BhaktiDhara/privacy.html',
+                  );
                   if (await canLaunchUrl(uri)) {
                     await launchUrl(uri, mode: LaunchMode.externalApplication);
                   } else {
@@ -2863,12 +2690,12 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     return Container(
       decoration: BoxDecoration(
         color: MandirTheme.cardBackground,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: MandirTheme.cardBorder, width: 1),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF8A5A2B).withValues(alpha: 0.08),
-            blurRadius: 10,
+            blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
@@ -2876,142 +2703,148 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(14),
           onTap: () => _openAarti(item),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(14),
             child: Stack(
               children: [
                 // 1. Right-side decorative mandala
                 Positioned(
-                  right: -20,
-                  bottom: -20,
+                  right: -12,
+                  bottom: -12,
                   child: Image.asset(
                     'assets/decorations/card_right_design.webp',
-                    width: 100,
-                    height: 100,
-                    cacheWidth: 200,
+                    width: 56,
+                    height: 56,
+                    cacheWidth: 120,
                     fit: BoxFit.contain,
-                    opacity: const AlwaysStoppedAnimation(0.22),
+                    opacity: const AlwaysStoppedAnimation(0.20),
                   ),
                 ),
 
-                // 2. Main content row
+                // 2. Main vertical grid card content
                 Padding(
-                  padding: const EdgeInsets.all(7),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                  padding: const EdgeInsets.all(6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Artwork Container (compact & proportional)
-                      Container(
-                        width: 82,
-                        height: 86,
-                        decoration: BoxDecoration(
-                          color: MandirTheme.imageSurface,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4.0),
-                          child: DeityPortraitImage(
-                            imageAsset: resolvedPortrait.asset,
-                            imageUrl: resolvedPortrait.url,
-                            fit: BoxFit.contain,
-                            cacheHeight: 240,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Image.asset(
-                                'assets/decorations/om.webp',
-                                fit: BoxFit.contain,
-                                cacheWidth: 160,
-                                errorBuilder: (_, _, _) => Center(
-                                  child: Text(
-                                    item.deityEmoji,
-                                    style: const TextStyle(fontSize: 34),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-
-                      // Content Area
                       Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Primary Title (Deity Aarti Title)
-                              Text(
-                                primaryTitle,
-                                style: _cardTitleStyle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 2),
-
-                              // Subtitle (English or Marathi counterpart)
-                              Text(
-                                subtitle,
-                                style: _cardSubtitleStyle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-
-                              const SizedBox(height: 8),
-
-                              // Read & Play Button and Arrow
-                              Row(
-                                children: [
-                                  Container(
-                                    height: 30,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: MandirTheme.cardPrimaryButton,
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(
-                                          Icons.play_arrow,
-                                          color: MandirTheme.cardButtonText,
-                                          size: 16,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          l10n.readAndPlay,
-                                          style: _cardButtonStyle,
-                                        ),
-                                      ],
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: MandirTheme.imageSurface,
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          padding: const EdgeInsets.all(4),
+                          child: Center(
+                            child: DeityPortraitImage(
+                              imageAsset: resolvedPortrait.asset,
+                              imageUrl: resolvedPortrait.url,
+                              fit: BoxFit.contain,
+                              cacheHeight: 240,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Image.asset(
+                                  'assets/decorations/om.webp',
+                                  fit: BoxFit.contain,
+                                  cacheWidth: 160,
+                                  errorBuilder: (_, _, _) => Center(
+                                    child: Text(
+                                      item.deityEmoji,
+                                      style: const TextStyle(fontSize: 30),
                                     ),
                                   ),
-                                  const Spacer(),
-                                  // Circular Arrow Button
-                                  Container(
-                                    width: 30,
-                                    height: 30,
-                                    margin: const EdgeInsets.only(right: 4),
-                                    decoration: const BoxDecoration(
-                                      color: MandirTheme.arrowBackground,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.chevron_right,
-                                      color: MandirTheme.arrowIcon,
-                                      size: 19,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                );
+                              },
+                            ),
                           ),
                         ),
                       ),
+                      const SizedBox(height: 6),
+
+                      // Primary Title (Deity Aarti Title)
+                      Text(
+                        primaryTitle,
+                        style: _cardTitleStyle,
+                        maxLines: 3,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+
+                      // Subtitle (English or Marathi counterpart)
+                      Text(
+                        subtitle,
+                        style: _cardSubtitleStyle,
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+
+                      /* Temporarily hidden in 2-column grid layout:
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Container(
+                            height: 30,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: MandirTheme.cardPrimaryButton,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  item.hasPlayableMedia
+                                      ? Icons.play_arrow
+                                      : Icons.menu_book_rounded,
+                                  color: MandirTheme.cardButtonText,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(switch ((
+                                  item.lyrics.isNotEmpty,
+                                  item.hasPlayableMedia,
+                                )) {
+                                  (true, false) => switch (localeCode) {
+                                    'hi' => 'पढ़ें',
+                                    'mr' => 'वाचा',
+                                    _ => 'Read',
+                                  },
+                                  (false, true) => switch (localeCode) {
+                                    'hi' => 'सुनें',
+                                    'mr' => 'ऐका',
+                                    _ => 'Listen',
+                                  },
+                                  _ => switch (localeCode) {
+                                    'hi' => 'पढ़ें · सुनें',
+                                    'mr' => 'वाचा · ऐका',
+                                    _ => 'Read · Listen',
+                                  },
+                                }, style: _cardButtonStyle),
+                              ],
+                            ),
+                          ),
+                          const Spacer(),
+                          Container(
+                            width: 30,
+                            height: 30,
+                            margin: const EdgeInsets.only(right: 4),
+                            decoration: const BoxDecoration(
+                              color: MandirTheme.arrowBackground,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.chevron_right,
+                              color: MandirTheme.arrowIcon,
+                              size: 19,
+                            ),
+                          ),
+                        ],
+                      ),
+                      */
                     ],
                   ),
                 ),
@@ -3026,7 +2859,11 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   // ═══════════════════════════════════════════════════════════════════════════
   //  LANGUAGE DROPDOWN & SELECTOR
   // ═══════════════════════════════════════════════════════════════════════════
-  Widget _buildLanguageDropdown(String localeCode, AppLocalizations l10n) {
+  Widget _buildLanguageDropdown(
+    String localeCode,
+    AppLocalizations l10n, {
+    bool compact = false,
+  }) {
     final currentLocale = ref.watch(localeProvider);
     final String labelPrefix = localeCode == 'en' ? 'Language' : 'भाषा';
     final String currentLangName = switch (localeCode) {
@@ -3053,8 +2890,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
         _buildLanguagePopupItem('English', const Locale('en'), currentLocale),
       ],
       child: Container(
-        height: 38,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        height: compact ? 34 : 38,
+        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
@@ -3071,24 +2908,24 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.language,
-              size: 18,
+              size: compact ? 15 : 18,
               color: MandirTheme.primarySaffron,
             ),
-            const SizedBox(width: 6),
+            SizedBox(width: compact ? 4 : 6),
             Text(
               '$labelPrefix: $currentLangName',
               style: GoogleFonts.mukta(
-                fontSize: 15,
+                fontSize: compact ? 13 : 15,
                 fontWeight: FontWeight.bold,
                 color: MandirTheme.secondaryMaroon,
               ),
             ),
-            const SizedBox(width: 4),
-            const Icon(
+            SizedBox(width: compact ? 2 : 4),
+            Icon(
               Icons.keyboard_arrow_down_rounded,
-              size: 20,
+              size: compact ? 18 : 20,
               color: MandirTheme.primarySaffron,
             ),
           ],

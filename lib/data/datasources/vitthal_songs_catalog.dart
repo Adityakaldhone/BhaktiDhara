@@ -1,6 +1,6 @@
 import '../../domain/entities/devotional_song_item.dart';
 
-/// Curated catalog of 100 top YouTube-embeddable Lord Vitthal (Pandurang / Vithoba) songs,
+/// Curated catalog of 105 top YouTube-embeddable Lord Vitthal (Pandurang / Vithoba) songs,
 /// abhangs, wari geet, haripath, and aartis ranked by popularity.
 const List<DevotionalSongItem> kVitthalSongsCatalog = [
   DevotionalSongItem(
@@ -1100,6 +1100,66 @@ const List<DevotionalSongItem> kVitthalSongsCatalog = [
     videoTitle: "Bhovryat Sansarachya (From \"Hari Om Vithala\")",
     channel: "Suresh Wadkar Official",
     category: 'Vitthal Bhaktigeet',
+    durationText: '4:30',
+    viewsText: '3M views',
+  ),
+  DevotionalSongItem(
+    id: 'vitthal_yt_101',
+    song: "Vithu Mauli Tu Mauli Jagachi",
+    artist: "Majhi Marathi Gani",
+    videoId: 'WZFiFlaHnAI',
+    videoTitle:
+        "विट्ठल भक्तीगीते | विठू माऊली तू माऊली जगाची : Vithu Mauli Tu Mauli Jagachi | Vitthal Songs Marathi",
+    channel: "माझी मराठी गाणी",
+    category: 'Vitthal Bhaktigeet',
+    durationText: '4:30',
+    viewsText: '3M views',
+  ),
+  DevotionalSongItem(
+    id: 'vitthal_yt_102',
+    song: "Top 06 Vitthal Bhajan",
+    artist: "Sumeet Marathi Bhakti",
+    videoId: 'Osiqa8vHPdU',
+    videoTitle:
+        "TOP 06 विट्ठल भजन | भक्त पुंडलिकासारी उभा राहिला विटेवरी | Vitthal Bhajan | Sumeet Marathi Bhakti",
+    channel: "Sumeet Marathi Bhakti",
+    category: 'Vitthal Bhaktigeet',
+    durationText: '4:30',
+    viewsText: '3M views',
+  ),
+  DevotionalSongItem(
+    id: 'vitthal_yt_103',
+    song: "Jyala Lahanamadhye Dev Disat Nahi",
+    artist: "NH Marathi",
+    videoId: 'JiuVdl6IFiM',
+    videoTitle:
+        "ज्याला लहानामध्ये देव दिसत नाही त्याला पांडुरंग दिसणार नाही | Bhakticha Mala Old Classic Movie",
+    channel: "NH Marathi",
+    category: 'Vitthal Bhaktigeet',
+    durationText: '4:30',
+    viewsText: '3M views',
+  ),
+  DevotionalSongItem(
+    id: 'vitthal_yt_104',
+    song: "Vitthalache Bhajan Marathi",
+    artist: "Simple Recipes",
+    videoId: 'Xo-6YiVPI1I',
+    videoTitle:
+        "विट्ठलाचे भजन मराठी | एकादशी चे भजन | अभंग | vitthalache bhajan marathi | ekadashi bhajan | abhanga",
+    channel: "Simple Recipes",
+    category: 'Sant Abhang',
+    durationText: '4:30',
+    viewsText: '3M views',
+  ),
+  DevotionalSongItem(
+    id: 'vitthal_yt_105',
+    song: "Man Tripta Karanaare Abhang",
+    artist: "SB Music Studio",
+    videoId: 'YBQtbNrwyY4',
+    videoTitle:
+        "मन तृप्त करणारे अभंग | | Marathi Abhang | Sant Tukaram - Vitthal Abhang",
+    channel: "SB Music Studio",
+    category: 'Sant Abhang',
     durationText: '4:30',
     viewsText: '3M views',
   ),

@@ -13,6 +13,7 @@ class GaneshaSongsScreen extends StatelessWidget {
     'All',
     'Bollywood',
     'Aarti',
+    'Bhajan',
     'Marathi Bhaktigeet',
     'Mantra & Stotra',
     'DJ & Dhol',

@@ -46,7 +46,10 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
 
     return Scaffold(
       backgroundColor: MandirTheme.backgroundCream,
-      bottomNavigationBar: const AppBannerAd(adUnitId: AdUnits.contentBanner),
+      bottomNavigationBar: const AppBannerAd(
+        adUnitId: AdUnits.contentBanner,
+        adaptive: true,
+      ),
       appBar: AppBar(
         title: Text(
           bookTitle,
@@ -958,7 +961,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                   langCode == 'hi'
                       ? 'प्रीमियम में सभी अध्याय व १८ महापुराण उपलब्ध हैं'
                       : (langCode == 'en'
-                          ? 'Get lifetime access to all sacred scriptures'
+                          ? 'Unlock all chapters and 18 Mahapuranas with Premium'
                           : 'प्रीमियममध्ये सर्व अध्याय व १८ महापुराणे उपलब्ध आहेत'),
                   style: GoogleFonts.mukta(
                     fontSize: 12,

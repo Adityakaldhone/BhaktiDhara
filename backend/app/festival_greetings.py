@@ -50,6 +50,8 @@ RECURRING_VRATS = frozenset({
     "sankashti_chaturthi",
     "vinayaki_chaturthi",
     "masik_shivaratri",
+    "kalashtami",
+    "masik_durgashtami",
 })
 
 FESTIVAL_DATES: Dict[str, List[date]] = {
@@ -161,6 +163,39 @@ FESTIVAL_DATES: Dict[str, List[date]] = {
         date(2030, 1, 23), date(2030, 2, 21), date(2030, 3, 23), date(2030, 4, 21),
         date(2030, 6, 19), date(2030, 7, 18), date(2030, 8, 17), date(2030, 9, 15),
         date(2030, 10, 15), date(2030, 11, 14), date(2030, 12, 14),
+    ],
+    # Kalashtami — Krishna Ashtami (monthly, excluding Janmashtami)
+    "kalashtami": [
+        date(2026, 12, 1), date(2026, 12, 31),
+        date(2027, 1, 29), date(2027, 2, 28), date(2027, 3, 29), date(2027, 4, 28),
+        date(2027, 5, 27), date(2027, 6, 26), date(2027, 7, 25), date(2027, 8, 23),
+        date(2027, 9, 22), date(2027, 10, 21), date(2027, 11, 20), date(2027, 12, 19),
+        date(2028, 1, 18), date(2028, 2, 16), date(2028, 3, 17), date(2028, 4, 15),
+        date(2028, 5, 14), date(2028, 6, 13), date(2028, 7, 12), date(2028, 8, 11),
+        date(2028, 9, 10), date(2028, 10, 9), date(2028, 11, 8), date(2028, 12, 8),
+        date(2029, 1, 6), date(2029, 2, 5), date(2029, 3, 7), date(2029, 4, 6),
+        date(2029, 5, 5), date(2029, 6, 4), date(2029, 7, 3), date(2029, 8, 1),
+        date(2029, 9, 30), date(2029, 10, 30), date(2029, 11, 28), date(2029, 12, 28),
+        date(2030, 1, 26), date(2030, 2, 25), date(2030, 3, 27), date(2030, 4, 26),
+        date(2030, 5, 25), date(2030, 6, 24), date(2030, 7, 23), date(2030, 8, 21),
+        date(2030, 9, 20), date(2030, 10, 20), date(2030, 11, 18), date(2030, 12, 18),
+    ],
+    # Masik Durgashtami — Shukla Ashtami each month
+    "masik_durgashtami": [
+        date(2026, 12, 17),
+        date(2027, 1, 16), date(2027, 2, 14), date(2027, 3, 16), date(2027, 4, 14),
+        date(2027, 5, 14), date(2027, 6, 12), date(2027, 7, 12), date(2027, 8, 10),
+        date(2027, 9, 8), date(2027, 10, 7), date(2027, 11, 6), date(2027, 12, 5),
+        date(2028, 1, 4), date(2028, 2, 3), date(2028, 3, 3), date(2028, 4, 2),
+        date(2028, 5, 1), date(2028, 5, 30), date(2028, 6, 29), date(2028, 7, 28),
+        date(2028, 8, 27), date(2028, 9, 25), date(2028, 10, 25), date(2028, 11, 23),
+        date(2028, 12, 23),
+        date(2029, 1, 21), date(2029, 2, 20), date(2029, 3, 21), date(2029, 4, 20),
+        date(2029, 5, 19), date(2029, 6, 18), date(2029, 7, 18), date(2029, 8, 16),
+        date(2029, 9, 15), date(2029, 10, 14), date(2029, 11, 13), date(2029, 12, 12),
+        date(2030, 1, 11), date(2030, 2, 9), date(2030, 3, 11), date(2030, 4, 9),
+        date(2030, 5, 9), date(2030, 6, 7), date(2030, 7, 7), date(2030, 8, 5),
+        date(2030, 9, 4), date(2030, 10, 4), date(2030, 11, 2), date(2030, 12, 2),
     ],
 }
 
@@ -1425,6 +1460,70 @@ FESTIVALS: Dict[str, Dict[str, Any]] = {
             "Rows of clay diyas glowing along a quiet stone courtyard beneath a starry moonrise sky",
         ],
     },
+    "kalashtami": {
+        "names": ("कालाष्टमी", "कालाष्टमी", "Kalashtami"),
+        "emoji": "🕉️",
+        "target": 9,
+        "headings": {
+            "mr": "कालाष्टमीच्या शुभेच्छा",
+            "hi": "कालाष्टमी की शुभकामनाएं",
+            "en": "Blessed Kalashtami",
+        },
+        "quotes": {
+            "mr": [
+                "ॐ नमः शिवाय! काल भैरवाच्या कृपेने आपले जीवन संकटमुक्त आणि मंगलमय होवो.",
+                "भगवान कालभैरवाचे आशीर्वाद आपल्या कुटुंबाचे रक्षण करोत.",
+                "कालाष्टमीच्या पावन दिनी घरात सुख, शांती आणि आरोग्य नांदो.",
+            ],
+            "hi": [
+                "ॐ नमः शिवाय! भगवान काल भैरव की कृपा आप पर सदा बनी रहे।",
+                "कालाष्टमी के पावन दिन महाकाल की आराधना से जीवन में सुख और शांति आए।",
+                "भैरव बाबा का आशीर्वाद आपके परिवार की सदा रक्षा करे।",
+            ],
+            "en": [
+                "Om Namah Shivaya! May Lord Kala Bhairava bless your day with courage and protection.",
+                "Wishing you a blessed and serene Kalashtami.",
+                "May Mahakal's grace remove all obstacles from your path.",
+            ],
+        },
+        "scenes": [
+            "An ancient stone Shivling adorned with fresh bilva leaves, rudraksha garland and softly glowing diyas in deep twilight",
+            "A trident (trishul) and damaru drum surrounded by marigold flowers and burning oil lamps in a quiet temple courtyard",
+            "Rows of clay diyas illuminating a stone temple pathway at night with incense smoke rising gently",
+        ],
+    },
+    "masik_durgashtami": {
+        "names": ("मासिक दुर्गाष्टमी", "मासिक दुर्गाष्टमी", "Masik Durgashtami"),
+        "emoji": "🌸",
+        "target": 9,
+        "headings": {
+            "mr": "मासिक दुर्गाष्टमीच्या शुभेच्छा",
+            "hi": "मासिक दुर्गाष्टमी की शुभकामनाएं",
+            "en": "Blessed Masik Durgashtami",
+        },
+        "quotes": {
+            "mr": [
+                "जय माँ दुर्गे! जगदंबेच्या कृपेने आपले जीवन शक्ती, साहस आणि समृद्धीने भरो.",
+                "देवी दुर्गेचे आशीर्वाद आपल्या घरात सदैव राहोत.",
+                "मासिक दुर्गाष्टमीच्या पवित्र दिनी माँचा आशीर्वाद आपल्या सर्व मनोकामना पूर्ण करो.",
+            ],
+            "hi": [
+                "जय माँ दुर्गे! माँ दुर्गा की कृपा से आपके जीवन में शक्ति, साहस और समृद्धि आए।",
+                "मासिक दुर्गाष्टमी के पावन पर्व पर जगदंबे का आशीर्वाद आप पर सदा बना रहे।",
+                "माँ दुर्गा आपके परिवार की सदा रक्षा करें और हर बाधा दूर करें।",
+            ],
+            "en": [
+                "Jai Maa Durge! May Goddess Durga bless your life with strength, courage and prosperity.",
+                "Wishing you a powerful and blessed Masik Durgashtami.",
+                "May Maa Jagadamba's grace remove all obstacles and fill your home with peace.",
+            ],
+        },
+        "scenes": [
+            "A beautiful brass diya and marigold garlands before a stone goddess shrine in warm golden evening light",
+            "Red hibiscus flowers, sindoor, golden lamps and a conch shell on a decorated pooja thali",
+            "Ancient temple pillars adorned with orange marigold strings and softly burning oil lamps at dusk",
+        ],
+    },
 }
 
 
@@ -1465,17 +1564,35 @@ def _card_theme(slug: str, lang: str, index: int) -> Dict[str, Any]:
     }
 
 
-async def _lang_counts(db: aiosqlite.Connection, slug: str) -> Dict[str, int]:
+async def _lang_counts(db: aiosqlite.Connection, slug: str, since: Optional[date] = None) -> Dict[str, int]:
+    """Return per-lang image counts for a festival category.
+
+    For recurring vrats, pass ``since`` as the start of the current occurrence
+    window so last month's images don't block this month's generation.
+    """
     counts = {lang: 0 for lang in LANGS}
-    async with db.execute(
-        """SELECT gi.lang, COUNT(*) FROM greeting_images gi
-           JOIN greeting_categories c ON c.id = gi.category_id
-           WHERE c.slug = ? GROUP BY gi.lang""",
-        (slug,),
-    ) as cur:
-        for lang, n in await cur.fetchall():
-            if lang in counts:
-                counts[lang] = n
+    if since is not None:
+        # Only count images generated on/after the window start date
+        since_iso = since.isoformat()
+        async with db.execute(
+            """SELECT gi.lang, COUNT(*) FROM greeting_images gi
+               JOIN greeting_categories c ON c.id = gi.category_id
+               WHERE c.slug = ? AND DATE(gi.created_at) >= ? GROUP BY gi.lang""",
+            (slug, since_iso),
+        ) as cur:
+            for lang, n in await cur.fetchall():
+                if lang in counts:
+                    counts[lang] = n
+    else:
+        async with db.execute(
+            """SELECT gi.lang, COUNT(*) FROM greeting_images gi
+               JOIN greeting_categories c ON c.id = gi.category_id
+               WHERE c.slug = ? GROUP BY gi.lang""",
+            (slug,),
+        ) as cur:
+            for lang, n in await cur.fetchall():
+                if lang in counts:
+                    counts[lang] = n
     return counts
 
 
@@ -1497,7 +1614,12 @@ async def sync_festival_categories() -> None:
                 (slug, mr, hi, en, fest["emoji"], utc_now_iso()),
             )
             occurrence = _occurrence(slug, today)
-            counts = await _lang_counts(db, slug)
+            # For recurring vrats, only count images from this occurrence's window
+            # so last month's images don't block fresh generation this month.
+            since: Optional[date] = None
+            if slug in RECURRING_VRATS and occurrence:
+                since = occurrence - timedelta(days=GENERATION_WINDOW_DAYS)
+            counts = await _lang_counts(db, slug, since=since)
             in_window = occurrence is not None and (occurrence - today).days <= _visible_before_days(slug)
             visible = in_window and sum(counts.values()) > 0
             sort_order = -1000 + (occurrence - today).days if occurrence else 0
@@ -1521,8 +1643,15 @@ async def _plan(budget: int) -> List[Tuple[str, str, int]]:
     plan: List[Tuple[str, str, int]] = []
     async with aiosqlite.connect(DB_PATH) as db:
         for _, slug in upcoming:
+            # For recurring vrats, only count images made in this occurrence window
+            # so previous months' images don't block fresh generation.
+            since: Optional[date] = None
+            if slug in RECURRING_VRATS:
+                occ_date = _occurrence(slug, today)
+                if occ_date:
+                    since = occ_date - timedelta(days=GENERATION_WINDOW_DAYS)
             per_lang = FESTIVALS[slug]["target"] // len(LANGS)
-            counts = await _lang_counts(db, slug)
+            counts = await _lang_counts(db, slug, since=since)
             while len(plan) < budget:
                 lang = min(LANGS, key=lambda l: counts[l])
                 if counts[lang] >= per_lang:

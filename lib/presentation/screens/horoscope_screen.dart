@@ -161,7 +161,10 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
     return Scaffold(
       backgroundColor: _Tokens.paperBg,
       bottomNavigationBar: Navigator.canPop(context)
-          ? const AppBannerAd(adUnitId: AdUnits.horoscopeBanner)
+          ? const AppBannerAd(
+              adUnitId: AdUnits.horoscopeBanner,
+              adaptive: true,
+            )
           : null,
       body: SafeArea(
         bottom: false,

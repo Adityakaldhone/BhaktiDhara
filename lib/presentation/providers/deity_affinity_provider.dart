@@ -1,6 +1,6 @@
+import '../../data/datasources/resolved_deity_catalog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/datasources/bhakti_deity_catalog.dart';
 import '../../data/repositories/deity_affinity_repository.dart';
 import '../../domain/entities/bhakti_deity.dart';
 import '../../domain/entities/remote_devotional_catalog.dart';
@@ -13,9 +13,9 @@ List<BhaktiDeity>? _cachedRemoteDeitiesRef;
 Map<String, String> _canonicalDeityMap = const {};
 
 Map<String, String> _buildCanonicalDeityMap(List<BhaktiDeity> remoteDeities) {
-  final merged = mergeDeityCatalogs(kBhaktiDeities, remoteDeities);
+  
   final map = <String, String>{};
-  for (final d in merged) {
+  for (final d in remoteDeities) {
     map.putIfAbsent(d.key, () => d.key);
     for (final alias in d.aliases) {
       map.putIfAbsent(alias, () => d.key);
@@ -27,7 +27,7 @@ Map<String, String> _buildCanonicalDeityMap(List<BhaktiDeity> remoteDeities) {
 /// Resolves catalog deity names and aliases to one key, so "Gayatri" and
 /// "Goddess Gayatri" share the same history.
 String canonicalDeityKey(String rawDeity) {
-  final remoteDeities = BackendService.remoteCatalog.deities;
+  final remoteDeities = BackendService.remoteCatalog.allDeities;
   if (!identical(_cachedRemoteDeitiesRef, remoteDeities)) {
     _cachedRemoteDeitiesRef = remoteDeities;
     _canonicalDeityMap = _buildCanonicalDeityMap(remoteDeities);

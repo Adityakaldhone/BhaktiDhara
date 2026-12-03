@@ -1,3 +1,5 @@
+import '../data/datasources/resolved_deity_catalog.dart';
+import 'backend_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/entities/bhakti_deity.dart';
@@ -69,7 +71,7 @@ class AkhandDiyaService {
       aartiId = prefs.getString(_aartiKey);
       ishtaKey = prefs.getString(kIshtaPrefsKey);
     } catch (_) {}
-    await _schedule(state, lang: lang, deity: ishtaOrDefault(ishtaKey), aartiId: aartiId);
+    await _schedule(state, lang: lang, deity: ishtaOrDefault(ishtaKey, BackendService.remoteCatalog.allDeities), aartiId: aartiId);
   }
 
   /// YYYY-MM-DD in device time.

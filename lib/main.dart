@@ -5,7 +5,6 @@ import 'core/analytics/clarity_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
@@ -22,6 +21,7 @@ import 'presentation/screens/dashboard_screen.dart';
 import 'presentation/screens/language_selection_screen.dart';
 import 'presentation/widgets/remote_notices.dart';
 import 'services/aarti_reminder_service.dart';
+import 'services/admob_service.dart';
 import 'services/akhand_diya_service.dart';
 import 'services/app_open_ad_service.dart';
 import 'services/app_update_service.dart';
@@ -80,11 +80,11 @@ class _NityaAartiAppState extends ConsumerState<NityaAartiApp>
       BackendService.loadCachedRemoteCatalog();
       ref.read(remoteCatalogProvider); // starts network refresh
 
-      // 3. Initialize AdMob after startup UI & permission prompts settle so
-      // Dynamite classloading & Chromium WebView don't stall Android <= 11 startup.
+      // 3. Initialize AdMob after frame 0 settles so Dynamite classloading &
+      // Chromium WebView don't stall Android <= 11 cold startup.
       if (!kIsWeb) {
-        Future.delayed(const Duration(milliseconds: 2000), () async {
-          await MobileAds.instance.initialize();
+        Future.delayed(const Duration(milliseconds: 1200), () async {
+          await AdMobService.instance.ensureInitialized();
           if (!mounted) return;
           final adsEnabled = ref.read(showAdsProvider);
           RewardedInterstitialAdService.instance.preload(adsEnabled: adsEnabled);
@@ -169,7 +169,13 @@ class _NityaAartiAppState extends ConsumerState<NityaAartiApp>
   @override
   Widget build(BuildContext context) {
     final currentLocale = ref.watch(localeProvider);
-    ref.listen(localeProvider, (_, _) => _syncPushTopics());
+    ref.listen(localeProvider, (_, next) {
+      _syncPushTopics();
+      // Admin panel language comes from telemetry pings. Without this, a
+      // mid-session language switch (e.g. Hindi → English) leaves devices.locale
+      // stale until the next cold start.
+      BackendService.sendAnonymousPing(locale: next.languageCode);
+    });
     ref.listen(isPremiumProvider, (_, _) => _syncPushTopics());
     ref.listen(selectedRashiProvider, (_, _) => _syncPushTopics());
     ref.listen(morningReminderEnabledProvider, (_, _) => _syncPushTopics());

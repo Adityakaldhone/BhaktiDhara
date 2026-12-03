@@ -44,10 +44,12 @@ def validate_aarti_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError("title is required")
     if not deity:
         raise ValueError("deity is required")
-    if not video_id:
-        raise ValueError("youtubeVideoId is required")
-    if not isinstance(lyrics, list) or not lyrics:
-        raise ValueError("lyrics must be a non-empty array")
+    if lyrics is None:
+        lyrics = []
+    if not isinstance(lyrics, list):
+        raise ValueError("lyrics must be an array")
+    if not video_id and not lyrics:
+        raise ValueError("Either youtubeVideoId or lyrics is required")
 
     clean_lyrics: List[Dict[str, Any]] = []
     for i, stanza in enumerate(lyrics):
@@ -75,7 +77,9 @@ def validate_aarti_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(tags, list):
         raise ValueError("tags must be an array")
 
-    return {
+    language = str(payload.get("language") or "").strip().lower()[:16]
+
+    out = {
         "id": aarti_id[:128],
         "title": title[:200],
         "titleHi": str(payload.get("titleHi") or "")[:200],
@@ -95,6 +99,9 @@ def validate_aarti_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
         "aboutMr": str(payload.get("aboutMr") or "")[:2000],
         "lyrics": clean_lyrics,
     }
+    if language:
+        out["language"] = language
+    return out
 
 
 def validate_deity_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -113,10 +120,26 @@ def validate_deity_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(aliases, list):
         raise ValueError("aliases must be an array")
 
+    def _str_list(field_name: str, *, upper: bool = False, limit: int = 32) -> List[str]:
+        raw = payload.get(field_name) or []
+        if not isinstance(raw, list):
+            raise ValueError(f"{field_name} must be an array")
+        items = [str(x).strip() for x in raw if str(x).strip()][:limit]
+        return [x.upper() for x in items] if upper else items
+
+    states = _str_list("states", upper=True, limit=40)
+    search_terms = _str_list("searchTerms", limit=40)
+    raw_categories = payload.get("devotionalCategories")
+    if raw_categories is None:
+        raw_categories = payload.get("categories") or []
+    if not isinstance(raw_categories, list):
+        raise ValueError("devotionalCategories must be an array")
+    categories = [str(c).strip() for c in raw_categories if str(c).strip()][:16]
+
     image_asset = str(payload.get("imageAsset") or "assets/bhakti/durga.webp").strip()
     image_url = str(payload.get("imageUrl") or "").strip()
 
-    return {
+    out: Dict[str, Any] = {
         "key": key[:128],
         "aliases": [str(a).strip() for a in aliases if str(a).strip()][:32],
         "nameEn": name_en[:128],
@@ -125,6 +148,19 @@ def validate_deity_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
         "imageAsset": image_asset[:256] or "assets/bhakti/durga.webp",
         "imageUrl": image_url[:512],
     }
+    if states:
+        out["states"] = states
+    if search_terms:
+        out["searchTerms"] = search_terms
+    if categories:
+        out["devotionalCategories"] = categories
+    if payload.get("commonAcrossIndia") is not None:
+        out["commonAcrossIndia"] = _as_bool(payload.get("commonAcrossIndia"), False)
+    for shrine_key in ("shrineEn", "shrineHi", "shrineMr"):
+        val = str(payload.get(shrine_key) or "").strip()
+        if val:
+            out[shrine_key] = val[:128]
+    return out
 
 
 async def ensure_remote_catalog_tables(db: aiosqlite.Connection) -> None:

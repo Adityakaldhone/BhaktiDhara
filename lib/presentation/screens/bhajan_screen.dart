@@ -12,6 +12,7 @@ import '../../data/datasources/catalog.dart';
 import '../../domain/entities/bhakti_deity.dart';
 import '../providers/bhakti_darshan_providers.dart';
 import '../providers/locale_provider.dart';
+import '../providers/nitya_onboarding_providers.dart';
 import '../widgets/bhakti/category_button.dart';
 import '../widgets/bhakti/darshan_shrine.dart';
 import '../widgets/bhakti/ganesha_chalisa_sheet.dart';
@@ -157,95 +158,207 @@ class _BhajanScreenState extends ConsumerState<BhajanScreen>
     // ── Dedicated YouTube Songs Screens ─────────────────────────────────────
     if (category == BhaktiCategory.song) {
       if (deity.key == 'Lord Ganesha') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const GaneshaSongsScreen()));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const GaneshaSongsScreen()),
+        );
         return;
       }
       if (deity.key == 'Lord Hanuman' || deity.key == 'Hanuman') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const HanumanSongsScreen()));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const HanumanSongsScreen()),
+        );
         return;
       }
       if (deity.key == 'Swami Samarth' || deity.key == 'Shri Swami Samarth') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const SwamiSamarthSongsScreen()));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const SwamiSamarthSongsScreen()),
+        );
         return;
       }
       if (deity.key == 'Lord Khandoba' || deity.key == 'Khandoba') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const KhandobaSongsScreen()));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const KhandobaSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Gondavalekar Maharaj' || deity.key == 'Brahmachaitanya Gondavalekar Maharaj') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const GondavalekarMaharajSongsScreen()));
+      if (deity.key == 'Gondavalekar Maharaj' ||
+          deity.key == 'Brahmachaitanya Gondavalekar Maharaj') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const GondavalekarMaharajSongsScreen(),
+          ),
+        );
         return;
       }
-      if (deity.key == 'Goddess Lakshmi' || deity.key == 'Lakshmi' || deity.key == 'Mahalakshmi') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const LakshmiSongsScreen()));
+      if (deity.key == 'Goddess Lakshmi' ||
+          deity.key == 'Lakshmi' ||
+          deity.key == 'Mahalakshmi') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const LakshmiSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Lord Rama' || deity.key == 'Rama' || deity.key == 'Prabhu Shri Ram') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const RamaSongsScreen()));
+      if (deity.key == 'Lord Rama' ||
+          deity.key == 'Rama' ||
+          deity.key == 'Prabhu Shri Ram') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const RamaSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Goddess Renuka Mata' || deity.key == 'Renuka Mata' || deity.key == 'Renuka Yellamma' || deity.key == 'Yellamma') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const RenukaSongsScreen()));
+      if (deity.key == 'Goddess Renuka Mata' ||
+          deity.key == 'Renuka Mata' ||
+          deity.key == 'Renuka Yellamma' ||
+          deity.key == 'Yellamma') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const RenukaSongsScreen()),
+        );
         return;
       }
       if (deity.key == 'Chandra Dev' || deity.key == 'Chandra') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const ChandraSongsScreen()));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ChandraSongsScreen()),
+        );
         return;
       }
       if (deity.key == 'Lord Siddhanath' || deity.key == 'Siddhanath') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const SiddhanathSongsScreen()));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const SiddhanathSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Lord Vitthal' || deity.key == 'Vitthal' || deity.key == 'Shri Vitthal') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const VitthalSongsScreen()));
+      if (deity.key == 'Lord Vitthal' ||
+          deity.key == 'Vitthal' ||
+          deity.key == 'Shri Vitthal') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const VitthalSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Lord Vishnu' || deity.key == 'Vishnu' || deity.key == 'Shri Vishnu') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const VishnuSongsScreen()));
+      if (deity.key == 'Lord Vishnu' ||
+          deity.key == 'Vishnu' ||
+          deity.key == 'Shri Vishnu') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const VishnuSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Goddess Narmada' || deity.key == 'Narmada' || deity.key == 'Narmada Mata') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const NarmadaSongsScreen()));
+      if (deity.key == 'Goddess Narmada' ||
+          deity.key == 'Narmada' ||
+          deity.key == 'Narmada Mata') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const NarmadaSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Lord Venkatesh' || deity.key == 'Venkatesh' || deity.key == 'Shri Venkatesh' || deity.key == 'Venkateswara' || deity.key == 'Balaji') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const VenkateshSongsScreen()));
+      if (deity.key == 'Lord Venkatesh' ||
+          deity.key == 'Venkatesh' ||
+          deity.key == 'Shri Venkatesh' ||
+          deity.key == 'Venkateswara' ||
+          deity.key == 'Balaji') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const VenkateshSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Lord Shiva' || deity.key == 'Shiva' || deity.key == 'Mahadev') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const ShivaSongsScreen()));
+      if (deity.key == 'Lord Shiva' ||
+          deity.key == 'Shiva' ||
+          deity.key == 'Mahadev') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ShivaSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Sant Balumama' || deity.key == 'Balumama' || deity.key == 'Sadguru Balumama') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const BalumamaSongsScreen()));
+      if (deity.key == 'Sant Balumama' ||
+          deity.key == 'Balumama' ||
+          deity.key == 'Sadguru Balumama') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const BalumamaSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Goddess Durga' || deity.key == 'Durga' || deity.key == 'Durga Mata' || deity.key == 'Maa Durga') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const DurgaSongsScreen()));
+      if (deity.key == 'Goddess Durga' ||
+          deity.key == 'Durga' ||
+          deity.key == 'Durga Mata' ||
+          deity.key == 'Maa Durga') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const DurgaSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Radha' || deity.key == 'Radha Rani' || deity.key == 'Shri Radha') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const RadhaSongsScreen()));
+      if (deity.key == 'Radha' ||
+          deity.key == 'Radha Rani' ||
+          deity.key == 'Shri Radha') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const RadhaSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Goddess Gayatri' || deity.key == 'Gayatri' || deity.key == 'Gayatri Mata') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const GayatriSongsScreen()));
+      if (deity.key == 'Goddess Gayatri' ||
+          deity.key == 'Gayatri' ||
+          deity.key == 'Gayatri Mata') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const GayatriSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Lord Krishna' || deity.key == 'Krishna' || deity.key == 'Shri Krishna') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const KrishnaSongsScreen()));
+      if (deity.key == 'Lord Krishna' ||
+          deity.key == 'Krishna' ||
+          deity.key == 'Shri Krishna') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const KrishnaSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Lord Datta' || deity.key == 'Datta' || deity.key == 'Shri Datta' || deity.key == 'Dattatreya' || deity.key == 'Shri Dattatreya') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const DattaSongsScreen()));
+      if (deity.key == 'Lord Datta' ||
+          deity.key == 'Datta' ||
+          deity.key == 'Shri Datta' ||
+          deity.key == 'Dattatreya' ||
+          deity.key == 'Shri Dattatreya') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const DattaSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Mahakal' || deity.key == 'Lord Mahakal' || deity.key == 'Mahakaleshwar' || deity.key == 'Shri Mahakal') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const MahakalSongsScreen()));
+      if (deity.key == 'Mahakal' ||
+          deity.key == 'Lord Mahakal' ||
+          deity.key == 'Mahakaleshwar' ||
+          deity.key == 'Shri Mahakal') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MahakalSongsScreen()),
+        );
         return;
       }
-      if (deity.key == 'Khatu Shyam' || deity.key == 'Lord Khatu Shyam' || deity.key == 'Shyam Baba' || deity.key == 'Shri Khatu Shyam') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const KhatuShyamSongsScreen()));
+      if (deity.key == 'Khatu Shyam' ||
+          deity.key == 'Lord Khatu Shyam' ||
+          deity.key == 'Shyam Baba' ||
+          deity.key == 'Shri Khatu Shyam') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const KhatuShyamSongsScreen()),
+        );
         return;
       }
     }
@@ -279,7 +392,9 @@ class _BhajanScreenState extends ConsumerState<BhajanScreen>
       if (category == BhaktiCategory.chalisa) {
         final chalisa = kDevotionalCatalog.firstWhere(
           (i) => i.id == 'hanuman_chalisa',
-          orElse: () => kBhajanCatalog.firstWhere((i) => i.id == 'stotra_hanuman_chalisa'),
+          orElse: () => kBhajanCatalog.firstWhere(
+            (i) => i.id == 'stotra_hanuman_chalisa',
+          ),
         );
         Navigator.push(
           context,
@@ -311,7 +426,8 @@ class _BhajanScreenState extends ConsumerState<BhajanScreen>
     // ── Fallback Direct Altar Screen if no list items exist ──────────────────
     if (aartiItems.isNotEmpty) {
       final fallback = aartiItems.firstWhere(
-        (i) => i.tags.any((t) => t.toLowerCase() == category.name.toLowerCase()),
+        (i) =>
+            i.tags.any((t) => t.toLowerCase() == category.name.toLowerCase()),
         orElse: () => aartiItems.first,
       );
       Navigator.push(
@@ -333,8 +449,14 @@ class _BhajanScreenState extends ConsumerState<BhajanScreen>
       }
     }
 
-    ref.listen(bhaktiCarouselResetTriggerProvider, (_, _) => resetCarouselToFirst());
+    ref.listen(
+      bhaktiCarouselResetTriggerProvider,
+      (_, _) => resetCarouselToFirst(),
+    );
     ref.listen(pinnedDeityKeyProvider, (_, _) => resetCarouselToFirst());
+    ref.listen(ishtaDevtaProvider, (prev, next) {
+      if (prev != next) resetCarouselToFirst();
+    });
 
     final localeCode = ref.watch(localeProvider).languageCode;
     final deities = ref.watch(bhaktiDeitiesProvider);
@@ -367,14 +489,22 @@ class _BhajanScreenState extends ConsumerState<BhajanScreen>
                 animation: _page,
                 builder: (context, _) {
                   final page = _page.value;
-                  final items = [
-                    for (var i = page.floor() - 2; i <= page.ceil() + 2; i++)
-                      if ((i - page).abs() < 2) (index: i, frame: layout.frameFor(i - page)),
-                  ]..sort((a, b) {
-                      final bySize = b.frame.area.compareTo(a.frame.area);
-                      if (bySize != 0) return bySize;
-                      return (b.index - page).abs().compareTo((a.index - page).abs());
-                    });
+                  final items =
+                      [
+                        for (
+                          var i = page.floor() - 2;
+                          i <= page.ceil() + 2;
+                          i++
+                        )
+                          if ((i - page).abs() < 2)
+                            (index: i, frame: layout.frameFor(i - page)),
+                      ]..sort((a, b) {
+                        final bySize = b.frame.area.compareTo(a.frame.area);
+                        if (bySize != 0) return bySize;
+                        return (b.index - page).abs().compareTo(
+                          (a.index - page).abs(),
+                        );
+                      });
 
                   final settled = 1 - ((page - page.roundToDouble()).abs() * 2);
 
@@ -393,12 +523,20 @@ class _BhajanScreenState extends ConsumerState<BhajanScreen>
                       Positioned(
                         left: layout.leftSlot.right + 6,
                         top: layout.focus.dy - 15,
-                        child: _arrowButton(Icons.chevron_left_rounded, () => _go(-1), settled),
+                        child: _arrowButton(
+                          Icons.chevron_left_rounded,
+                          () => _go(-1),
+                          settled,
+                        ),
                       ),
                       Positioned(
                         left: layout.rightSlot.left - 36,
                         top: layout.focus.dy - 15,
-                        child: _arrowButton(Icons.chevron_right_rounded, () => _go(1), settled),
+                        child: _arrowButton(
+                          Icons.chevron_right_rounded,
+                          () => _go(1),
+                          settled,
+                        ),
                       ),
                     ],
                   );
@@ -422,7 +560,10 @@ class _BhajanScreenState extends ConsumerState<BhajanScreen>
   }) {
     final cardness = frame.cardness;
     final isActive = cardness < 0.5;
-    final rrect = RRect.fromRectAndRadius(frame.rect, Radius.circular(frame.radius));
+    final rrect = RRect.fromRectAndRadius(
+      frame.rect,
+      Radius.circular(frame.radius),
+    );
 
     final transform = Matrix4.identity()
       ..translateByDouble(frame.rect.center.dx, frame.rect.center.dy, 0, 1)
@@ -530,7 +671,8 @@ class _CarouselLayout {
   _CarouselLayout(this.size, double topPadding) {
     final width = size.width;
     final buttonSize = _DarshanPage.buttonSizeFor(width);
-    final stageTop = topPadding + _DarshanPage.titleTopFor(width) + _DarshanPage.titleHeight;
+    final stageTop =
+        topPadding + _DarshanPage.titleTopFor(width) + _DarshanPage.titleHeight;
     final stageBottom = size.height - _DarshanPage.bottomBlockFor(buttonSize);
     final frameWidth = ((stageBottom - stageTop) / 1.5).clamp(0.0, width * 0.8);
 
@@ -539,8 +681,18 @@ class _CarouselLayout {
     final cardWidth = width * 0.26;
     final cardHeight = cardWidth * 1.3;
     final overhang = width * 0.1;
-    leftSlot = Rect.fromLTWH(-overhang, focus.dy - cardHeight / 2, cardWidth, cardHeight);
-    rightSlot = Rect.fromLTWH(width - cardWidth + overhang, focus.dy - cardHeight / 2, cardWidth, cardHeight);
+    leftSlot = Rect.fromLTWH(
+      -overhang,
+      focus.dy - cardHeight / 2,
+      cardWidth,
+      cardHeight,
+    );
+    rightSlot = Rect.fromLTWH(
+      width - cardWidth + overhang,
+      focus.dy - cardHeight / 2,
+      cardWidth,
+      cardHeight,
+    );
     cardScale = frameWidth > 0 ? cardWidth / (frameWidth * 0.7) : 0.5;
     cardRadius = cardWidth * 0.12;
   }
@@ -615,7 +767,8 @@ class _DarshanPage extends StatelessWidget {
 
   static const titleHeight = 40 * 1.25;
   static double titleTopFor(double width) => width * 0.07;
-  static double buttonSizeFor(double width) => ((width - 24) / 5 - 10).clamp(52.0, 74.0);
+  static double buttonSizeFor(double width) =>
+      ((width - 24) / 5 - 10).clamp(52.0, 74.0);
   static double bottomBlockFor(double buttonSize) => 12 + buttonSize + 8 + 22;
 
   final BhaktiDeity deity;
@@ -635,7 +788,10 @@ class _DarshanPage extends StatelessWidget {
   });
 
   static const _fullScenes = {
-    'Lord Siddhanath': (asset: 'assets/bhakti/siddhanath_darshan_full.webp', hasOwnTitle: false),
+    'Lord Siddhanath': (
+      asset: 'assets/bhakti/siddhanath_darshan_full.webp',
+      hasOwnTitle: false,
+    ),
   };
 
   /// Every image a page for [deity] draws, so neighbours can be decoded before they slide in.
@@ -743,7 +899,11 @@ class _DarshanPage extends StatelessWidget {
               color: const Color(0xFFFFF4D6),
               shadows: const [
                 Shadow(color: Color(0xBFFFBE50), blurRadius: 18),
-                Shadow(color: Color(0x99000000), blurRadius: 4, offset: Offset(0, 2)),
+                Shadow(
+                  color: Color(0x99000000),
+                  blurRadius: 4,
+                  offset: Offset(0, 2),
+                ),
               ],
             ),
           ),
@@ -760,11 +920,7 @@ class _DarshanPage extends StatelessWidget {
         final frameWidth = (height / 1.5).clamp(0.0, width * 0.8);
 
         return Center(
-          child: DarshanShrine(
-            deity: deity,
-            width: frameWidth,
-            direction: 1,
-          ),
+          child: DarshanShrine(deity: deity, width: frameWidth, direction: 1),
         );
       },
     );

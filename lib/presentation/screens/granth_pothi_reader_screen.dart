@@ -737,11 +737,9 @@ class _GranthPothiReaderScreenState
                                   label: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(
-                                      langCode == 'hi'
-                                          ? '7 दिन मुफ्त ट्रायल शुरू करें'
-                                          : (langCode == 'en'
-                                              ? 'Start 7-Day Free Trial'
-                                              : '७ दिवस मोफत ट्रायल सुरू करा'),
+                                      SubscriptionPromptCopy.forLanguage(
+                                        langCode,
+                                      ).buttonLabel,
                                       style: GoogleFonts.mukta(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
@@ -757,6 +755,18 @@ class _GranthPothiReaderScreenState
                                     ),
                                   ),
                                 ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              SubscriptionPromptCopy.forLanguage(
+                                langCode,
+                              ).disclosure,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.mukta(
+                                fontSize: 11.5,
+                                color: Colors.white70,
+                                height: 1.3,
                               ),
                             ),
                           ],

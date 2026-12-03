@@ -62,15 +62,17 @@ class FestiveOfferPopup {
     if (!context.mounted) return;
 
     final monthly = kSubscriptionPlans.firstWhere((p) => p.durationMonths == 1);
+    final info = SubscriptionService.instance.offerInfoFor(monthly);
     final openOffer = await showDialog<bool>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.7),
-      builder: (_) => _FestiveOfferDialog(
+      builder: (_) => FestiveOfferDialog(
         lang: langCode,
-        monthlyPrice: monthly.priceInr,
+        monthlyPrice: info?.recurringPriceAmount ?? monthly.priceInr,
         monthlyOfferPrice:
+            info?.introPriceAmount ??
             SubscriptionService.instance.festiveOfferPrice(monthly.productId) ??
-                _defaultMonthlyOfferPrice,
+            _defaultMonthlyOfferPrice,
       ),
     );
     if (openOffer == true && context.mounted) {
@@ -88,8 +90,10 @@ const _goldDeep = Color(0xFFB8862B);
 const _maroon = Color(0xFF6E0F12);
 const _maroonDeep = Color(0xFF3E0608);
 
-class _FestiveOfferDialog extends StatelessWidget {
-  const _FestiveOfferDialog({
+@visibleForTesting
+class FestiveOfferDialog extends StatelessWidget {
+  const FestiveOfferDialog({
+    super.key,
     required this.lang,
     required this.monthlyPrice,
     required this.monthlyOfferPrice,
@@ -112,7 +116,7 @@ class _FestiveOfferDialog extends StatelessWidget {
           children: [
             GestureDetector(
               onTap: () => Navigator.pop(context, true),
-              child: _card(),
+              child: _card(context),
             ),
             Positioned(
               top: -6,
@@ -125,7 +129,7 @@ class _FestiveOfferDialog extends StatelessWidget {
     );
   }
 
-  Widget _card() {
+  Widget _card(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -238,15 +242,37 @@ class _FestiveOfferDialog extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
-              _t(lang,
-                  en: '*T&C apply',
-                  hi: '*नियम व शर्तें लागू',
-                  mr: '*नियम व अटी लागू'),
+              _t(
+                lang,
+                en: '*Intro offer ends after 1st month, then auto-renews at ₹$monthlyPrice/month. Cancel anytime in Google Play → Subscriptions.',
+                hi: '*शुरुआती ऑफर 1 महीने बाद समाप्त होगा, फिर ₹$monthlyPrice/माह पर स्वतः रिन्यू। Google Play → सदस्यताएं से कभी भी रद्द करें।',
+                mr: '*ही ऑफर १ महिन्यानंतर संपेल, नंतर ₹$monthlyPrice/महिना दराने रिन्यू होईल. Google Play → सदस्यता मधून कधीही रद्द करा.',
+              ),
+              textAlign: TextAlign.center,
               style: GoogleFonts.mukta(
-                fontSize: 12,
-                color: const Color(0xFFFBE7C0).withValues(alpha: 0.8),
+                fontSize: 11.5,
+                height: 1.3,
+                color: const Color(0xFFFBE7C0).withValues(alpha: 0.9),
+              ),
+            ),
+            const SizedBox(height: 4),
+            GestureDetector(
+              onTap: () => showSubscriptionTermsDialog(context, lang),
+              child: Text(
+                _t(
+                  lang,
+                  en: 'Terms & Cancellation Policy',
+                  hi: 'नियम व रद्दीकरण नीति',
+                  mr: 'नियम व रद्द करण्याचे धोरण',
+                ),
+                style: GoogleFonts.mukta(
+                  fontSize: 11.5,
+                  color: _gold,
+                  decoration: TextDecoration.underline,
+                  decorationColor: _gold,
+                ),
               ),
             ),
           ],
@@ -308,11 +334,14 @@ class _FestiveOfferDialog extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           Text(
-            _t(lang,
-                en: 'for the 1st month',
-                hi: 'पहले महीने के लिए',
-                mr: 'पहिल्या महिन्यासाठी'),
-            style: base.copyWith(fontSize: 13, fontWeight: FontWeight.w500),
+            _t(
+              lang,
+              en: 'for the 1st month, then ₹$monthlyPrice/month',
+              hi: 'पहले महीने के लिए, फिर ₹$monthlyPrice/महीना',
+              mr: 'पहिल्या महिन्यासाठी, नंतर ₹$monthlyPrice/महिना',
+            ),
+            textAlign: TextAlign.center,
+            style: base.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
           ),
         ],
       ),

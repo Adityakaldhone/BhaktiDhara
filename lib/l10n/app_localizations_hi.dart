@@ -152,4 +152,39 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get noBhajanFound =>
       'आपकी खोज से मेल खाता कोई भक्ति गीत/मंत्र नहीं मिला।';
+
+  @override
+  String get chooseStateAction => 'अपना राज्य चुनें';
+
+  @override
+  String get changeStateAction => 'बदलें';
+
+  @override
+  String get stateUnknownHint => 'पूरे भारत के प्रमुख देवता';
+
+  @override
+  String popularInStateHeading(String state) {
+    return '$state में लोकप्रिय';
+  }
+
+  @override
+  String get commonAcrossIndiaHeading => 'पूरे भारत में पूजनीय';
+
+  @override
+  String get nearbyStatesHeading => 'आस-पास के राज्यों से';
+
+  @override
+  String get browseAllDeitiesHeading => 'सभी राज्य, संत और ग्राम देवता';
+
+  @override
+  String get allStatesFilter => 'सभी राज्य';
+
+  @override
+  String get allCategoriesFilter => 'सभी';
+
+  @override
+  String get prayerComingSoonBadge => 'आरती शीघ्र उपलब्ध';
+
+  @override
+  String get speakDeityHint => 'देवता, गाँव या तीर्थ का नाम बोलें';
 }

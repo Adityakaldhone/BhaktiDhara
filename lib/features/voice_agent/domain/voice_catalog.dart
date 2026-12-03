@@ -1,7 +1,8 @@
-import '../../../data/datasources/bhakti_deity_catalog.dart';
+import '../../../data/datasources/resolved_deity_catalog.dart';
+import '../../../domain/logic/ishta_devta.dart';
+import '../../../services/backend_service.dart';
 import '../../../domain/entities/aarti_item.dart';
 import '../../../data/datasources/bundled_song_catalog.dart';
-import '../../../domain/entities/aarti_item.dart';
 import '../../../domain/entities/bhakti_deity.dart';
 import '../data/voice_agent_service.dart';
 
@@ -57,11 +58,25 @@ class VoiceCatalog {
         .replaceAll('प्ले', 'play')
         .replaceAll('शो', 'show');
     for (final alias in const [
-      'shiva', 'shiv', 'ganesha', 'ganesh', 'ganpati', 'hanuman', 'krishna',
-      'rama', 'ram', 'durga', 'lakshmi', 'vitthal', 'datta',
+      'shiva',
+      'shiv',
+      'ganesha',
+      'ganesh',
+      'ganpati',
+      'hanuman',
+      'krishna',
+      'rama',
+      'ram',
+      'durga',
+      'lakshmi',
+      'vitthal',
+      'datta',
     ]) {
       query = query.replaceAllMapped(
-        RegExp('(?<=^|\\s)$alias(?:a+r+t[iy]|aarati|arrti)(?=\\s|\$)', caseSensitive: false),
+        RegExp(
+          '(?<=^|\\s)$alias(?:a+r+t[iy]|aarati|arrti)(?=\\s|\$)',
+          caseSensitive: false,
+        ),
         (_) => '$alias aarti',
       );
     }
@@ -90,11 +105,26 @@ class VoiceCatalog {
 
   /// Extra spoken aliases so mixed “shiv aarti” resolves to Lord Shiva.
   static const _deityExtras = <String, List<String>>{
-    'Lord Shiva': ['shiv', 'shiva', 'mahadev', 'bholenath', 'शिव', 'महादेव', 'भोलेनाथ'],
-    'Lord Ganesha': ['ganesh', 'ganesha', 'ganpati', 'गणेश', 'गणपती'],
-    'Lord Hanuman': ['hanuman', 'maruti', 'हनुमान', 'मारुती'],
+    'Lord Shiva': [
+      'shiv',
+      'shiva',
+      'mahadev',
+      'bholenath',
+      'शिव',
+      'महादेव',
+      'भोलेनाथ',
+    ],
+    'Lord Ganesha': ['ganesh', 'ganesha', 'ganpati', 'गणेश', 'गणपति', 'गणपती'],
+    'Lord Hanuman': [
+      'hanuman',
+      'maruti',
+      'bajrangbali',
+      'हनुमान',
+      'मारुती',
+      'बजरंगबली',
+    ],
     'Lord Krishna': ['krishna', 'kanha', 'कृष्ण', 'कान्हा'],
-    'Lord Rama': ['ram', 'rama', 'राम', 'श्रीराम'],
+    'Lord Rama': ['ram', 'rama', 'shri ram', 'राम', 'श्री राम', 'श्रीराम'],
     'Goddess Durga': ['durga', 'दुर्गा'],
     'Goddess Lakshmi': ['lakshmi', 'laxmi', 'लक्ष्मी'],
     'Lord Vitthal': ['vitthal', 'vithoba', 'विठ्ठल', 'विट्ठल'],
@@ -102,17 +132,22 @@ class VoiceCatalog {
     'Swami Samarth': ['swami samarth', 'स्वामी समर्थ'],
   };
 
-  static BhaktiDeity? matchDeity(String text) {
+  static BhaktiDeity? matchDeity(String text, {List<BhaktiDeity>? deities}) {
     final query = _spoken(text);
+    final pool = deities ?? BackendService.remoteCatalog.allDeities;
     BhaktiDeity? best;
     var bestLen = 0;
-    for (final deity in kBhaktiDeities) {
+    for (final deity in pool) {
       final names = <String>{
         deity.key,
         deity.nameEn,
         deity.nameHi,
         deity.nameMr,
+        if (deity.shrineEn.isNotEmpty) deity.shrineEn,
+        if (deity.shrineHi.isNotEmpty) deity.shrineHi,
+        if (deity.shrineMr.isNotEmpty) deity.shrineMr,
         ...deity.aliases,
+        ...deity.searchTerms,
         ...?_deityExtras[deity.key],
       };
       for (final name in names) {
@@ -130,6 +165,55 @@ class VoiceCatalog {
     return best;
   }
 
+  /// Searches all [deities] matching [text] across canonical keys, localized
+  /// names, aliases, shrines, and villages — useful for picker voice search and
+  /// disambiguating forms like Balaji.
+  static List<BhaktiDeity> searchDeities(
+    String text, {
+    List<BhaktiDeity>? deities,
+  }) {
+    final query = _spoken(text).replaceAll(_requestWords, '').trim();
+    if (query.isEmpty || _genericNames.contains(query)) return const [];
+    final pool = deities ?? BackendService.remoteCatalog.allDeities;
+    final scored = <(BhaktiDeity deity, int score)>[];
+    for (final deity in pool) {
+      final names = <String>{
+        deity.key,
+        deity.nameEn,
+        deity.nameHi,
+        deity.nameMr,
+        if (deity.shrineEn.isNotEmpty) deity.shrineEn,
+        if (deity.shrineHi.isNotEmpty) deity.shrineHi,
+        if (deity.shrineMr.isNotEmpty) deity.shrineMr,
+        ...deity.aliases,
+        ...deity.searchTerms,
+        ...?_deityExtras[deity.key],
+      };
+      var best = 0;
+      for (final name in names) {
+        final normalized = normalizeVoiceTitle(name);
+        if (normalized.isEmpty) continue;
+        if (normalized == query) {
+          best = 3;
+          break;
+        }
+        if (RegExp(
+              '(?:^|\\s)${RegExp.escape(query)}(?:\\s|\$)',
+            ).hasMatch(normalized) ||
+            RegExp(
+              '(?:^|\\s)${RegExp.escape(normalized)}(?:\\s|\$)',
+            ).hasMatch(query)) {
+          if (best < 2) best = 2;
+        } else if (normalized.contains(query)) {
+          if (best < 1) best = 1;
+        }
+      }
+      if (best > 0) scored.add((deity, best));
+    }
+    scored.sort((a, b) => b.$2.compareTo(a.$2));
+    return [for (final s in scored) s.$1];
+  }
+
   static bool isGenericDeityAarti(String text, BhaktiDeity deity) {
     final spoken = _spoken(text);
     if (!_aartiWord.hasMatch(spoken)) return false;
@@ -140,11 +224,16 @@ class VoiceCatalog {
       deity.nameEn,
       deity.nameHi,
       deity.nameMr,
+      if (deity.shrineEn.isNotEmpty) deity.shrineEn,
+      if (deity.shrineHi.isNotEmpty) deity.shrineHi,
+      if (deity.shrineMr.isNotEmpty) deity.shrineMr,
       ...deity.aliases,
+      ...deity.searchTerms,
       ...?_deityExtras[deity.key],
     };
-    final sorted = names.map(normalizeVoiceTitle).where((n) => n.isNotEmpty).toList()
-      ..sort((a, b) => b.length.compareTo(a.length));
+    final sorted =
+        names.map(normalizeVoiceTitle).where((n) => n.isNotEmpty).toList()
+          ..sort((a, b) => b.length.compareTo(a.length));
     for (final name in sorted) {
       leftover = leftover.replaceAll(
         RegExp('(?:^|\\s)${RegExp.escape(name)}(?:\\s|\$)'),
@@ -154,7 +243,7 @@ class VoiceCatalog {
     leftover = leftover
         .replaceAll(
           RegExp(
-            r'(?:^|\s)(?:all|list|collection|of|for|the|a|an|my|me|please|saari|saare|sabhi|sare|sari|सारी|सारे|सभी|सर्व|सगळ्या|ki|chi|जी|ji|dev|devta|lord|goddess|mata|show|open|ओपन|ओपेन|प्ले|शो|play|browse|see|find|get|give|do|karo|kara|करो|करा|kholo|dikhao)(?=\s|$)',
+            r'(?:^|\s)(?:all|list|collection|of|for|the|a|an|my|me|please|saari|saare|sabhi|sare|sari|सारी|सारे|सभी|सर्व|सगळ्या|ki|ka|ke|chi|cha|che|की|का|के|ची|चा|चे|जी|ji|dev|devta|lord|goddess|mata|show|open|ओपन|ओपेन|प्ले|शो|play|browse|see|find|get|give|do|karo|kara|करो|करा|kholo|dikhao|sunao|सुनाओ|सुना|सुनना|सुननी|ऐका|ऐकायची)(?=\s|$)',
           ),
           ' ',
         )
@@ -164,51 +253,140 @@ class VoiceCatalog {
   }
 
   static List<AartiItem> forDeity(BhaktiDeity deity, List<AartiItem> catalog) {
-    return catalog
-        .where(
-          (item) =>
-              deity.matches(item.deity) ||
-              item.deity == deity.key ||
-              normalizeVoiceTitle(item.deity).contains(
-                normalizeVoiceTitle(deity.nameEn).split(' ').last,
-              ) ||
-              item.deityHi.contains(deity.nameHi) ||
-              item.deityMr.contains(deity.nameMr),
-        )
-        .toList();
+    return catalog.where((item) => deity.matches(item.deity)).toList();
   }
 
-  /// When the user asks for a deity's aartis (e.g. “open shiv aarti”), open the
-  /// deity list if there are multiple hymns; open the single hymn if only one.
+  /// True for generic deity selection queries such as "open shiv aarti" or
+  /// speaking a deity name alone (e.g. "बजरंगबली").
+  static bool isDeitySelectionQuery(String text, BhaktiDeity deity) {
+    if (isGenericDeityAarti(text, deity)) return true;
+    var leftover = _title(_spoken(text));
+    final names = <String>{
+      deity.key,
+      deity.nameEn,
+      deity.nameHi,
+      deity.nameMr,
+      if (deity.shrineEn.isNotEmpty) deity.shrineEn,
+      if (deity.shrineHi.isNotEmpty) deity.shrineHi,
+      if (deity.shrineMr.isNotEmpty) deity.shrineMr,
+      ...deity.aliases,
+      ...deity.searchTerms,
+      ...?_deityExtras[deity.key],
+    };
+    final sorted =
+        names.map(normalizeVoiceTitle).where((n) => n.isNotEmpty).toList()
+          ..sort((a, b) => b.length.compareTo(a.length));
+    for (final name in sorted) {
+      leftover = leftover.replaceAll(
+        RegExp('(?:^|\\s)${RegExp.escape(name)}(?:\\s|\$)'),
+        ' ',
+      );
+    }
+    leftover = leftover
+        .replaceAll(
+          RegExp(
+            r'(?:^|\s)(?:the|a|an|my|me|please|ki|ka|ke|chi|cha|che|की|का|के|ची|चा|चे|जी|ji|dev|devta|lord|goddess|mata|show|open|ओपन|ओपेन|प्ले|शो|play|find|get|give|karo|kara|करो|करा|kholo|dikhao|sunao|सुनाओ|सुना|सुनना|सुननी|ऐका|ऐकायची)(?=\s|$)',
+          ),
+          ' ',
+        )
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    return leftover.isEmpty;
+  }
+
+  /// Language-aware deity prayer resolution:
+  /// 1. Keeps any explicitly saved prayer in [savedPrayerIds] ahead of defaults.
+  /// 2. Picks a verified aarti matching the spoken [locale]'s language
+  ///    (e.g. Hindi -> "आरती कीजै हनुमान लला की", Marathi -> "सत्राणे उड्डाणे").
+  /// 3. When no verified preferred-language aarti exists, returns available
+  ///    choices with their known languages and offers the request action via
+  ///    the deity list screen instead of guessing a wrong/unverified prayer.
   static VoiceAgentResult? deityAartiList(
     String text,
     List<AartiItem> catalog,
-    String locale,
-  ) {
-    final deity = matchDeity(text);
-    if (deity == null || !isGenericDeityAarti(text, deity)) return null;
-    final matches = forDeity(deity, catalog);
-    if (matches.length == 1) {
-      return result(matches.first, text, locale);
+    String locale, {
+    List<BhaktiDeity>? deities,
+    List<String> savedPrayerIds = const [],
+  }) {
+    if (_aliases.containsKey(_title(text))) return null;
+    final deity = matchDeity(text, deities: deities);
+    if (deity == null || !isDeitySelectionQuery(text, deity)) return null;
+    final language = locale.split('-').first.trim().toLowerCase();
+    final resolution = resolveDefaultPrayerFor(
+      deity,
+      catalog,
+      preferredLanguage: language.isEmpty ? null : language,
+      savedPrayerIds: savedPrayerIds,
+    );
+    final resolved = resolution.resolvedPrayer;
+    if (resolved != null) {
+      return result(resolved, text, locale);
     }
-    // Multiple or catalog mismatch: still open the deity list screen.
-    final language = locale.split('-').first;
+
+    final matches = resolution.availableChoices;
     final name = deity.localizedName(language);
+    if (matches.isEmpty) {
+      return VoiceAgentResult(
+        status: 'action_ready',
+        transcript: text,
+        locale: locale,
+        responseText: switch (language) {
+          'hi' =>
+            '$name की प्रार्थना अभी उपलब्ध नहीं है। आप अनुरोध भेज सकते हैं।',
+          'mr' =>
+            '$name ची प्रार्थना अजून उपलब्ध नाही. तुम्ही विनंती पाठवू शकता.',
+          _ =>
+            'No published prayers yet for $name. Opening page to request one.',
+        },
+        action: VoiceAction(
+          type: 'open_deity_aarti_list',
+          deityKey: deity.key,
+          featureKey: 'catalog',
+        ),
+        choices: const [],
+      );
+    }
+    final choiceMaps = <Map<String, dynamic>>[
+      for (final item in matches)
+        {
+          'id': item.id,
+          'title': item.localizedTitle(language),
+          'type': item.primaryTypeLabel(language),
+          'language': item.language,
+          'language_label': item.languageLabelOrUnspecified(language),
+          'has_media': item.hasPlayableMedia,
+        },
+    ];
+    final knownLangSummary = matches
+        .map(
+          (m) =>
+              '${m.localizedTitle(language)} (${m.languageLabelOrUnspecified(language)})',
+        )
+        .take(3)
+        .join(', ');
+    final prefName = switch (language) {
+      'hi' => 'हिंदी',
+      'mr' => 'मराठी',
+      _ => 'English',
+    };
     return VoiceAgentResult(
       status: 'action_ready',
       transcript: text,
       locale: locale,
       responseText: switch (language) {
-        'hi' => '$name की आरतियाँ खोल रहे हैं।',
-        'mr' => '$name च्या आरत्या उघडत आहे.',
-        _ => 'Opening aartis for $name.',
+        'hi' =>
+          '$name की सत्यापित $prefName आरती अभी उपलब्ध नहीं है। उपलब्ध विकल्प: $knownLangSummary — आप नई आरती का अनुरोध भी कर सकते हैं।',
+        'mr' =>
+          '$name ची प्रमाणित $prefName आरती अजून उपलब्ध नाही. उपलब्ध पर्याय: $knownLangSummary — तुम्ही नवीन आरतीची विनंतीही करू शकता.',
+        _ =>
+          'No verified $prefName aarti for $name yet. Available choices: $knownLangSummary — you can also request one.',
       },
       action: VoiceAction(
         type: 'open_deity_aarti_list',
         deityKey: deity.key,
         featureKey: 'catalog',
       ),
-      choices: const [],
+      choices: choiceMaps,
     );
   }
 
@@ -269,9 +447,10 @@ class VoiceCatalog {
     final title = item.localizedTitle(language);
     var command = normalizeVoiceTitle(text);
     for (final name in [item.title, item.titleMr, item.titleHi]) {
-      if (name.isNotEmpty) command = command.replaceAll(normalizeVoiceTitle(name), ' ');
+      if (name.isNotEmpty)
+        command = command.replaceAll(normalizeVoiceTitle(name), ' ');
     }
-    final play = _play.hasMatch(command);
+    final play = item.hasPlayableMedia && _play.hasMatch(command);
     return VoiceAgentResult(
       status: 'action_ready',
       transcript: text,

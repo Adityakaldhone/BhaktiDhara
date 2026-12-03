@@ -56,6 +56,10 @@ class AartiItem {
   /// Short description (English).
   final String about;
 
+  /// Optional primary prayer language code (`mr`, `hi`, `sa`, `gu`, `en`),
+  /// kept independent of the app's UI language.
+  final String language;
+
   /// Admin / remote catalog display order. Lower = earlier. Unset = [unsetSortOrder].
   final int sortOrder;
 
@@ -81,6 +85,7 @@ class AartiItem {
     this.about = '',
     this.aboutHi = '',
     this.aboutMr = '',
+    this.language = '',
     this.sortOrder = unsetSortOrder,
   });
 
@@ -101,7 +106,10 @@ class AartiItem {
 
     List<String> stringList(Object? raw) {
       if (raw is! List) return const [];
-      return raw.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+      return raw
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
     }
 
     final rawOrder = json['sortOrder'];
@@ -124,60 +132,145 @@ class AartiItem {
       lyrics: lyrics,
       accentColorHex: (json['accentColorHex'] as String?)?.trim() ?? '#8B1D18',
       deityEmoji: (json['deityEmoji'] as String?)?.trim() ?? '🙏',
-      tags: stringList(json['tags']).isNotEmpty ? stringList(json['tags']) : const ['Aarti'],
+      tags: stringList(json['tags']).isNotEmpty
+          ? stringList(json['tags'])
+          : const ['Aarti'],
       about: (json['about'] as String?)?.trim() ?? '',
       aboutHi: (json['aboutHi'] as String?)?.trim() ?? '',
       aboutMr: (json['aboutMr'] as String?)?.trim() ?? '',
+      language: (json['language'] as String?)?.trim().toLowerCase() ?? '',
       sortOrder: parsedOrder,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'titleHi': titleHi,
-        'titleMr': titleMr,
-        'deity': deity,
-        'deityHi': deityHi,
-        'deityMr': deityMr,
-        'singer': singer,
-        'youtubeVideoId': youtubeVideoId,
-        'backupVideoIds': backupVideoIds,
-        'durationText': durationText,
-        'lyrics': lyrics.map((s) => s.toJson()).toList(),
-        'accentColorHex': accentColorHex,
-        'deityEmoji': deityEmoji,
-        'tags': tags,
-        'about': about,
-        'aboutHi': aboutHi,
-        'aboutMr': aboutMr,
-        'sortOrder': sortOrder,
-      };
+    'id': id,
+    'title': title,
+    'titleHi': titleHi,
+    'titleMr': titleMr,
+    'deity': deity,
+    'deityHi': deityHi,
+    'deityMr': deityMr,
+    'singer': singer,
+    'youtubeVideoId': youtubeVideoId,
+    'backupVideoIds': backupVideoIds,
+    'durationText': durationText,
+    'lyrics': lyrics.map((s) => s.toJson()).toList(),
+    'accentColorHex': accentColorHex,
+    'deityEmoji': deityEmoji,
+    'tags': tags,
+    'about': about,
+    'aboutHi': aboutHi,
+    'aboutMr': aboutMr,
+    if (language.isNotEmpty) 'language': language,
+    'sortOrder': sortOrder,
+  };
 
   AartiItem copyWithSortOrder(int order) => AartiItem(
-        id: id,
-        title: title,
-        titleHi: titleHi,
-        titleMr: titleMr,
-        deity: deity,
-        deityHi: deityHi,
-        deityMr: deityMr,
-        singer: singer,
-        youtubeVideoId: youtubeVideoId,
-        backupVideoIds: backupVideoIds,
-        durationText: durationText,
-        lyrics: lyrics,
-        accentColorHex: accentColorHex,
-        deityEmoji: deityEmoji,
-        tags: tags,
-        about: about,
-        aboutHi: aboutHi,
-        aboutMr: aboutMr,
-        sortOrder: order,
-      );
+    id: id,
+    title: title,
+    titleHi: titleHi,
+    titleMr: titleMr,
+    deity: deity,
+    deityHi: deityHi,
+    deityMr: deityMr,
+    singer: singer,
+    youtubeVideoId: youtubeVideoId,
+    backupVideoIds: backupVideoIds,
+    durationText: durationText,
+    lyrics: lyrics,
+    accentColorHex: accentColorHex,
+    deityEmoji: deityEmoji,
+    tags: tags,
+    about: about,
+    aboutHi: aboutHi,
+    aboutMr: aboutMr,
+    language: language,
+    sortOrder: order,
+  );
 
   bool get isValidRemote =>
-      id.isNotEmpty && title.isNotEmpty && deity.isNotEmpty && youtubeVideoId.isNotEmpty && lyrics.isNotEmpty;
+      id.isNotEmpty &&
+      title.isNotEmpty &&
+      deity.isNotEmpty &&
+      (youtubeVideoId.isNotEmpty || lyrics.isNotEmpty);
+
+  /// True when any tag classifies this devotional as an aarti (including
+  /// Kakad Aarti, Dhoop Aarti, Deeparti, Karpuraarti).
+  bool get isAarti => tags.any((t) {
+    final s = t.trim().toLowerCase();
+    return s == 'aarti' ||
+        s == 'kakad aarti' ||
+        s == 'kakadaarti' ||
+        s == 'dhoop aarti' ||
+        s == 'deeparti' ||
+        s == 'karpuraarti';
+  });
+
+  /// True only when at least one audio/video source is configured.
+  bool get hasPlayableMedia =>
+      youtubeVideoId.trim().isNotEmpty ||
+      backupVideoIds.any((id) => id.trim().isNotEmpty);
+
+  /// Genuine devotional content type label derived from [tags].
+  String primaryTypeLabel(String localeCode) {
+    final lower = tags.map((t) => t.trim().toLowerCase()).toList();
+    String pick(String en, String hi, String mr) => switch (localeCode) {
+      'hi' => hi,
+      'mr' => mr,
+      _ => en,
+    };
+    if (isAarti) return pick('Aarti', 'आरती', 'आरती');
+    if (lower.contains('abhang')) return pick('Abhang', 'अभंग', 'अभंग');
+    if (lower.contains('chalisa')) return pick('Chalisa', 'चालीसा', 'चालीसा');
+    if (lower.contains('bhajan') ||
+        lower.contains('kirtan') ||
+        lower.contains('dhun')) {
+      return pick('Bhajan', 'भजन', 'भजन');
+    }
+    if (lower.contains('stotra') || lower.contains('stuti'))
+      return pick('Stotra', 'स्तोत्र', 'स्तोत्र');
+    if (lower.contains('mantra') ||
+        lower.contains('shloka') ||
+        lower.contains('namavani')) {
+      return pick('Mantra', 'मंत्र', 'मंत्र');
+    }
+    if (lower.contains('prarthana'))
+      return pick('Prarthana', 'प्रार्थना', 'प्रार्थना');
+    if (tags.isNotEmpty) return tags.first;
+    return pick('Prayer', 'प्रार्थना', 'प्रार्थना');
+  }
+
+  /// Localized display label for [language] when set, independent of UI locale.
+  String? languageBadge(String uiLocale) {
+    final code = language.trim().toLowerCase();
+    if (code.isEmpty) return null;
+    String pick(String en, String hi, String mr) => switch (uiLocale) {
+      'hi' => hi,
+      'mr' => mr,
+      _ => en,
+    };
+    return switch (code) {
+      'mr' => pick('Marathi', 'मराठी', 'मराठी'),
+      'hi' => pick('Hindi', 'हिंदी', 'हिंदी'),
+      'sa' => pick('Sanskrit', 'संस्कृत', 'संस्कृत'),
+      'gu' => pick('Gujarati', 'गुजराती', 'गुजराती'),
+      'rj' => pick('Rajasthani', 'राजस्थानी', 'राजस्थानी'),
+      'ta' => pick('Tamil', 'तमिल', 'तमिळ'),
+      'en' => pick('English', 'अंग्रेज़ी', 'इंग्रजी'),
+      _ => code.toUpperCase(),
+    };
+  }
+
+  /// Localized language label for lists/pickers, falling back to an explicit
+  /// unspecified label when [language] metadata is missing.
+  String languageLabelOrUnspecified(String uiLocale) =>
+      languageBadge(uiLocale) ??
+      switch (uiLocale) {
+        'hi' => 'भाषा निर्दिष्ट नहीं',
+        'mr' => 'भाषा नमूद नाही',
+        _ => 'Language not specified',
+      };
 
   /// Returns the localized title based on locale code.
   String localizedTitle(String localeCode) {
@@ -207,11 +300,17 @@ class AartiItem {
   String localizedAbout(String localeCode) {
     switch (localeCode) {
       case 'hi':
-        return aboutHi.isNotEmpty ? aboutHi : (aboutMr.isNotEmpty ? aboutMr : about);
+        return aboutHi.isNotEmpty
+            ? aboutHi
+            : (aboutMr.isNotEmpty ? aboutMr : about);
       case 'mr':
-        return aboutMr.isNotEmpty ? aboutMr : (aboutHi.isNotEmpty ? aboutHi : about);
+        return aboutMr.isNotEmpty
+            ? aboutMr
+            : (aboutHi.isNotEmpty ? aboutHi : about);
       default:
-        return about.isNotEmpty ? about : (aboutMr.isNotEmpty ? aboutMr : aboutHi);
+        return about.isNotEmpty
+            ? about
+            : (aboutMr.isNotEmpty ? aboutMr : aboutHi);
     }
   }
 
@@ -276,15 +375,21 @@ class AartiItem {
             : (localeCode == 'hi' ? 'श्री दत्तात्रेय आरती' : 'श्री दत्त आरती');
       case 'Goddess Lakshmi':
       case 'Lakshmi':
-        return localeCode == 'en' ? 'Shri Mahalakshmi Aarti' : 'श्री महालक्ष्मी आरती';
+        return localeCode == 'en'
+            ? 'Shri Mahalakshmi Aarti'
+            : 'श्री महालक्ष्मी आरती';
       case 'Goddess Santoshi Mata':
       case 'Santoshi Mata':
-        return localeCode == 'en' ? 'Shri Santoshi Mata Aarti' : 'श्री संतोषी माता आरती';
+        return localeCode == 'en'
+            ? 'Shri Santoshi Mata Aarti'
+            : 'श्री संतोषी माता आरती';
       case 'Goddess Tulsi':
       case 'Tulsi':
         return localeCode == 'en'
             ? 'Shri Tulsi Mata Aarti'
-            : (localeCode == 'hi' ? 'श्री तुलसी माता आरती' : 'श्री तुळशी माता आरती');
+            : (localeCode == 'hi'
+                  ? 'श्री तुलसी माता आरती'
+                  : 'श्री तुळशी माता आरती');
       case 'Lord Vishnu':
       case 'Vishnu':
         return localeCode == 'en'
@@ -292,7 +397,9 @@ class AartiItem {
             : (localeCode == 'hi' ? 'श्री विष्णु आरती' : 'श्री विष्णू आरती');
       case 'Lord Satyanarayan':
       case 'Satyanarayan':
-        return localeCode == 'en' ? 'Shri Satyanarayan Aarti' : 'श्री सत्यनारायण आरती';
+        return localeCode == 'en'
+            ? 'Shri Satyanarayan Aarti'
+            : 'श्री सत्यनारायण आरती';
       case 'Lord Venkatesh':
       case 'Venkatesh':
       case 'Balaji':
@@ -310,63 +417,93 @@ class AartiItem {
       case 'Sai Baba':
         return localeCode == 'en'
             ? 'Shri Sai Baba Aarti'
-            : (localeCode == 'hi' ? 'श्री साईं बाबा आरती' : 'श्री साई बाबा आरती');
+            : (localeCode == 'hi'
+                  ? 'श्री साईं बाबा आरती'
+                  : 'श्री साई बाबा आरती');
       case 'Gajanan Maharaj':
       case 'Shri Gajanan Maharaj':
-        return localeCode == 'en' ? 'Shri Gajanan Maharaj Aarti' : 'श्री गजानन महाराज आरती';
+        return localeCode == 'en'
+            ? 'Shri Gajanan Maharaj Aarti'
+            : 'श्री गजानन महाराज आरती';
       case 'Sant':
         return localeCode == 'en' ? 'Sant Aarti Sangrah' : 'संत आरती संग्रह';
       case 'Lord Siddhanath':
       case 'Siddhanath':
-        return localeCode == 'en' ? 'Shri Siddhanath Aarti' : 'श्री सिद्धनाथ आरती';
+        return localeCode == 'en'
+            ? 'Shri Siddhanath Aarti'
+            : 'श्री सिद्धनाथ आरती';
       case 'Goddess Renuka Mata':
       case 'Renuka Mata':
-        return localeCode == 'en' ? 'Shri Renuka Mata Aarti' : 'श्री रेणुका माता आरती';
+        return localeCode == 'en'
+            ? 'Shri Renuka Mata Aarti'
+            : 'श्री रेणुका माता आरती';
       case 'Sant Balumama':
       case 'Balumama':
         return localeCode == 'en'
             ? 'Shri Balumama Aarti'
-            : (localeCode == 'hi' ? 'श्री बालूमामा आरती' : 'श्री बाळूमामा आरती');
+            : (localeCode == 'hi'
+                  ? 'श्री बालूमामा आरती'
+                  : 'श्री बाळूमामा आरती');
       case 'Gondavalekar Maharaj':
       case 'Gondavlekar Maharaj':
       case 'Brahmachaitanya Gondavalekar Maharaj':
-        return localeCode == 'en' ? 'Shri Gondavlekar Maharaj Aarti' : 'श्री गोंदवलेकर महाराज आरती';
+        return localeCode == 'en'
+            ? 'Shri Gondavlekar Maharaj Aarti'
+            : 'श्री गोंदवलेकर महाराज आरती';
       case 'Navnath':
         return localeCode == 'en' ? 'Shri Navnath Aarti' : 'श्री नवनाथ आरती';
       case 'Swami Samarth':
       case 'Shri Swami Samarth':
-        return localeCode == 'en' ? 'Shri Swami Samarth Aarti' : 'श्री स्वामी समर्थ आरती';
+        return localeCode == 'en'
+            ? 'Shri Swami Samarth Aarti'
+            : 'श्री स्वामी समर्थ आरती';
       case 'Lord Bhairavnath':
       case 'Bhairavnath':
         return localeCode == 'en'
             ? 'Shri Bhairavnath Aarti'
-            : (localeCode == 'hi' ? 'श्री कालभैरव आरती' : 'श्री काळभैरवनाथ आरती');
+            : (localeCode == 'hi'
+                  ? 'श्री कालभैरव आरती'
+                  : 'श्री काळभैरवनाथ आरती');
       case 'Chandra Dev':
       case 'Chandra':
-        return localeCode == 'en' ? 'Shri Chandra Dev Aarti' : 'श्री चंद्र देव आरती';
+        return localeCode == 'en'
+            ? 'Shri Chandra Dev Aarti'
+            : 'श्री चंद्र देव आरती';
       case 'Goddess Narmada':
       case 'Narmada':
-        return localeCode == 'en' ? 'Shri Narmada Mata Aarti' : 'श्री नर्मदा माता आरती';
+        return localeCode == 'en'
+            ? 'Shri Narmada Mata Aarti'
+            : 'श्री नर्मदा माता आरती';
       case 'Goddess Ganga':
       case 'Ganga':
-        return localeCode == 'en' ? 'Shri Ganga Mata Aarti' : 'श्री गंगा माता आरती';
+        return localeCode == 'en'
+            ? 'Shri Ganga Mata Aarti'
+            : 'श्री गंगा माता आरती';
       case 'Surya Dev':
       case 'Surya':
-        return localeCode == 'en' ? 'Shri Surya Dev Aarti' : 'श्री सूर्य देव आरती';
+        return localeCode == 'en'
+            ? 'Shri Surya Dev Aarti'
+            : 'श्री सूर्य देव आरती';
       case 'Goddess Gayatri':
       case 'Gayatri':
-        return localeCode == 'en' ? 'Shri Gayatri Mata Aarti' : 'श्री गायत्री माता आरती';
+        return localeCode == 'en'
+            ? 'Shri Gayatri Mata Aarti'
+            : 'श्री गायत्री माता आरती';
       case 'Khatu Shyam':
       case 'Lord Khatu Shyam':
       case 'Shyam Baba':
-        return localeCode == 'en' ? 'Shri Khatu Shyam Aarti' : 'श्री खाटू श्याम आरती';
+        return localeCode == 'en'
+            ? 'Shri Khatu Shyam Aarti'
+            : 'श्री खाटू श्याम आरती';
       case 'Mahakal':
       case 'Lord Mahakal':
       case 'Mahakaleshwar':
         return localeCode == 'en' ? 'Shri Mahakal Aarti' : 'श्री महाकाल आरती';
       default:
         if (localeCode == 'en') return '$deity Aarti';
-        return localizedName != null ? '$localizedName आरती' : 'श्री $deity आरती';
+        return localizedName != null
+            ? '$localizedName आरती'
+            : 'श्री $deity आरती';
     }
   }
 }

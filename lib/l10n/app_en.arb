@@ -44,5 +44,23 @@
   "bhajanSangrah": "Bhakti Sangrah",
   "bhajanSubtitle": "Bhajans, Mantras, Stotras & Chants",
   "bhajanSearchHint": "Search Bhajan, Mantra, Stotra...",
-  "noBhajanFound": "No devotionals found matching your search."
+  "noBhajanFound": "No devotionals found matching your search.",
+  "chooseStateAction": "Choose your state",
+  "changeStateAction": "Change",
+  "stateUnknownHint": "Showing common deities across India",
+  "popularInStateHeading": "Popular in {state}",
+  "@popularInStateHeading": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "commonAcrossIndiaHeading": "Common across India",
+  "nearbyStatesHeading": "From nearby states",
+  "browseAllDeitiesHeading": "All states, saints & local deities",
+  "allStatesFilter": "All States",
+  "allCategoriesFilter": "All",
+  "prayerComingSoonBadge": "Prayer coming soon",
+  "speakDeityHint": "Speak deity, village or shrine name"
 }

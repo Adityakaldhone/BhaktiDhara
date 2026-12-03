@@ -1,0 +1,95 @@
+﻿deity_key,name_en,name_hi,name_mr,aliases,states,shrine_or_village,category,total_aartis,hindi_aartis,marathi_aartis,other_language_aartis,unknown_language_aartis,total_bhajans,hindi_bhajans,marathi_bhajans,other_language_bhajans,unknown_language_bhajans
+Sant Kabir Sahib,Sant Kabir Sahib,संत कबीर साहिब,संत कबीर साहिब,Kabir|Kabir Sahib|Satguru Kabir|संत कबीर|कबीर साहिब,,,uncategorized,1,0,0,0,1,0,0,0,0,0
+Goddess Saraswati,Goddess Saraswati,माँ सरस्वती,माता सरस्वती,Saraswati|Maa Saraswati|सरस्वती|माँ सरस्वती|Veena Vadini,,,uncategorized,1,0,0,0,1,0,0,0,0,0
+Goddess Dhavdi Mata,Dhavdi Mata,धावडी माता,धावडी माता,Dhavdi Mata|Dhavdi Maa|ધાવડી માતા|धावडी माँ|Jai Dhavdi Mata,,,uncategorized,1,0,0,0,1,0,0,0,0,0
+Karma Mata,Karma Mata,कर्मा माता,कर्मा माता,Maa Karma|Karma Maiya|Karma Bai|कर्मा माता|माँ कर्मा|कर्मा मइया|कर्मा बाई,,,uncategorized,2,0,0,0,2,0,0,0,0,0
+Lord Ganesha,Shri Ganesh,श्री गणेश,श्री गणेश,,MH,,prominent_regional,19,4,7,1,7,4,1,1,0,2
+Lord Hanuman,Shri Hanuman,श्री हनुमान,श्री हनुमान,,,,pan_india,6,1,2,0,3,31,1,0,0,30
+Lord Shiva,Mahadev,महादेव,महादेव,,,,pan_india,13,1,4,0,8,107,1,0,2,104
+Lord Vitthal,Shri Vitthal,श्री विट्ठल,श्री विठ्ठल,,MH|KA,Pandharpur | पंढरपुर | पंढरपूर,varkari_saints|prominent_regional,19,0,10,0,9,1,0,0,0,1
+Lord Krishna,Shri Krishna,श्री कृष्ण,श्री कृष्ण,,UP|GJ,,pan_india,19,1,8,0,10,66,4,0,1,61
+Banke Bihari,Banke Bihari,श्री बांके बिहारी,श्री बांके बिहारी,Shri Banke Bihari|बांके बिहारी|बांकेबिहारी|Vrindavan Bihari|ठाकुर जी,UP,Vrindavan | वृंदावन,prominent_regional,2,1,0,0,1,0,0,0,0,0
+Lord Rama,Prabhu Shri Ram,प्रभु श्रीराम,प्रभू श्रीराम,,UP,,pan_india,19,1,7,0,11,97,2,0,1,94
+Goddess Durga,Durga Mata,माँ दुर्गा,दुर्गा माता,,,,pan_india,7,1,5,0,1,49,1,0,0,48
+Goddess Tuljabhavani,Tuljabhavani,माँ तुलजा भवानी,आई तुळजाभवानी,Tuljabhavani|Bhavani Mata|तुळजाभवानी|भवानी माता|आई राजा उदो उदो|आई भवानी|कुलस्वामिनी|Bhairi Bhavani|भैरी भवानी|आई भैरी भवानी,MH,Tuljapur | तुलजापुर | तुळजापूर,prominent_regional|local_village_family,3,0,3,0,0,0,0,0,0,0
+Goddess Lakshmi,Mahalakshmi,महालक्ष्मी,महालक्ष्मी,,MH,,pan_india,13,1,1,0,11,35,0,0,0,35
+Lord Vishnu,Shri Vishnu,श्री विष्णु,श्री विष्णू,,,,pan_india,12,1,6,0,5,61,0,0,0,61
+Lord Datta,Shri Datta,श्री दत्तात्रेय,श्री दत्त,,MH|KA|GJ,,prominent_regional,22,0,4,0,18,64,0,0,0,64
+Swami Samarth,Swami Samarth,स्वामी समर्थ,स्वामी समर्थ,,MH,Akkalkot | अक्कलकोट,sadguru_maharaj,12,0,5,0,7,0,0,0,0,0
+Sai Baba,Sai Baba,साईं बाबा,साई बाबा,,MH,Shirdi | शिरडी | शिर्डी,sadguru_maharaj,2,0,2,0,0,0,0,0,0,0
+Gajanan Maharaj,Gajanan Maharaj,गजानन महाराज,गजानन महाराज,,MH,Shegaon | शेगांव | शेगाव,sadguru_maharaj,1,0,1,0,0,0,0,0,0,0
+Lord Khandoba,Khandoba,खंडोबा,खंडोबा,,MH|KA,Jejuri | जेजुरी,prominent_regional|local_village_family,7,0,2,0,5,0,0,0,0,0
+Lord Jyotiba,Shri Jyotiba,श्री जोतिबा,श्री जोतिबा,Jyotiba|Jotiba|Kedarnath Jyotiba|जोतिबा|चांगभलं|केदारलिंग,MH,Kolhapur | कोल्हापुर | कोल्हापूर,prominent_regional|local_village_family,1,0,1,0,0,0,0,0,0,0
+Lord Shani,Shani Dev,शनि देव,शनिदेव,,MH,,pan_india,2,1,1,0,0,0,0,0,0,0
+Lord Venkatesh,Shri Venkatesh,श्री वेंकटेश,श्री व्यंकटेश,,AP|TG|MH,Tirupati Balaji | तिरुपति बालाजी | तिरुपती बालाजी,prominent_regional,1,0,1,0,0,58,0,0,0,58
+Goddess Renuka Mata,Renuka Mata,रेणुका माता,रेणुका माता,,MH|KA,Mahur | माहूर,prominent_regional|local_village_family,14,0,2,0,12,0,0,0,0,0
+Radha,Radha Rani,राधा रानी,राधा राणी,Radha Rani|Shri Radha|राधा रानी|राधा राणी|राधा जी|Barsana,UP,Barsana | बरसाना,prominent_regional,1,1,0,0,0,55,0,0,0,55
+Lord Satyanarayan,Satyanarayan,सत्यनारायण,सत्यनारायण,,,,pan_india,1,0,1,0,0,0,0,0,0,0
+Sant,Sant,संत,संत,,MH,,varkari_saints|other_saints_nath,13,0,13,0,0,0,0,0,0,0
+Gondavalekar Maharaj,Gondavalekar Maharaj,गोंदवलेकर महाराज,गोंदवलेकर महाराज,,MH,Gondavale | गोंदवले,sadguru_maharaj,14,0,3,0,11,4,0,0,0,4
+Sant Balumama,Sant Balumama,संत बालूमामा,संत बाळूमामा,,MH|KA,Admapur | आदमापुर | आदमापूर,sadguru_maharaj|other_saints_nath,9,0,1,0,8,0,0,0,0,0
+Navnath,Navnath,नवनाथ,नवनाथ,,MH,,other_saints_nath,1,0,1,0,0,0,0,0,0,0
+Lord Siddhanath,Siddhanath,सिद्धनाथ,सिद्धनाथ,,MH,Mhaswad | म्हसवड,local_village_family,12,0,1,0,11,0,0,0,0,0
+Lord Bhairavnath,Kalbhairav,कालभैरव,काळभैरवनाथ,Kalbhairav|Batuk Bhairav|काळभैरव|कालभैरव|Bhairon Baba|भैरवनाथ|काळभैरवनाथ|भैरी|Bhairi|काळभैरी,MH|UK|UP,,prominent_regional|local_village_family,3,1,1,0,1,0,0,0,0,0
+Goddess Tulsi,Tulsi Mata,तुलसी माता,तुळशी माता,Tulsi|Tulasi|Tulsi Mata|Tulasi Mata|माँ तुलसी|तुलसी माता|तुळस|तुळशी|तुळशी माता,,,pan_india,2,1,1,0,0,0,0,0,0,0
+Goddess Santoshi Mata,Santoshi Mata,संतोषी माता,संतोषी माता,,,,pan_india,2,0,1,0,1,0,0,0,0,0
+Goddess Gayatri,Gayatri Mata,गायत्री माता,गायत्री माता,Gayatri,,,pan_india,8,0,0,0,8,23,0,0,0,23
+Surya Dev,Surya Dev,सूर्य देव,सूर्यदेव,,,,pan_india,1,0,0,0,1,0,0,0,0,0
+Chandra Dev,Chandra Dev,चंद्र देव,चंद्रदेव,,,,pan_india,5,0,1,0,4,0,0,0,0,0
+Goddess Narmada,Narmada Mata,माँ नर्मदा,नर्मदा माता,,MP|GJ,,prominent_regional,3,1,0,0,2,66,0,0,0,66
+Goddess Ganga,Ganga Mata,माँ गंगा,गंगा माता,Ganga|Ganga Mata|Maa Ganga,UK|UP,,pan_india,1,1,0,0,0,0,0,0,0,0
+Mahakal,Mahakal Ujjain,श्री महाकाल,श्री महाकाल,Lord Mahakal|Mahakaleshwar|Shri Mahakal,MP,Ujjain | उज्जैन,prominent_regional,7,3,0,0,4,80,0,0,0,80
+Khatu Shyam,Khatu Shyam,श्री खाटू श्याम,श्री खाटू श्याम,Lord Khatu Shyam|Shyam Baba|Shri Khatu Shyam,RJ,Khatu | खाटू,prominent_regional,3,2,0,0,1,85,1,0,0,84
+Somnath Mahadev,Somnath Mahadev,सोमनाथ महादेव,सोमनाथ महादेव,,GJ,Somnath | सोमनाथ,prominent_regional,2,1,0,1,0,0,0,0,0,0
+Nageshwar Mahadev,Nageshwar Mahadev,नागेश्वर महादेव,नागेश्वर महादेव,,GJ,,prominent_regional,1,1,0,0,0,0,0,0,0,0
+Bhadreshwar Mahadev,Bhadreshwar Mahadev,भद्रेश्वर महादेव,भद्रेश्वर महादेव,,GJ,,prominent_regional|local_village_family,1,1,0,0,0,0,0,0,0,0
+Dwarkadhish,Shri Dwarkadhish,श्री द्वारकाधीश,श्री द्वारकाधीश,,GJ,Dwarka | द्वारका,prominent_regional,1,1,0,0,0,0,0,0,0,0
+Ranchhodrai,Shri Ranchhodrai,श्री रणछोड़राय,श्री रणछोडराय,,GJ,Dakor | डाकोर,prominent_regional,1,1,0,0,0,0,0,0,0,0
+Ranchhodji,Shri Ranchhodji,श्री रणछोड़जी,श्री रणछोडजी,,GJ,,prominent_regional,1,1,0,0,0,0,0,0,0,0
+Bhalka Tirth Krishna,Bhalka Tirth Krishna,भालका तीर्थ श्रीकृष्ण,भालका तीर्थ श्रीकृष्ण,,GJ,Bhalka Tirth | भालका तीर्थ,prominent_regional,1,1,0,0,0,0,0,0,0,0
+Shamlaji,Shri Shamlaji,श्री शामलाजी,श्री शामळाजी,,GJ,,prominent_regional,1,1,0,0,0,0,0,0,0,0
+Ambaji,Ambaji Mata,अंबाजी माता,अंबाजी माता,,GJ,,prominent_regional,1,0,0,0,1,0,0,0,0,0
+Pavagadh Mahakali,Pavagadh Mahakali,पावागढ़ महाकाली,पावागड महाकाली,,GJ,Pavagadh | पावागढ़ | पावागड,prominent_regional,0,0,0,0,0,0,0,0,0,0
+Chamunda Mata,Chamunda Mata,चामुंडा माता,चामुंडा माता,,GJ,Chotila | चोटीला,prominent_regional|local_village_family,1,0,0,0,1,0,0,0,0,0
+Bahuchar Mata,Bahuchar Mata,बहुचर माता,बहुचर माता,,GJ,,prominent_regional|local_village_family,1,0,0,0,1,0,0,0,0,0
+Khodiyar Mata,Khodiyar Mata,खोडियार माता,खोडियार माता,,GJ,,prominent_regional|local_village_family,1,0,0,0,1,0,0,0,0,0
+Ashapura Mata,Ashapura Mata,आशापुरा माता,आशापुरा माता,,GJ,,prominent_regional|local_village_family,5,0,0,1,4,0,0,0,0,0
+Meldi Mata,Meldi Mata,मेलडी माता,मेलडी माता,,GJ,,local_village_family,1,0,0,1,0,0,0,0,0,0
+Momai Mata,Momai Mata,मोमाई माता,मोमाई माता,,GJ,,local_village_family,1,0,0,1,0,0,0,0,0,0
+Harsiddhi Mata,Harsiddhi Mata,हरसिद्धि माता,हरसिद्धी माता,,GJ|MP,,prominent_regional,1,0,0,1,0,0,0,0,0,0
+Umiya Mata,Umiya Mata,उमिया माता,उमिया माता,,GJ,,prominent_regional|local_village_family,1,0,0,1,0,0,0,0,0,0
+Swaminarayan,Bhagwan Swaminarayan,भगवान स्वामिनारायण,भगवान स्वामिनारायण,,GJ,,sadguru_maharaj|prominent_regional,1,0,0,0,1,0,0,0,0,0
+Mahudi Ghantakarna Mahavir,Ghantakarna Mahavir,घंटाकर्ण महावीर,घंटाकर्ण महावीर,,GJ,,prominent_regional,1,0,0,0,1,0,0,0,0,0
+Salasar Balaji,Salasar Balaji,सालासर बालाजी,सालासर बालाजी,,RJ,Salasar (Rajasthan) | सालासर (राजस्थान),prominent_regional,3,1,0,0,2,0,0,0,0,0
+Mehandipur Balaji,Mehandipur Balaji,मेहंदीपुर बालाजी,मेहंदीपूर बालाजी,,RJ,Mehandipur (Rajasthan) | मेहंदीपुर (राजस्थान) | मेहंदीपूर (राजस्थान),prominent_regional,1,0,0,0,1,0,0,0,0,0
+Shrinathji,Shrinathji,श्रीनाथजी,श्रीनाथजी,,RJ,Nathdwara | नाथद्वारा,prominent_regional,2,0,0,0,2,0,0,0,0,0
+Govind Dev Ji,Govind Dev Ji,श्री गोविंद देव जी,श्री गोविंद देव जी,,RJ,Jaipur | जयपुर | जयपूर,prominent_regional,2,0,0,0,2,0,0,0,0,0
+Charbhuja Nath,Charbhuja Nath,चारभुजा नाथ,चारभुजा नाथ,,RJ,,prominent_regional,1,0,0,0,1,0,0,0,0,0
+Eklingji,Shri Eklingji,श्री एकलिंगजी,श्री एकलिंगजी,,RJ,,prominent_regional,1,0,0,0,1,0,0,0,0,0
+Brahma Ji,Brahma Ji,ब्रह्मा जी,ब्रह्मदेव,,RJ,Pushkar | पुष्कर,prominent_regional,1,1,0,0,0,0,0,0,0,0
+Karni Mata,Karni Mata,करणी माता,करणी माता,,RJ,Deshnok | देशनोक,prominent_regional|local_village_family,2,1,0,0,1,0,0,0,0,0
+Jeen Mata,Jeen Mata,जीण माता,जीण माता,,RJ,,prominent_regional|local_village_family,1,1,0,0,0,0,0,0,0,0
+Kaila Devi,Kaila Devi,कैला देवी,कैला देवी,,RJ,,prominent_regional,1,1,0,0,0,0,0,0,0,0
+Rani Sati Dadi,Rani Sati Dadi,राणी सती दादी,राणी सती दादी,,RJ,,prominent_regional|local_village_family,2,1,0,0,1,0,0,0,0,0
+Tripura Sundari,Tripura Sundari,माँ त्रिपुर सुंदरी,त्रिपुरसुंदरी माता,Lalita Devi|Maa Lalita Devi,RJ,,prominent_regional,3,0,0,0,3,0,0,0,0,0
+Gogaji,Gogaji,गोगाजी,गोगाजी,Jaharveer|Goga Ji,RJ|HR,,local_village_family,2,0,0,0,2,0,0,0,0,0
+Tejaji,Veer Tejaji,वीर तेजाजी,वीर तेजाजी,,RJ|MP,,local_village_family,3,0,0,1,2,0,0,0,0,0
+Pabuji,Pabuji,पाबूजी,पाबूजी,,RJ,,local_village_family,2,0,0,1,1,0,0,0,0,0
+Ramdevji,Baba Ramdevji,बाबा रामदेवजी,बाबा रामदेवजी,Baba Ramdev|Ramdevpir,RJ|GJ,Ramdevra | रामदेवरा,other_saints_nath|local_village_family,3,0,0,1,2,0,0,0,0,0
+Devnarayan Ji,Devnarayan Ji,देवनारायण जी,देवनारायण जी,,RJ|MP,,local_village_family,5,0,0,0,5,0,0,0,0,0
+Mallinath Ji,Rawal Mallinath Ji,रावल मल्लीनाथ जी,रावल मल्लीनाथ जी,,RJ,,local_village_family,1,0,0,0,1,0,0,0,0,0
+Kedarnath,Shri Kedarnath,श्री केदारनाथ,श्री केदारनाथ,,UK,Char Dham | चार धाम,prominent_regional,2,0,0,0,2,0,0,0,0,0
+Badrinath,Shri Badrinath,श्री बद्रीनाथ,श्री बद्रीनाथ,,UK,Char Dham | चार धाम,prominent_regional,1,0,0,0,1,0,0,0,0,0
+Gangotri,Gangotri,गंगोत्री (माँ गंगा),गंगोत्री (गंगा माता),,UK,,prominent_regional,1,1,0,0,0,0,0,0,0,0
+Yamunotri,Yamunotri,यमुनोत्री (माँ यमुना),यमुनोत्री (यमुना माता),,UK,,prominent_regional,1,1,0,0,0,0,0,0,0,0
+Jageshwar Mahadev,Jageshwar Mahadev,जागेश्वर महादेव,जागेश्वर महादेव,,UK,,prominent_regional,2,0,0,0,2,0,0,0,0,0
+Neelkanth Mahadev,Neelkanth Mahadev,नीलकंठ महादेव,नीलकंठ महादेव,,UK,,prominent_regional,1,0,0,0,1,0,0,0,0,0
+Baleshwar Mahadev,Baleshwar Mahadev,बालेश्वर महादेव,बालेश्वर महादेव,,UK,,prominent_regional,1,0,0,0,1,0,0,0,0,0
+Kartik Swami,Kartik Swami,कार्तिक स्वामी,कार्तिक स्वामी,,UK,,prominent_regional,0,0,0,0,0,0,0,0,0,0
+Narsingh Devta,Narsingh Devta,नरसिंह देवता,नरसिंह देवता,,UK,,prominent_regional|local_village_family,1,1,0,0,0,0,0,0,0,0
+Nanda Devi,Nanda Devi,माँ नंदा देवी,नंदा देवी,,UK,,prominent_regional|local_village_family,0,0,0,0,0,0,0,0,0,0
+Surkanda Devi,Surkanda Devi,माँ सुरकंडा देवी,सुरकंडा देवी,,UK,,prominent_regional,0,0,0,0,0,0,0,0,0,0
+Dhari Devi,Dhari Devi,माँ धारी देवी,धारी देवी,,UK,,prominent_regional|local_village_family,1,0,0,0,1,0,0,0,0,0
+Chandrabadni Devi,Chandrabadni Devi,माँ चंद्रबदनी,चंद्रबदनी देवी,,UK,,prominent_regional,0,0,0,0,0,0,0,0,0,0
+Golu Devta,Golu Devta,गोलू देवता,गोलू देवता,,UK,Chitai / Kumaon | चितई / कुमाऊँ,local_village_family,1,0,0,0,1,0,0,0,0,0
+Mahasu Devta,Mahasu Devta,महासू देवता,महासू देवता,,UK|HP,,local_village_family,0,0,0,0,0,0,0,0,0,0

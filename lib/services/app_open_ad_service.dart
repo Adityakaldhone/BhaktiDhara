@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/analytics/analytics_service.dart';
 import 'ad_units.dart';
+import 'admob_service.dart';
 
 /// Manages the App Open ad (`AdUnits.appOpen`):
 /// - New users: shown once right after Ishta Devta selection on onboarding.
@@ -24,7 +25,20 @@ class AppOpenAdService {
   bool _isLoading = false;
   bool _isShowing = false;
   bool _onboardingPending = false;
+  bool _checkingExistingShow = false;
   Completer<void>? _loadCompleter;
+
+  /// Notifies listeners (e.g. banners) when a full-screen App Open ad is visible.
+  final ValueNotifier<bool> isShowingNotifier = ValueNotifier<bool>(false);
+
+  bool get isShowing => _isShowing;
+
+  void _setShowing(bool showing) {
+    _isShowing = showing;
+    if (isShowingNotifier.value != showing) {
+      isShowingNotifier.value = showing;
+    }
+  }
 
   void setOnboardingPending(bool pending) {
     _onboardingPending = pending;
@@ -49,7 +63,7 @@ class AppOpenAdService {
   }
 
   /// Preloads an App Open ad if ads are enabled and none is currently cached.
-  void preload({required bool adsEnabled}) {
+  Future<void> preload({required bool adsEnabled}) async {
     if (kIsWeb || !adsEnabled || _isLoading || _isShowing || _isAdAvailable) {
       return;
     }
@@ -57,7 +71,13 @@ class AppOpenAdService {
     _loadCompleter = Completer<void>();
 
     try {
-      AppOpenAd.load(
+      await AdMobService.instance.ensureInitialized();
+      if (!adsEnabled || _isShowing || _isAdAvailable) {
+        _isLoading = false;
+        _completeLoad();
+        return;
+      }
+      await AppOpenAd.load(
         adUnitId: AdUnits.appOpen,
         request: const AdRequest(),
         adLoadCallback: AppOpenAdLoadCallback(
@@ -132,27 +152,32 @@ class AppOpenAdService {
     required bool adsEnabled,
     bool waitForLoad = false,
   }) async {
-    if (kIsWeb || !adsEnabled || _isShowing || _onboardingPending) return;
-    if (await _hasShownWithin24Hours()) return;
+    if (kIsWeb || !adsEnabled || _isShowing || _onboardingPending || _checkingExistingShow) {
+      return;
+    }
+    _checkingExistingShow = true;
+    try {
+      if (await _hasShownWithin24Hours()) return;
 
-    if (!_isAdAvailable) {
-      preload(adsEnabled: adsEnabled);
-      if (waitForLoad) {
-        final pending = _loadCompleter;
-        if (pending != null) {
+      if (!_isAdAvailable) {
+        final loadFuture = preload(adsEnabled: adsEnabled);
+        if (waitForLoad) {
+          final pending = _loadCompleter?.future ?? loadFuture;
           try {
-            await pending.future.timeout(_loadWait);
+            await pending.timeout(_loadWait);
           } on TimeoutException {
             return;
           }
         }
       }
+
+      if (!_isAdAvailable || _isShowing) return;
+      if (await _hasShownWithin24Hours()) return;
+
+      await _present(adsEnabled: adsEnabled);
+    } finally {
+      _checkingExistingShow = false;
     }
-
-    if (!_isAdAvailable || _isShowing) return;
-    if (await _hasShownWithin24Hours()) return;
-
-    await _present(adsEnabled: adsEnabled);
   }
 
   Future<void> _present({required bool adsEnabled}) async {
@@ -161,20 +186,20 @@ class AppOpenAdService {
 
     _ad = null;
     _loadedAt = null;
-    _isShowing = true;
+    _setShowing(true);
     await _markShownNow();
 
     final dismissed = Completer<void>();
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (shown) {
-        _isShowing = false;
+        _setShowing(false);
         shown.dispose();
         preload(adsEnabled: adsEnabled);
         if (!dismissed.isCompleted) dismissed.complete();
       },
       onAdFailedToShowFullScreenContent: (shown, error) {
         debugPrint('AppOpenAd failed to show: ${error.message}');
-        _isShowing = false;
+        _setShowing(false);
         shown.dispose();
         preload(adsEnabled: adsEnabled);
         if (!dismissed.isCompleted) dismissed.complete();
@@ -185,7 +210,7 @@ class AppOpenAdService {
       await ad.show();
     } catch (e) {
       debugPrint('AppOpenAd show threw: $e');
-      _isShowing = false;
+      _setShowing(false);
       ad.dispose();
       preload(adsEnabled: adsEnabled);
       if (!dismissed.isCompleted) dismissed.complete();
@@ -195,7 +220,7 @@ class AppOpenAdService {
     try {
       await dismissed.future.timeout(const Duration(minutes: 2));
     } on TimeoutException {
-      _isShowing = false;
+      _setShowing(false);
     }
   }
 }

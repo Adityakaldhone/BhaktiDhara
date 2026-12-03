@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'core/analytics/analytics_service.dart';
 import 'core/analytics/clarity_service.dart';
@@ -16,6 +15,7 @@ import 'presentation/providers/subscription_provider.dart';
 import 'presentation/screens/language_selection_screen.dart';
 import 'presentation/screens/panchang_app_dashboard_screen.dart';
 import 'presentation/widgets/remote_notices.dart';
+import 'services/admob_service.dart';
 import 'services/app_update_service.dart';
 import 'services/backend_service.dart';
 import 'services/push_notification_service.dart';
@@ -63,8 +63,8 @@ class _SampurnaPanchangAppState extends ConsumerState<SampurnaPanchangApp>
 
       // 3. Initialize AdMob with a short delay so cold startup and frame 0 remain 100% responsive
       if (!kIsWeb) {
-        Future.delayed(const Duration(milliseconds: 1500), () {
-          MobileAds.instance.initialize();
+        Future.delayed(const Duration(milliseconds: 1200), () {
+          AdMobService.instance.ensureInitialized();
         });
       }
 

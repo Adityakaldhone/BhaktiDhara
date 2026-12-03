@@ -1,3 +1,5 @@
+import '../widgets/bhakti/deity_cutout_image.dart';
+import '../providers/bhakti_darshan_providers.dart';
 import '../../features/voice_agent/data/bhakti_wake_controller.dart';
 import '../../features/voice_agent/data/wake_audio.dart';
 import '../../features/voice_agent/domain/home_voice_commands.dart';
@@ -11,7 +13,6 @@ import '../../domain/entities/bhakti_deity.dart';
 import '../../domain/logic/ishta_devta.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/backend_service.dart';
-import '../providers/aarti_providers.dart';
 import '../providers/nitya_onboarding_providers.dart';
 import '../providers/remote_config_provider.dart';
 import '../widgets/nitya_pin_sheet.dart';
@@ -40,7 +41,10 @@ class MoreScreen extends ConsumerWidget {
       useSafeArea: true,
       builder: (sheetContext) => SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
-          16, 16, 16, 24 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+          16,
+          16,
+          16,
+          24 + MediaQuery.viewInsetsOf(sheetContext).bottom,
         ),
         child: _FeedbackCard(lang: lang),
       ),
@@ -48,41 +52,28 @@ class MoreScreen extends ConsumerWidget {
   }
 
   void _openDeityView(BuildContext context, WidgetRef ref, BhaktiDeity deity) {
-    final catalog = ref.read(aartiCatalogProvider).valueOrNull ?? const [];
-    final hasAarti = catalog.any((i) => deity.matches(i.deity));
-    if (hasAarti) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => DeityAartiListScreen(deity: deity.key),
-        ),
-      );
-    } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const IshtaDevtaScreen(changing: true),
-        ),
-      );
-    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => DeityAartiListScreen(deity: deity.key)),
+    );
   }
 
   void _openIshtaPicker(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const IshtaDevtaScreen(changing: true),
-      ),
+      MaterialPageRoute(builder: (_) => const IshtaDevtaScreen(changing: true)),
     );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final showGranth = ref.watch(featureEnabledProvider(AppRemoteConfig.granth));
+    final showGranth = ref.watch(
+      featureEnabledProvider(AppRemoteConfig.granth),
+    );
     final lang = Localizations.localeOf(context).languageCode;
     final ishtaKey = ref.watch(ishtaDevtaProvider);
-    final deity = ishtaOrDefault(ishtaKey);
+    final deity = ishtaOrDefault(ishtaKey, ref.watch(allBhaktiDeitiesProvider));
     final version = ref.watch(appVersionProvider).valueOrNull;
 
     // In English, display classical Narasimha Devta if Narsingh is selected,
@@ -99,292 +90,306 @@ class MoreScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-            // Screen Title
-            Text(
-              l10n.navMore,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 34,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF1E1E1E),
-                letterSpacing: -0.6,
-                height: 1.15,
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Top Hero Card: Ishta Devta in App's Saffron/Maroon/Gold theme
-            _IshtaDevtaHeroCard(
-              key: const Key('more-ishta-devta'),
-              deity: deity,
-              displayName: deityDisplayName,
-              lang: lang,
-              onCardTap: () => _openIshtaPicker(context),
-              onViewTap: () => _openDeityView(context, ref, deity),
-            ),
-
-            const SizedBox(height: 16),
-            const RemoveAdsCard(key: Key('more-remove-ads')),
-
-            const SizedBox(height: 24),
-
-            // Section: Daily Practice
-            Text(
-              switch (lang) {
-                'mr' => 'नित्य साधना',
-                'hi' => 'दैनिक साधना',
-                _ => 'Daily practice',
-              },
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF1E1E1E),
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            if (kEnableBhaktiAi && WakeAudio.supported)
-              Consumer(builder: (context, ref, _) {
-                final wake = ref.watch(bhaktiWakeProvider);
-                return SwitchListTile(
-                  key: const Key('bhakti-wake-switch'),
-                  title: Text(switch (lang) {
-                    'hi' => '“हे भक्ति” सुनें',
-                    'mr' => '“हे भक्ती” ऐका',
-                    _ => 'Listen for “Hey Bhakti”',
-                  }),
-                  subtitle: Text(switch (lang) {
-                    'hi' => 'ऐप खुला हो तो “भक्ति” कहकर बोलना शुरू करें।',
-                    'mr' => 'अॅप उघडं असताना “भक्ती” म्हणा आणि मग तुमची विनंती सांगा.',
-                    _ => 'Say “Bhakti” while the app is open, then give your command.',
-                  }),
-                  value: wake.enabled,
-                  onChanged: wake.changing ? null : (value) async {
-                    final ok = await wake.setEnabled(value);
-                    if (!ok && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.speechNotAvailable)));
-                    }
-                  },
-                );
-              }),
-
-            // Aarti Reminders Tile
-            _AartiRemindersCard(
-              key: const Key('more-aarti-reminders'),
-              lang: lang,
-              onTap: () => showAartiReminderSettingsSheet(context),
-            ),
-
-            const SizedBox(height: 12),
-
-            // Side-by-Side: Panchang Calendar & Granth
-            Row(
-              children: [
-                Expanded(
-                  child: _BentoActionCard(
-                    key: const Key('more-panchang'),
-                    iconBoxBg: const Color(0xFFE2EDE7),
-                    iconColor: const Color(0xFF2F5C48),
-                    icon: Icons.calendar_month_outlined,
-                    title: switch (lang) {
-                      'mr' => 'पंचांग कॅलेंडर',
-                      'hi' => 'पंचांग कैलेंडर',
-                      _ => 'Panchang Calendar',
-                    },
-                    subtitle: switch (lang) {
-                      'mr' => 'तिथी, सण व नक्षत्र',
-                      'hi' => 'तिथि, त्योहार व नक्षत्र',
-                      _ => 'Tithi, festivals & nakshatra',
-                    },
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const CalendarScreen()),
-                    ),
-                  ),
+              // Screen Title
+              Text(
+                l10n.navMore,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF1E1E1E),
+                  letterSpacing: -0.6,
+                  height: 1.15,
                 ),
-                if (showGranth) ...[
-                  const SizedBox(width: 12),
+              ),
+              const SizedBox(height: 18),
+
+              // Top Hero Card: Ishta Devta in App's Saffron/Maroon/Gold theme
+              _IshtaDevtaHeroCard(
+                key: const Key('more-ishta-devta'),
+                deity: deity,
+                displayName: deityDisplayName,
+                lang: lang,
+                onCardTap: () => _openIshtaPicker(context),
+                onViewTap: () => _openDeityView(context, ref, deity),
+              ),
+
+              const SizedBox(height: 16),
+              const RemoveAdsCard(key: Key('more-remove-ads')),
+
+              const SizedBox(height: 24),
+
+              // Section: Daily Practice
+              Text(
+                switch (lang) {
+                  'mr' => 'नित्य साधना',
+                  'hi' => 'दैनिक साधना',
+                  _ => 'Daily practice',
+                },
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF1E1E1E),
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              if (kEnableBhaktiAi && WakeAudio.supported)
+                Consumer(
+                  builder: (context, ref, _) {
+                    final wake = ref.watch(bhaktiWakeProvider);
+                    return SwitchListTile(
+                      key: const Key('bhakti-wake-switch'),
+                      title: Text(switch (lang) {
+                        'hi' => '“हे भक्ति” सुनें',
+                        'mr' => '“हे भक्ती” ऐका',
+                        _ => 'Listen for “Hey Bhakti”',
+                      }),
+                      subtitle: Text(switch (lang) {
+                        'hi' => 'ऐप खुला हो तो “भक्ति” कहकर बोलना शुरू करें।',
+                        'mr' =>
+                          'अॅप उघडं असताना “भक्ती” म्हणा आणि मग तुमची विनंती सांगा.',
+                        _ =>
+                          'Say “Bhakti” while the app is open, then give your command.',
+                      }),
+                      value: wake.enabled,
+                      onChanged: wake.changing
+                          ? null
+                          : (value) async {
+                              final ok = await wake.setEnabled(value);
+                              if (!ok && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(l10n.speechNotAvailable),
+                                  ),
+                                );
+                              }
+                            },
+                    );
+                  },
+                ),
+
+              // Aarti Reminders Tile
+              _AartiRemindersCard(
+                key: const Key('more-aarti-reminders'),
+                lang: lang,
+                onTap: () => showAartiReminderSettingsSheet(context),
+              ),
+
+              const SizedBox(height: 12),
+
+              // Side-by-Side: Panchang Calendar & Granth
+              Row(
+                children: [
                   Expanded(
                     child: _BentoActionCard(
-                      key: const Key('more-granth'),
-                      iconBoxBg: const Color(0xFFF2EBDC),
-                      iconColor: const Color(0xFF614E2D),
-                      icon: Icons.menu_book_rounded,
-                      title: l10n.navGranth,
+                      key: const Key('more-panchang'),
+                      iconBoxBg: const Color(0xFFE2EDE7),
+                      iconColor: const Color(0xFF2F5C48),
+                      icon: Icons.calendar_month_outlined,
+                      title: switch (lang) {
+                        'mr' => 'पंचांग कॅलेंडर',
+                        'hi' => 'पंचांग कैलेंडर',
+                        _ => 'Panchang Calendar',
+                      },
                       subtitle: switch (lang) {
-                        'mr' => 'गीता, पुराणे व पवित्र ग्रंथ',
-                        'hi' => 'गीता, पुराण व पवित्र ग्रंथ',
-                        _ => 'Gita, Puranas & scriptures',
+                        'mr' => 'तिथी, सण व नक्षत्र',
+                        'hi' => 'तिथि, त्योहार व नक्षत्र',
+                        _ => 'Tithi, festivals & nakshatra',
                       },
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const GranthCatalogScreen(),
+                          builder: (_) => const CalendarScreen(),
                         ),
                       ),
                     ),
                   ),
-                ],
-              ],
-            ),
-
-            const SizedBox(height: 24),
-
-            // Section: Request Deity or Aarti (24h Promise)
-            Text(
-              switch (lang) {
-                'mr' => 'नवीन देव किंवा आरती जोडा',
-                'hi' => 'नया देवता या आरती जोड़ें',
-                _ => 'Add Deity or Aarti',
-              },
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF1E1E1E),
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(height: 12),
-            DeityAartiRequestSection(
-              key: const Key('more-request-deity-section'),
-              lang: lang,
-              source: 'more_tab',
-              inputKey: const Key('more-request-name-input'),
-              submitKey: const Key('more-request-submit'),
-            ),
-
-            const SizedBox(height: 24),
-
-            // Section: Vedic Astrology
-            Text(
-              switch (lang) {
-                'mr' => 'वैदिक ज्योतिष',
-                'hi' => 'वैदिक ज्योतिष',
-                _ => 'Vedic astrology',
-              },
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF1E1E1E),
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Grouped Astrology Card Container
-            Material(
-              color: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: Color(0xFFEFECE5), width: 1.2),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  _AstrologyListTile(
-                    key: const Key('more-kundali'),
-                    iconWidget: const CustomPaint(
-                      size: Size(22, 22),
-                      painter: _KundaliIconPainter(color: Color(0xFF3D566C)),
+                  if (showGranth) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _BentoActionCard(
+                        key: const Key('more-granth'),
+                        iconBoxBg: const Color(0xFFF2EBDC),
+                        iconColor: const Color(0xFF614E2D),
+                        icon: Icons.menu_book_rounded,
+                        title: l10n.navGranth,
+                        subtitle: switch (lang) {
+                          'mr' => 'गीता, पुराणे व पवित्र ग्रंथ',
+                          'hi' => 'गीता, पुराण व पवित्र ग्रंथ',
+                          _ => 'Gita, Puranas & scriptures',
+                        },
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const GranthCatalogScreen(),
+                          ),
+                        ),
+                      ),
                     ),
-                    iconBoxBg: const Color(0xFFE8EDF2),
-                    title: switch (lang) {
-                      'mr' => 'कुंडली',
-                      'hi' => 'कुंडली चार्ट',
-                      _ => 'Kundali Chart',
-                    },
-                    subtitle: switch (lang) {
-                      'mr' => 'वैदिक जन्मपत्रिका',
-                      'hi' => 'वैदिक जन्म पत्रिका',
-                      _ => 'Vedic birth chart',
-                    },
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const KundaliScreen()),
-                    ),
-                  ),
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 72,
-                    endIndent: 16,
-                    color: Color(0xFFF2EFE9),
-                  ),
-                  _AstrologyListTile(
-                    key: const Key('more-milan'),
-                    iconWidget: const CustomPaint(
-                      size: Size(22, 22),
-                      painter: _MilanIconPainter(color: Color(0xFF85646D)),
-                    ),
-                    iconBoxBg: const Color(0xFFF9E8EC),
-                    title: switch (lang) {
-                      'mr' => 'कुंडली मिलन',
-                      'hi' => 'कुंडली मिलान',
-                      _ => 'Kundali Milan',
-                    },
-                    subtitle: switch (lang) {
-                      'mr' => '३६ गुण मिलन व मंगळ दोष',
-                      'hi' => '३६ गुण मिलान व मांगलिक दोष',
-                      _ => '36-guna matching & Manglik check',
-                    },
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const MilanScreen()),
-                    ),
-                  ),
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 72,
-                    endIndent: 16,
-                    color: Color(0xFFF2EFE9),
-                  ),
-                  _AstrologyListTile(
-                    key: const Key('more-grahan'),
-                    iconWidget: const CustomPaint(
-                      size: Size(22, 22),
-                      painter: _GrahanIconPainter(color: Color(0xFF605275)),
-                    ),
-                    iconBoxBg: const Color(0xFFECE7F4),
-                    title: switch (lang) {
-                      'mr' => 'ग्रहण',
-                      'hi' => 'ग्रहण',
-                      _ => 'Grahan (Eclipses)',
-                    },
-                    subtitle: switch (lang) {
-                      'mr' => 'सूर्य व चंद्र ग्रहण, सुतक व आठवण',
-                      'hi' => 'सूर्य व चंद्र ग्रहण, सूतक व रिमाइंडर',
-                      _ => 'Solar & lunar eclipses, sutak & reminders',
-                    },
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const GrahanScreen()),
-                    ),
-                  ),
+                  ],
                 ],
               ),
-            ),
 
-            const SizedBox(height: 28),
-            _FeedbackCard(lang: lang),
+              const SizedBox(height: 24),
 
-            if (version != null && version.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              Center(
-                child: Text(
-                  'v$version',
-                  key: const Key('more-app-version'),
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: const Color(0xFF9E9D98),
-                  ),
+              // Section: Request Deity or Aarti (24h Promise)
+              Text(
+                switch (lang) {
+                  'mr' => 'नवीन देव किंवा आरती जोडा',
+                  'hi' => 'नया देवता या आरती जोड़ें',
+                  _ => 'Add Deity or Aarti',
+                },
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF1E1E1E),
+                  letterSpacing: -0.3,
                 ),
               ),
+              const SizedBox(height: 12),
+              DeityAartiRequestSection(
+                key: const Key('more-request-deity-section'),
+                lang: lang,
+                source: 'more_tab',
+                inputKey: const Key('more-request-name-input'),
+                submitKey: const Key('more-request-submit'),
+              ),
+
+              const SizedBox(height: 24),
+
+              // Section: Vedic Astrology
+              Text(
+                switch (lang) {
+                  'mr' => 'वैदिक ज्योतिष',
+                  'hi' => 'वैदिक ज्योतिष',
+                  _ => 'Vedic astrology',
+                },
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF1E1E1E),
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // Grouped Astrology Card Container
+              Material(
+                color: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: const BorderSide(color: Color(0xFFEFECE5), width: 1.2),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    _AstrologyListTile(
+                      key: const Key('more-kundali'),
+                      iconWidget: const CustomPaint(
+                        size: Size(22, 22),
+                        painter: _KundaliIconPainter(color: Color(0xFF3D566C)),
+                      ),
+                      iconBoxBg: const Color(0xFFE8EDF2),
+                      title: switch (lang) {
+                        'mr' => 'कुंडली',
+                        'hi' => 'कुंडली चार्ट',
+                        _ => 'Kundali Chart',
+                      },
+                      subtitle: switch (lang) {
+                        'mr' => 'वैदिक जन्मपत्रिका',
+                        'hi' => 'वैदिक जन्म पत्रिका',
+                        _ => 'Vedic birth chart',
+                      },
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const KundaliScreen(),
+                        ),
+                      ),
+                    ),
+                    const Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: 72,
+                      endIndent: 16,
+                      color: Color(0xFFF2EFE9),
+                    ),
+                    _AstrologyListTile(
+                      key: const Key('more-milan'),
+                      iconWidget: const CustomPaint(
+                        size: Size(22, 22),
+                        painter: _MilanIconPainter(color: Color(0xFF85646D)),
+                      ),
+                      iconBoxBg: const Color(0xFFF9E8EC),
+                      title: switch (lang) {
+                        'mr' => 'कुंडली मिलन',
+                        'hi' => 'कुंडली मिलान',
+                        _ => 'Kundali Milan',
+                      },
+                      subtitle: switch (lang) {
+                        'mr' => '३६ गुण मिलन व मंगळ दोष',
+                        'hi' => '३६ गुण मिलान व मांगलिक दोष',
+                        _ => '36-guna matching & Manglik check',
+                      },
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const MilanScreen()),
+                      ),
+                    ),
+                    const Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: 72,
+                      endIndent: 16,
+                      color: Color(0xFFF2EFE9),
+                    ),
+                    _AstrologyListTile(
+                      key: const Key('more-grahan'),
+                      iconWidget: const CustomPaint(
+                        size: Size(22, 22),
+                        painter: _GrahanIconPainter(color: Color(0xFF605275)),
+                      ),
+                      iconBoxBg: const Color(0xFFECE7F4),
+                      title: switch (lang) {
+                        'mr' => 'ग्रहण',
+                        'hi' => 'ग्रहण',
+                        _ => 'Grahan (Eclipses)',
+                      },
+                      subtitle: switch (lang) {
+                        'mr' => 'सूर्य व चंद्र ग्रहण, सुतक व आठवण',
+                        'hi' => 'सूर्य व चंद्र ग्रहण, सूतक व रिमाइंडर',
+                        _ => 'Solar & lunar eclipses, sutak & reminders',
+                      },
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const GrahanScreen()),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 28),
+              _FeedbackCard(lang: lang),
+
+              if (version != null && version.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                Center(
+                  child: Text(
+                    'v$version',
+                    key: const Key('more-app-version'),
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF9E9D98),
+                    ),
+                  ),
+                ),
+              ],
             ],
-          ],
           ),
         ),
       ),
@@ -415,37 +420,34 @@ class _FeedbackCardState extends State<_FeedbackCard> {
   }
 
   String get _title => switch (widget.lang) {
-        'hi' => 'अपनी समस्या बताएं / सुझाव दें',
-        'en' => 'Share feedback or a request',
-        _ => 'आपल्या समस्या सांगा / सूचना द्या',
-      };
+    'hi' => 'अपनी समस्या बताएं / सुझाव दें',
+    'en' => 'Share feedback or a request',
+    _ => 'आपल्या समस्या सांगा / सूचना द्या',
+  };
 
   String get _hint => switch (widget.lang) {
-        'hi' =>
-          'समस्या, सुझाव, या कोई आराध्य देव जोड़ने का अनुरोध लिखें…',
-        'en' =>
-          'Tell us a problem, suggestion, or request to add a deity…',
-        _ =>
-          'समस्या, सूचना किंवा आराध्या दैवत जोडण्यासाठी विनंती लिहा…',
-      };
+    'hi' => 'समस्या, सुझाव, या कोई आराध्य देव जोड़ने का अनुरोध लिखें…',
+    'en' => 'Tell us a problem, suggestion, or request to add a deity…',
+    _ => 'समस्या, सूचना किंवा आराध्या दैवत जोडण्यासाठी विनंती लिहा…',
+  };
 
   String get _submitLabel => switch (widget.lang) {
-        'hi' => 'भेजें',
-        'en' => 'Submit',
-        _ => 'पाठवा',
-      };
+    'hi' => 'भेजें',
+    'en' => 'Submit',
+    _ => 'पाठवा',
+  };
 
   String get _success => switch (widget.lang) {
-        'hi' => 'धन्यवाद! आपका संदेश मिल गया।',
-        'en' => 'Thank you! Your message was sent.',
-        _ => 'धन्यवाद! तुमचा संदेश मिळाला.',
-      };
+    'hi' => 'धन्यवाद! आपका संदेश मिल गया।',
+    'en' => 'Thank you! Your message was sent.',
+    _ => 'धन्यवाद! तुमचा संदेश मिळाला.',
+  };
 
   String get _failed => switch (widget.lang) {
-        'hi' => 'भेज नहीं सके। फिर कोशिश करें।',
-        'en' => 'Could not send. Please try again.',
-        _ => 'पाठवता आले नाही. पुन्हा प्रयत्न करा.',
-      };
+    'hi' => 'भेज नहीं सके। फिर कोशिश करें।',
+    'en' => 'Could not send. Please try again.',
+    _ => 'पाठवता आले नाही. पुन्हा प्रयत्न करा.',
+  };
 
   Future<void> _submit() async {
     final text = _controller.text.trim();
@@ -701,8 +703,9 @@ class _IshtaDevtaHeroCard extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 width: 185,
-                child: Image.asset(
-                  deity.imageAsset,
+                child: DeityPortraitImage(
+                  imageAsset: deity.imageAsset,
+                  imageUrl: deity.imageUrl,
                   fit: BoxFit.contain,
                   alignment: Alignment.centerRight,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),

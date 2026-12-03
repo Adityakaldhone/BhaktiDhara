@@ -14,7 +14,6 @@ import '../../../presentation/screens/bhajan_screen.dart';
 import '../../../presentation/screens/calendar/calendar_screen.dart';
 import '../../../presentation/screens/grahan_screen.dart';
 import '../../../presentation/screens/greetings_screen.dart';
-import '../../../data/datasources/bhakti_deity_catalog.dart';
 import '../../../presentation/providers/granth_providers.dart';
 import '../../../presentation/screens/deity_aarti_list_screen.dart';
 import '../../../presentation/screens/granth_catalog_screen.dart';
@@ -202,7 +201,9 @@ class VoiceActionDispatcher {
 
       case 'open_request_deity':
         final spoken = '${action.query ?? ''} $transcript'.toLowerCase();
-        final kind = spoken.contains('aarti') || spoken.contains('आरती')
+        final kind = spoken.contains('bhajan') || spoken.contains('भजन')
+            ? DeityRequestKind.bhajan
+            : spoken.contains('aarti') || spoken.contains('आरती')
             ? DeityRequestKind.aarti
             : DeityRequestKind.deity;
         await Navigator.push(
@@ -220,7 +221,7 @@ class VoiceActionDispatcher {
       case 'open_deity_aarti_list':
         final key = action.deityKey?.trim();
         if (key == null || key.isEmpty) return false;
-        final matchedDeities = kBhaktiDeities.where(
+        final matchedDeities = ref.read(allBhaktiDeitiesProvider).where(
           (d) => d.key == key || d.matches(key),
         );
         final deity = matchedDeities.isEmpty ? null : matchedDeities.first;

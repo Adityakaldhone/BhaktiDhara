@@ -4,7 +4,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:in_app_purchase_android/billing_client_wrappers.dart' show BillingResponse;
+import 'package:in_app_purchase_android/billing_client_wrappers.dart'
+    show BillingResponse, PricingPhaseWrapper, SubscriptionOfferDetailsWrapper;
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -38,7 +39,7 @@ class SubscriptionService {
   SubscriptionService._();
   static final instance = SubscriptionService._();
 
-  final InAppPurchase _iap = InAppPurchase.instance;
+  InAppPurchase get _iap => InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;
   Future<void>? _initFuture;
   bool _isBillingAvailable = false;
@@ -55,6 +56,29 @@ class SubscriptionService {
 
   bool get isBillingAvailable => _isBillingAvailable;
   List<ProductDetails> get storeProducts => _storeProducts;
+  bool get hasLoadedStoreProducts => _storeProducts.isNotEmpty;
+
+  /// Effective Google Play offer summary for [plan], or null if Play products
+  /// haven't loaded yet (or the product isn't an Android subscription).
+  /// Uses the exact same offer selection priority as [buyPlan] so UI terms
+  /// always match the Google Play payment cart.
+  StoreOfferInfo? offerInfoFor(SubscriptionPlan plan) {
+    final matching = _storeProducts.where((p) => p.id == plan.productId).toList();
+    if (matching.isEmpty) return null;
+    final selected = _selectOfferForPlan(plan, matching);
+    if (selected == null || selected.offer.pricingPhases.isEmpty) return null;
+    return StoreOfferInfo.fromPhases(
+      selected.offer.pricingPhases,
+      fallbackMonths: plan.durationMonths,
+    );
+  }
+
+  /// Whether Play currently offers a free trial on at least one plan for this
+  /// account. Returns null when store products haven't loaded yet.
+  bool? get accountEligibleForFreeTrial {
+    if (_storeProducts.isEmpty) return null;
+    return kSubscriptionPlans.any((p) => freeTrialDays(p.productId) != null);
+  }
 
   /// First-period price in rupees of the festive offer for [productId], or
   /// null when the offer is inactive or this account isn't eligible.
@@ -77,7 +101,7 @@ class SubscriptionService {
       if (p.id != productId || p is! GooglePlayProductDetails) continue;
       for (final offer in p.productDetails.subscriptionOfferDetails ?? const []) {
         for (final phase in offer.pricingPhases) {
-          if (phase.priceAmountMicros == 0) return _periodDays(phase.billingPeriod);
+          if (phase.priceAmountMicros == 0) return periodDays(phase.billingPeriod);
         }
       }
     }
@@ -85,12 +109,22 @@ class SubscriptionService {
   }
 
   /// Days in an ISO-8601 period such as "P7D" or "P1W".
-  static int _periodDays(String period) {
+  static int periodDays(String period) {
     final m = RegExp(r'^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?$').firstMatch(period);
     if (m == null) return 7;
     int part(int i) => int.tryParse(m.group(i) ?? '') ?? 0;
     final days = part(1) * 365 + part(2) * 30 + part(3) * 7 + part(4);
     return days > 0 ? days : 7;
+  }
+
+  /// Months in an ISO-8601 period such as "P1M", "P3M", "P6M", or "P1Y".
+  static int periodMonths(String period, {int fallback = 1}) {
+    final m = RegExp(r'^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?$').firstMatch(period);
+    if (m == null) return fallback;
+    final years = int.tryParse(m.group(1) ?? '') ?? 0;
+    final months = int.tryParse(m.group(2) ?? '') ?? 0;
+    final total = years * 12 + months;
+    return total > 0 ? total : fallback;
   }
 
   static bool _isStoreToken(String? token) =>
@@ -100,6 +134,9 @@ class SubscriptionService {
   /// Safe to call repeatedly; concurrent callers share one connection attempt,
   /// and a failed attempt is retried on the next call.
   Future<void> initialize() {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return Future.value();
+    }
     if (_subscription != null && _isBillingAvailable) return Future.value();
     return _initFuture ??= _initialize()
         .timeout(_billingTimeout, onTimeout: () {
@@ -265,105 +302,19 @@ class SubscriptionService {
     // 5. Construct Google Play purchase params with best offerToken (Free Trial prioritized)
     PurchaseParam purchaseParam;
     if (Platform.isAndroid && storeProduct is GooglePlayProductDetails) {
-      String? selectedOfferToken;
-      String? selectedOfferId;
-
-      // The free trial wins; Play only returns it to accounts that haven't
-      // used it, and those accounts get the festive offer instead.
-      for (final p in matchingProducts) {
-        if (p is GooglePlayProductDetails) {
-          final offers = p.productDetails.subscriptionOfferDetails ?? [];
-          for (final offer in offers) {
-            final isFreeTrial = offer.pricingPhases
-                .any((phase) => phase.priceAmountMicros == 0);
-            if (isFreeTrial) {
-              selectedOfferToken = offer.offerIdToken;
-              selectedOfferId = offer.offerId;
-              debugPrint(
-                '[SubscriptionService] Selected Free Trial offer "$selectedOfferId" for ${plan.productId}',
-              );
-              break;
-            }
-          }
-          if (selectedOfferToken != null) break;
-        }
-      }
-
-      if (selectedOfferToken == null) {
-        for (final p in matchingProducts) {
-          if (p is GooglePlayProductDetails) {
-            final offers = p.productDetails.subscriptionOfferDetails ?? [];
-            for (final offer in offers) {
-              if (offer.offerId == festiveOfferId) {
-                selectedOfferToken = offer.offerIdToken;
-                selectedOfferId = offer.offerId;
-                debugPrint(
-                  '[SubscriptionService] Selected festive offer "$selectedOfferId" for ${plan.productId}',
-                );
-                break;
-              }
-            }
-            if (selectedOfferToken != null) break;
-          }
-        }
-      }
-
-      // Fallback: Check for any promotional offer (offerId is set)
-      if (selectedOfferToken == null) {
-        for (final p in matchingProducts) {
-          if (p is GooglePlayProductDetails) {
-            final offers = p.productDetails.subscriptionOfferDetails ?? [];
-            for (final offer in offers) {
-              if (offer.offerId != null && offer.offerId!.isNotEmpty) {
-                selectedOfferToken = offer.offerIdToken;
-                selectedOfferId = offer.offerId;
-                debugPrint(
-                  '[SubscriptionService] Selected promotional offer "$selectedOfferId" for ${plan.productId}',
-                );
-                break;
-              }
-            }
-            if (selectedOfferToken != null) break;
-          }
-        }
-      }
-
-      // Prefer offer matching the plan's expected billing period (e.g. P3M, P6M, P1Y/P12M, P1M)
-      if (selectedOfferToken == null) {
-        final expectedPeriod = 'P${plan.durationMonths}M';
-        for (final p in matchingProducts) {
-          if (p is GooglePlayProductDetails) {
-            final offers = p.productDetails.subscriptionOfferDetails ?? [];
-            for (final offer in offers) {
-              final matchesPeriod = offer.pricingPhases.any(
-                (phase) =>
-                    phase.billingPeriod == expectedPeriod ||
-                    (plan.durationMonths == 12 && phase.billingPeriod == 'P1Y'),
-              );
-              if (matchesPeriod) {
-                selectedOfferToken = offer.offerIdToken;
-                selectedOfferId = offer.basePlanId;
-                debugPrint(
-                  '[SubscriptionService] Selected base plan "${offer.basePlanId}" matching duration ${plan.durationMonths}mo for ${plan.productId}',
-                );
-                break;
-              }
-            }
-            if (selectedOfferToken != null) break;
-          }
-        }
-      }
-
-      // Final fallback: Use base plan offer token
-      selectedOfferToken ??= storeProduct.offerToken ??
+      final selected = _selectOfferForPlan(plan, matchingProducts);
+      final selectedOfferToken = selected?.offer.offerIdToken ??
+          storeProduct.offerToken ??
           storeProduct.productDetails.subscriptionOfferDetails?.firstOrNull
               ?.offerIdToken;
+      final selectedOfferId =
+          selected?.offer.offerId ?? selected?.offer.basePlanId;
 
       debugPrint(
         '[SubscriptionService] Launching Google Play Billing for ${storeProduct.id} with offer: $selectedOfferId (token: $selectedOfferToken)',
       );
       purchaseParam = GooglePlayPurchaseParam(
-        productDetails: storeProduct,
+        productDetails: selected?.product ?? storeProduct,
         offerToken: selectedOfferToken,
       );
       _pendingCheckout = _checkoutValue(plan, matchingProducts, selectedOfferToken);
@@ -647,9 +598,31 @@ class SubscriptionService {
     );
   }
 
-  /// Restores previous purchases through Google Play Billing and backend check.
+  /// Restores previous purchases through Google Play Billing (authoritative on
+  /// Android) or backend check when Play Billing is unavailable.
   Future<SubscriptionStatus> restorePurchases() async {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return loadSubscriptionStatus();
+    }
     await initialize();
+    if (!kIsWeb && Platform.isAndroid && _isBillingAvailable) {
+      final storeStatus = await syncWithStore();
+      if (storeStatus != null) {
+        return storeStatus;
+      }
+      // If Play responded with no owned purchases, don't let stale local or
+      // backend flags falsely activate VIP and hide upgrade offers.
+      final prefs = await SharedPreferences.getInstance();
+      final adminGranted = prefs.getBool('vip_granted_by_admin') ?? false;
+      if (!adminGranted) {
+        final local = await loadSubscriptionStatus();
+        if (local.isActive) {
+          await _clearLocalState(prefs);
+        }
+        return SubscriptionStatus.free;
+      }
+      return loadSubscriptionStatus();
+    }
     if (_isBillingAvailable) {
       try {
         await _iap.restorePurchases();
@@ -657,7 +630,7 @@ class SubscriptionService {
         debugPrint('[SubscriptionService] Restore purchases error: $e');
       }
     }
-    // Also check with backend
+    // Fallback check with backend (non-Android or Play Billing unavailable)
     final backendStatus = await checkStatusWithBackend();
     if (backendStatus != null && backendStatus.isActive) {
       await saveSubscriptionStatus(backendStatus);
@@ -688,8 +661,11 @@ class SubscriptionService {
       final local = await loadSubscriptionStatus();
 
       if (owned.isEmpty) {
-        if (!local.isActive || !_isStoreToken(local.purchaseToken)) return null;
-        await _clearLocalState(await SharedPreferences.getInstance());
+        final prefs = await SharedPreferences.getInstance();
+        final adminGranted = prefs.getBool('vip_granted_by_admin') ?? false;
+        final isDevSim = local.purchaseToken?.startsWith('dev_token_') ?? false;
+        if (!local.isActive || adminGranted || isDevSim) return null;
+        await _clearLocalState(prefs);
         return SubscriptionStatus.free;
       }
 
@@ -797,6 +773,15 @@ class SubscriptionService {
       */
 
       final storeBacked = _isStoreToken(token);
+      final isDevSim = token?.startsWith('dev_token_') ?? false;
+      final adminGranted = prefs.getBool('vip_granted_by_admin') ?? false;
+
+      // Clear stale local active state that has neither a Play token, nor a
+      // debug simulation token, nor an admin grant (e.g. from older backend sync).
+      if (isActive && !storeBacked && !isDevSim && !adminGranted) {
+        await _clearLocalState(prefs);
+        return SubscriptionStatus.free;
+      }
 
       // Trials that never went through Google Play were local simulations.
       if (isTrial && !storeBacked) {
@@ -1058,6 +1043,110 @@ class SubscriptionService {
   void dispose() {
     _subscription?.cancel();
     _subscription = null;
+  }
+
+  /// Selects the best Google Play offer for [plan] in priority order:
+  /// 1. Free trial offer, 2. Festive offer, 3. Any promotional offer,
+  /// 4. Base plan matching duration, 5. First available offer.
+  _SelectedOffer? _selectOfferForPlan(
+    SubscriptionPlan plan,
+    List<ProductDetails> matchingProducts,
+  ) {
+    final gpProducts = matchingProducts.whereType<GooglePlayProductDetails>();
+    _SelectedOffer? findWhere(
+      bool Function(SubscriptionOfferDetailsWrapper offer) test,
+    ) {
+      for (final p in gpProducts) {
+        for (final offer in p.productDetails.subscriptionOfferDetails ?? const []) {
+          if (test(offer)) return _SelectedOffer(p, offer);
+        }
+      }
+      return null;
+    }
+
+    final expectedPeriod = 'P${plan.durationMonths}M';
+    return findWhere((o) => o.pricingPhases.any((ph) => ph.priceAmountMicros == 0)) ??
+        findWhere((o) => o.offerId == festiveOfferId) ??
+        findWhere((o) => o.offerId != null && o.offerId!.isNotEmpty) ??
+        findWhere((o) => o.pricingPhases.any(
+              (ph) =>
+                  ph.billingPeriod == expectedPeriod ||
+                  (plan.durationMonths == 12 && ph.billingPeriod == 'P1Y'),
+            )) ??
+        findWhere((_) => true);
+  }
+}
+
+class _SelectedOffer {
+  final GooglePlayProductDetails product;
+  final SubscriptionOfferDetailsWrapper offer;
+
+  const _SelectedOffer(this.product, this.offer);
+}
+
+/// Summary of the active pricing phases Google Play returned for a plan.
+class StoreOfferInfo {
+  final bool isTrial;
+  final int trialDays;
+  final bool hasIntroOffer;
+  final int? introPriceAmount;
+  final String? introFormattedPrice;
+  final int introDurationMonths;
+  final int recurringPriceAmount;
+  final String recurringFormattedPrice;
+  final int recurringDurationMonths;
+
+  const StoreOfferInfo({
+    required this.isTrial,
+    required this.trialDays,
+    required this.hasIntroOffer,
+    required this.introPriceAmount,
+    required this.introFormattedPrice,
+    required this.introDurationMonths,
+    required this.recurringPriceAmount,
+    required this.recurringFormattedPrice,
+    required this.recurringDurationMonths,
+  });
+
+  /// Formats a Play pricing phase concisely (clean integer `₹51` for INR).
+  static String formatPhasePrice(PricingPhaseWrapper phase) {
+    if (phase.priceCurrencyCode == 'INR' && phase.priceAmountMicros % 1000000 == 0) {
+      return '₹${phase.priceAmountMicros ~/ 1000000}';
+    }
+    return phase.formattedPrice;
+  }
+
+  factory StoreOfferInfo.fromPhases(
+    List<PricingPhaseWrapper> phases, {
+    required int fallbackMonths,
+  }) {
+    final first = phases.first;
+    final last = phases.last;
+    final isTrial = first.priceAmountMicros == 0;
+    final recurringMonths = SubscriptionService.periodMonths(
+      last.billingPeriod,
+      fallback: fallbackMonths,
+    );
+    final recurringPriceAmount = (last.priceAmountMicros / 1000000).round();
+    final hasIntro =
+        !isTrial && phases.length > 1 && first.priceAmountMicros < last.priceAmountMicros;
+    final introSingleMonths = SubscriptionService.periodMonths(
+      first.billingPeriod,
+      fallback: fallbackMonths,
+    );
+    final cycles = first.billingCycleCount > 0 ? first.billingCycleCount : 1;
+
+    return StoreOfferInfo(
+      isTrial: isTrial,
+      trialDays: isTrial ? SubscriptionService.periodDays(first.billingPeriod) : 0,
+      hasIntroOffer: hasIntro,
+      introPriceAmount: hasIntro ? (first.priceAmountMicros / 1000000).round() : null,
+      introFormattedPrice: hasIntro ? formatPhasePrice(first) : null,
+      introDurationMonths: introSingleMonths * cycles,
+      recurringPriceAmount: recurringPriceAmount,
+      recurringFormattedPrice: formatPhasePrice(last),
+      recurringDurationMonths: recurringMonths,
+    );
   }
 }
 

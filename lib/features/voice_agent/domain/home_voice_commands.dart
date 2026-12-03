@@ -6,11 +6,15 @@ import 'mandir_voice_commands.dart';
 
 /// Master release toggle for Bhakti AI voice assistant UI & wake-word listener.
 /// Flip to `true` when ready to ship Bhakti AI.
-const bool kEnableBhaktiAi = true;
+const bool kEnableBhaktiAi = false;
 
 /// Only the screen that was visible when listening began can handle a command.
 /// [pendingAction] keeps the mic open for a follow-up (Mandir clarify turns).
-typedef HomeVoiceReply = ({String text, VoidCallback? apply, String? pendingAction});
+typedef HomeVoiceReply = ({
+  String text,
+  VoidCallback? apply,
+  String? pendingAction,
+});
 
 HomeVoiceReply voiceReply(
   String text, {
@@ -70,7 +74,7 @@ sealed class HomeCommand {
 
   /// Limit the extra model request to utterances referring to Home controls.
   static bool mightReferToHome(String text) => RegExp(
-    r'search|खाली|कोरी|shabd|का चुनाव|look up|look for|find|type in|typed|box|filter|region|state|selected|highlighted|gujarat|uttarakhand|rajasthan|result|list|first|second|third|fourth|fifth|entry|entries|listed|खोज|शोध|ढूंढ|ढूँढ|लिख|प्रदेश|राज्य|गुजरात|राजस्थान|उत्तराखंड|छाँट|निवड|पहिल|पहल|दूसर|दुसर|तीसर|तिसर|निकाल|क्रमांक|नंबर|dhund|shodh|pehl|pahil|dusr|doosr|tisr|number|ऊपर से|वरून|चौथ|पाँचव|पाचव|chauth|paanchv|नोंद|सूची|यादी',
+    r'search|खाली|कोरी|shabd|का चुनाव|look up|look for|find|type in|typed|box|filter|region|state|selected|highlighted|gujarat|uttarakhand|rajasthan|maharashtra|result|list|first|second|third|fourth|fifth|entry|entries|listed|खोज|शोध|ढूंढ|ढूँढ|लिख|प्रदेश|राज्य|गुजरात|राजस्थान|उत्तराखंड|महाराष्ट्र|छाँट|निवड|पहिल|पहल|दूसर|दुसर|तीसर|तिसर|निकाल|क्रमांक|नंबर|dhund|shodh|pehl|pahil|dusr|doosr|tisr|number|ऊपर से|वरून|चौथ|पाँचव|पाचव|chauth|paanchv|नोंद|सूची|यादी',
     caseSensitive: false,
   ).hasMatch(text);
 

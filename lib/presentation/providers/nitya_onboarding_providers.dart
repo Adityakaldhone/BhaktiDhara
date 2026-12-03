@@ -10,10 +10,12 @@ import '../../services/push_notification_service.dart';
 /// The devotee's Ishta Devta ([BhaktiDeity.key]) picked on first launch.
 class IshtaDevtaNotifier extends StateNotifier<String?> {
   IshtaDevtaNotifier() : super(null) {
-    _load();
+    _loaded = _load();
   }
 
   static const _key = kIshtaPrefsKey;
+  late final Future<void> _loaded;
+  Future<void> get initialized => _loaded;
 
   Future<void> _load() async {
     try {
@@ -70,7 +72,8 @@ class AartiRemindersNotifier extends StateNotifier<AartiReminderSettings> {
 
     var deliverable = true;
     if (next.any) {
-      deliverable = await PushNotificationService.checkPermissionGranted() ||
+      deliverable =
+          await PushNotificationService.checkPermissionGranted() ||
           await PushNotificationService.requestNotificationPermission();
     }
 
@@ -99,5 +102,5 @@ class AartiRemindersNotifier extends StateNotifier<AartiReminderSettings> {
 
 final aartiRemindersProvider =
     StateNotifierProvider<AartiRemindersNotifier, AartiReminderSettings>(
-  (ref) => AartiRemindersNotifier(),
-);
+      (ref) => AartiRemindersNotifier(),
+    );

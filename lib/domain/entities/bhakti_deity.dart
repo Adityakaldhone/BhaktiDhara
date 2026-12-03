@@ -1,9 +1,60 @@
-/// A deity shown in the Bhakti darshan carousel.
+/// High-level devotional & cultural categories for deities and saints.
+enum BhaktiDeityCategory {
+  sadguruMaharaj('sadguru_maharaj'),
+  varkariSaints('varkari_saints'),
+  otherSaintsNath('other_saints_nath'),
+  prominentRegional('prominent_regional'),
+  localVillageFamily('local_village_family');
+
+  const BhaktiDeityCategory(this.wireKey);
+
+  final String wireKey;
+
+  static BhaktiDeityCategory? fromWire(String? raw) {
+    final normalized = (raw ?? '').trim().toLowerCase();
+    for (final cat in values) {
+      if (cat.wireKey == normalized || cat.name.toLowerCase() == normalized) {
+        return cat;
+      }
+    }
+    return null;
+  }
+
+  String label(String localeCode) => switch (this) {
+    BhaktiDeityCategory.sadguruMaharaj => switch (localeCode) {
+      'hi' => 'सद्गुरु व महाराज परंपरा',
+      'mr' => 'सद्गुरू व महाराज परंपरा',
+      _ => 'Sadgurus & Maharaj',
+    },
+    BhaktiDeityCategory.varkariSaints => switch (localeCode) {
+      'hi' => 'वारकरी संत',
+      'mr' => 'वारकरी संत',
+      _ => 'Varkari Saints',
+    },
+    BhaktiDeityCategory.otherSaintsNath => switch (localeCode) {
+      'hi' => 'संत व नाथ परंपरा',
+      'mr' => 'संत व नाथ परंपरा',
+      _ => 'Saints & Nath Tradition',
+    },
+    BhaktiDeityCategory.prominentRegional => switch (localeCode) {
+      'hi' => 'प्रमुख क्षेत्रीय देवस्थान',
+      'mr' => 'प्रमुख प्रादेशिक दैवते',
+      _ => 'Regional Deities',
+    },
+    BhaktiDeityCategory.localVillageFamily => switch (localeCode) {
+      'hi' => 'ग्राम व कुलदैवत',
+      'mr' => 'ग्राम व कुलदैवत',
+      _ => 'Local & Family Deities',
+    },
+  };
+}
+
+/// A deity or saint profile shown in the Bhakti darshan, Ishta picker, and Sacred Collection.
 class BhaktiDeity {
   /// Canonical deity key, matching [AartiItem.deity] in the catalogs.
   final String key;
 
-  /// Extra [AartiItem.deity] values that belong to this deity.
+  /// Extra [AartiItem.deity] values that belong to this deity profile.
   final List<String> aliases;
 
   final String nameEn;
@@ -19,6 +70,24 @@ class BhaktiDeity {
   /// Admin / remote catalog display order for Sacred Collection. Lower = earlier.
   final int sortOrder;
 
+  /// Indian state/UT codes where this deity or shrine is especially revered (e.g. `MH`, `GJ`).
+  final List<String> states;
+
+  /// Extra shrine, village, and colloquial search names (kept separate from [aliases]
+  /// so distinct shrine forms never collide on prayer matching).
+  final List<String> searchTerms;
+
+  /// Cultural / devotional categories this profile belongs to (can belong to multiple).
+  final List<BhaktiDeityCategory> devotionalCategories;
+
+  /// True when the deity is commonly worshipped across all of India.
+  final bool commonAcrossIndia;
+
+  /// Optional short shrine/place qualifier to disambiguate distinct forms (e.g. `Tirupati` vs `Salasar`).
+  final String shrineEn;
+  final String shrineHi;
+  final String shrineMr;
+
   static const int unsetSortOrder = 1000000;
 
   const BhaktiDeity({
@@ -30,21 +99,45 @@ class BhaktiDeity {
     required this.imageAsset,
     this.imageUrl = '',
     this.sortOrder = unsetSortOrder,
+    this.states = const [],
+    this.searchTerms = const [],
+    this.devotionalCategories = const [],
+    this.commonAcrossIndia = false,
+    this.shrineEn = '',
+    this.shrineHi = '',
+    this.shrineMr = '',
   });
 
   factory BhaktiDeity.fromJson(Map<String, dynamic> json) {
-    final aliasesRaw = json['aliases'];
-    final aliases = aliasesRaw is List
-        ? aliasesRaw.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
-        : const <String>[];
+    List<String> stringList(Object? raw) {
+      if (raw is! List) return const [];
+      return raw
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+
     final nameEn = (json['nameEn'] as String?)?.trim() ?? '';
     final rawOrder = json['sortOrder'];
     final parsedOrder = rawOrder is num
         ? rawOrder.toInt()
         : int.tryParse('$rawOrder') ?? unsetSortOrder;
+    final states = stringList(
+      json['states'],
+    ).map((s) => s.toUpperCase()).toList();
+    final categoriesRaw = json['devotionalCategories'] ?? json['categories'];
+    final categories = <BhaktiDeityCategory>[
+      for (final raw in stringList(categoriesRaw))
+        if (BhaktiDeityCategory.fromWire(raw) case final cat?) cat,
+    ];
+    final commonRaw = json['commonAcrossIndia'];
+    final common = commonRaw is bool
+        ? commonRaw
+        : '$commonRaw'.toLowerCase() == 'true';
+
     return BhaktiDeity(
       key: (json['key'] as String?)?.trim() ?? '',
-      aliases: aliases,
+      aliases: stringList(json['aliases']),
       nameEn: nameEn,
       nameHi: (json['nameHi'] as String?)?.trim() ?? nameEn,
       nameMr: (json['nameMr'] as String?)?.trim() ?? nameEn,
@@ -53,30 +146,54 @@ class BhaktiDeity {
           : 'assets/bhakti/durga.webp',
       imageUrl: (json['imageUrl'] as String?)?.trim() ?? '',
       sortOrder: parsedOrder,
+      states: states,
+      searchTerms: stringList(json['searchTerms']),
+      devotionalCategories: categories,
+      commonAcrossIndia: common,
+      shrineEn: (json['shrineEn'] as String?)?.trim() ?? '',
+      shrineHi: (json['shrineHi'] as String?)?.trim() ?? '',
+      shrineMr: (json['shrineMr'] as String?)?.trim() ?? '',
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'key': key,
-        'aliases': aliases,
-        'nameEn': nameEn,
-        'nameHi': nameHi,
-        'nameMr': nameMr,
-        'imageAsset': imageAsset,
-        'imageUrl': imageUrl,
-        'sortOrder': sortOrder,
-      };
+    'key': key,
+    'aliases': aliases,
+    'nameEn': nameEn,
+    'nameHi': nameHi,
+    'nameMr': nameMr,
+    'imageAsset': imageAsset,
+    'imageUrl': imageUrl,
+    'sortOrder': sortOrder,
+    if (states.isNotEmpty) 'states': states,
+    if (searchTerms.isNotEmpty) 'searchTerms': searchTerms,
+    if (devotionalCategories.isNotEmpty)
+      'devotionalCategories': devotionalCategories
+          .map((c) => c.wireKey)
+          .toList(),
+    if (commonAcrossIndia) 'commonAcrossIndia': commonAcrossIndia,
+    if (shrineEn.isNotEmpty) 'shrineEn': shrineEn,
+    if (shrineHi.isNotEmpty) 'shrineHi': shrineHi,
+    if (shrineMr.isNotEmpty) 'shrineMr': shrineMr,
+  };
 
   BhaktiDeity copyWithSortOrder(int order) => BhaktiDeity(
-        key: key,
-        aliases: aliases,
-        nameEn: nameEn,
-        nameHi: nameHi,
-        nameMr: nameMr,
-        imageAsset: imageAsset,
-        imageUrl: imageUrl,
-        sortOrder: order,
-      );
+    key: key,
+    aliases: aliases,
+    nameEn: nameEn,
+    nameHi: nameHi,
+    nameMr: nameMr,
+    imageAsset: imageAsset,
+    imageUrl: imageUrl,
+    sortOrder: order,
+    states: states,
+    searchTerms: searchTerms,
+    devotionalCategories: devotionalCategories,
+    commonAcrossIndia: commonAcrossIndia,
+    shrineEn: shrineEn,
+    shrineHi: shrineHi,
+    shrineMr: shrineMr,
+  );
 
   bool get isValidRemote => key.isNotEmpty && nameEn.isNotEmpty;
 
@@ -90,6 +207,17 @@ class BhaktiDeity {
         return nameMr;
       default:
         return nameEn;
+    }
+  }
+
+  String localizedShrine(String localeCode) {
+    switch (localeCode) {
+      case 'hi':
+        return shrineHi.isNotEmpty ? shrineHi : shrineEn;
+      case 'mr':
+        return shrineMr.isNotEmpty ? shrineMr : shrineEn;
+      default:
+        return shrineEn;
     }
   }
 

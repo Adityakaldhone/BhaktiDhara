@@ -6,6 +6,7 @@ const List<AartiItem> kMahakalStotrasCatalog = [
   // 1. Mahamrityunjaya Mantra
   AartiItem(
     id: 'stotra_mahakal_01',
+    language: 'sa',
     title: 'Mahamrityunjaya Mantra',
     titleHi: 'महामृत्युंजय मंत्र',
     titleMr: 'महामृत्युंजय मंत्र',
@@ -33,6 +34,7 @@ const List<AartiItem> kMahakalStotrasCatalog = [
   // 2. Dwadash Jyotirlinga Stotram
   AartiItem(
     id: 'stotra_mahakal_02',
+    language: 'sa',
     title: 'Dwadash Jyotirlinga Stotram',
     titleHi: 'द्वादश ज्योतिर्लिंग स्तोत्रम्',
     titleMr: 'द्वादश ज्योतिर्लिंग स्तोत्रम्',
@@ -83,6 +85,7 @@ const List<AartiItem> kMahakalStotrasCatalog = [
   // 4. Mahakal Chalisa (Jai Mahakal Kaal Ke Nashak)
   AartiItem(
     id: 'stotra_mahakal_04',
+    language: 'hi',
     title: 'Mahakal Chalisa (Jai Mahakal Kaal Ke Nashak)',
     titleHi: 'श्री महाकाल चालीसा',
     titleMr: 'श्री महाकाल चालीसा',
@@ -156,6 +159,7 @@ const List<AartiItem> kMahakalStotrasCatalog = [
   // 7. Mahakaleshwar Jyotirlinga Stotram
   AartiItem(
     id: 'stotra_mahakal_07',
+    language: 'sa',
     title: 'Mahakaleshwar Jyotirlinga Stotram (Avantikayam Vihitavataram)',
     titleHi: 'श्री महाकालेश्वर ज्योतिर्लिंग स्तोत्रम्',
     titleMr: 'श्री महाकालेश्वर ज्योतिर्लिंग स्तोत्रम्',
@@ -298,6 +302,7 @@ const List<AartiItem> kMahakalStotrasCatalog = [
   // 13. Om Mahakaleshwaraya Namah
   AartiItem(
     id: 'stotra_mahakal_13',
+    language: 'sa',
     title: 'Om Mahakaleshwaraya Namah (108 Jap)',
     titleHi: 'ॐ महाकालेश्वराय नमः (१०८ जाप)',
     titleMr: 'ॐ महाकालेश्वराय नमः (१०८ जाप)',

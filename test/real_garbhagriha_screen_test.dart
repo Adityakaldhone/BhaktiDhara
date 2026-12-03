@@ -1,4 +1,5 @@
 import 'package:nitya_aarti/features/mandir/widgets/mandir_murti.dart';
+import 'package:nitya_aarti/features/mandir/widgets/mandir_painters.dart';
 import 'package:nitya_aarti/features/mandir/widgets/mandir_stage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nitya_aarti/domain/logic/ishta_devta.dart';
@@ -242,4 +243,69 @@ void main() {
     expect(find.text('2/5'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Pushpanjali stacks multiple concurrent flower waves instead of resetting', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    final state = tester.binding;
+    expect(state, isNotNull);
+
+    late PushpanjaliController ctrl;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _PushpanjaliHarness(onReady: (c) => ctrl = c),
+      ),
+    );
+
+    ctrl.trigger(count: 48);
+    await _frames(tester, 1000);
+    ctrl.trigger(count: 48);
+    await _frames(tester, 500);
+    // Wave 1 and Wave 2 remain active together instead of resetting Wave 1.
+    expect(ctrl.waves.length, 2);
+
+    // Wait beyond total fall+rest+fade lifetime; controller cleans up waves smoothly.
+    await _frames(tester, 11000);
+    expect(ctrl.waves, isEmpty);
+
+    // Re-triggering after idle starts a fresh shower without time rollback.
+    final prevNow = ctrl.now;
+    ctrl.trigger(count: 24);
+    await _frames(tester, 200);
+    expect(ctrl.waves, hasLength(1));
+    expect(ctrl.now, greaterThan(prevNow));
+  });
+}
+
+class _PushpanjaliHarness extends StatefulWidget {
+  const _PushpanjaliHarness({required this.onReady});
+
+  final ValueChanged<PushpanjaliController> onReady;
+
+  @override
+  State<_PushpanjaliHarness> createState() => _PushpanjaliHarnessState();
+}
+
+class _PushpanjaliHarnessState extends State<_PushpanjaliHarness> with TickerProviderStateMixin {
+  late final PushpanjaliController _ctrl = PushpanjaliController(this);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onReady(_ctrl);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(painter: PetalRainPainter(_ctrl));
 }

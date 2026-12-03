@@ -1332,6 +1332,19 @@ async def get_user_detail(device_id: str) -> Optional[Dict[str, Any]]:
             "GROUP BY name ORDER BY c DESC LIMIT 8",
             (device_id,),
         )
+        ritual_counts: Dict[str, int] = {}
+        async with db.execute(
+            "SELECT props_json FROM events WHERE device_id = ? AND name = 'mandir_ritual'",
+            (device_id,),
+        ) as cur:
+            for (raw_props,) in await cur.fetchall():
+                try:
+                    ritual = str(json.loads(raw_props or "{}").get("ritual") or "").strip()
+                except Exception:
+                    ritual = ""
+                if ritual:
+                    ritual_counts[ritual] = ritual_counts.get(ritual, 0) + 1
+        rituals = dict(sorted(ritual_counts.items(), key=lambda kv: (-kv[1], kv[0])))
         async with db.execute(
             "SELECT id, product_id, order_id, platform, status, is_trial, auto_renewing, started_at, expires_at "
             "FROM subscriptions WHERE device_id = ? ORDER BY started_at DESC LIMIT 20",
@@ -1357,6 +1370,7 @@ async def get_user_detail(device_id: str) -> Optional[Dict[str, Any]]:
         "events": events,
         "activeDays": active_days,
         "topFeatures": top_features,
+        "rituals": rituals,
         "subscriptions": subscriptions,
     }
 
@@ -1438,11 +1452,55 @@ async def get_engagement(days: int = 7, event: str = "") -> Dict[str, Any]:
             span,
         )
 
+        ritual_agg: Dict[str, Dict[str, Any]] = {}
+        recent_rituals: List[Dict[str, Any]] = []
+        async with db.execute(
+            "SELECT e.device_id, e.item, e.props_json, e.created_at, COALESCE(d.user_name, '') AS user_name "
+            "FROM events e LEFT JOIN devices d ON d.device_id = e.device_id "
+            "WHERE e.name = 'mandir_ritual' AND datetime(e.created_at) >= datetime('now', ?) "
+            "ORDER BY e.created_at DESC",
+            span,
+        ) as cur:
+            for dev_id, item, raw_props, created_at, user_name in await cur.fetchall():
+                try:
+                    props = json.loads(raw_props or "{}")
+                except Exception:
+                    props = {}
+                ritual = str(props.get("ritual") or "").strip()
+                if not ritual:
+                    continue
+                deity = (item or str(props.get("item") or "")).strip()
+                entry = ritual_agg.setdefault(ritual, {"count": 0, "users": set(), "deities": {}})
+                entry["count"] += 1
+                entry["users"].add(dev_id)
+                if deity:
+                    entry["deities"][deity] = entry["deities"].get(deity, 0) + 1
+                if len(recent_rituals) < 25:
+                    recent_rituals.append({
+                        "ritual": ritual,
+                        "deity": deity,
+                        "deviceId": dev_id,
+                        "userName": user_name or "",
+                        "at": created_at,
+                    })
+
+        rituals = []
+        for r_key, info in sorted(ritual_agg.items(), key=lambda kv: (-kv[1]["count"], kv[0])):
+            top_deity = max(info["deities"].items(), key=lambda kv: kv[1])[0] if info["deities"] else ""
+            rituals.append({
+                "ritual": r_key,
+                "count": info["count"],
+                "users": len(info["users"]),
+                "topDeity": top_deity,
+            })
+
     top_names = [f["name"] for f in features[:6]]
     return {
         "days": days,
         "features": features,
         "items": items,
+        "rituals": rituals,
+        "recentRituals": recent_rituals,
         "trend": {
             "days": series_days,
             "series": {n: [per_day.get(n, {}).get(d, 0) for d in series_days] for n in top_names},
@@ -2181,10 +2239,12 @@ def _push_audience_filter(
     elif audience == "user":
         where.append("p.device_id = ?")
         params.append(device_id)
-    if locale:
+    # A named devotee is the whole audience; language and platform must not
+    # drop them if the compose form still has those filters filled in.
+    if audience != "user" and locale:
         where.append("d.locale = ?")
         params.append(locale)
-    if platform:
+    if audience != "user" and platform:
         where.append("p.platform = ?")
         params.append(platform)
     return "WHERE " + " AND ".join(where), params
@@ -2244,11 +2304,13 @@ async def list_push_campaigns(limit: int = 100) -> List[Dict[str, Any]]:
         db.row_factory = aiosqlite.Row
         async with db.execute(
             """
-            SELECT c.*, (
+            SELECT c.*, COALESCE(d.user_name, '') AS target_user_name, (
                 SELECT COUNT(DISTINCT e.device_id) FROM events e
                 WHERE e.name = 'push_open' AND e.item = CAST(c.id AS TEXT)
             ) AS opens
-            FROM push_campaigns c ORDER BY c.id DESC LIMIT ?
+            FROM push_campaigns c
+            LEFT JOIN devices d ON d.device_id = c.target_device_id
+            ORDER BY c.id DESC LIMIT ?
             """,
             (limit,),
         ) as cur:
@@ -2522,13 +2584,14 @@ async def get_device_subscription_status(device_id: str) -> Dict[str, Any]:
                     "expiresAt": row[5],
                 }
 
-        # Check if manually granted VIP by admin
+        # Check if manually granted VIP by admin (never treat stale devices.is_vip=1
+        # as an active subscription when no unexpired active subscription row exists).
         async with db.execute(
-            "SELECT is_vip, vip_granted FROM devices WHERE device_id = ?",
+            "SELECT vip_granted FROM devices WHERE device_id = ?",
             (device_id,),
         ) as cur:
             dev_row = await cur.fetchone()
-            if dev_row and (dev_row[0] == 1 or dev_row[1] == 1):
+            if dev_row and dev_row[0] == 1:
                 return {
                     "isActive": True,
                     "tier": "bhaktidhara_annual_399",
@@ -2554,6 +2617,19 @@ async def cancel_subscription_by_token(purchase_token: str) -> bool:
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute(
             "UPDATE subscriptions SET status = 'cancelled', auto_renewing = 0, updated_at = CURRENT_TIMESTAMP WHERE purchase_token = ?",
+            (purchase_token,),
+        )
+        await db.execute(
+            """
+            UPDATE devices SET is_vip = 0
+            WHERE device_id IN (SELECT device_id FROM subscriptions WHERE purchase_token = ?)
+              AND NOT EXISTS (
+                SELECT 1 FROM subscriptions s
+                WHERE s.device_id = devices.device_id
+                  AND s.status = 'active'
+                  AND datetime(s.expires_at) > datetime('now')
+              )
+            """,
             (purchase_token,),
         )
         await db.commit()

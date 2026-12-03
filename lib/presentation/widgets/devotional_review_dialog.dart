@@ -6,7 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/theme.dart';
 import '../../services/review_service.dart';
 import '../jaap/jaap_colors.dart';
-import '../widgets/jaap/diya_lamp.dart';
+import 'jaap/diya_lamp.dart';
 
 /// The result of the devotional review pre-filter dialog.
 enum ReviewDialogResult {

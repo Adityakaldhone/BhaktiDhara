@@ -18,6 +18,15 @@ class GreetingStrings {
         'सुंदर HD शुभकामनाएँ परिवार व मित्रों को भेजें',
         'Send beautiful HD wishes to family & friends',
       );
+
+  // Good Night card
+  String get nightDashboardTitle => _t('शुभ रात्री', 'शुभ रात्रि', 'Good Night');
+  String get nightDashboardHint => _t(
+        'HD शुभ रात्री शुभेच्छा पाठवा',
+        'HD शुभ रात्रि शुभकामनाएँ भेजें',
+        'Send HD Good Night wishes',
+      );
+
   String get view => _t('पहा', 'देखें', 'View');
 
   String get share => _t('शेअर करा', 'शेयर करें', 'Share');

@@ -55,3 +55,6 @@ backend/.env
 backend/data/
 *.db
 *service-account*.json
+
+# Local competitor analysis exports (do not commit)
+analysis/

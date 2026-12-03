@@ -2,16 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repositories/aarti_repository_impl.dart';
 import '../../domain/entities/aarti_item.dart';
+import '../../domain/entities/bhakti_deity.dart';
 import '../../domain/entities/remote_devotional_catalog.dart';
 import '../../domain/logic/deity_affinity_ranker.dart';
+import '../../domain/logic/ishta_devta.dart';
 import '../../domain/repositories/aarti_repository.dart';
-import '../../services/backend_service.dart';
+import 'bhakti_darshan_providers.dart';
 import 'deity_affinity_provider.dart';
+import 'nitya_onboarding_providers.dart';
 import 'remote_catalog_provider.dart';
 
-/// Provider for the repository implementation
+/// Provider for the repository implementation backed by the live catalog snapshot.
 final aartiRepositoryProvider = Provider<AartiRepository>((ref) {
-  return AartiRepositoryImpl();
+  final remote = ref.watch(remoteCatalogProvider);
+  return AartiRepositoryImpl(remoteCatalog: remote);
 });
 
 /// FutureProvider that fetches the catalog from the repository.
@@ -28,26 +32,47 @@ final selectedDeityFilterProvider = StateProvider<String?>((ref) => null);
 /// StateProvider for the active search query.
 final searchQueryProvider = StateProvider<String>((ref) => '');
 
-/// States with their own regional deity catalog, identified by item id prefix.
+/// States with their own regional deity catalog.
+///
+/// Matching uses both the historical item-id prefix (`guj_`, `rj_`, `uk_`,
+/// `mh_`) and [BhaktiDeity.states] so remotely published deities tagged with a
+/// state code also appear when that region chip is selected.
 enum AartiRegion {
-  gujarat('guj_', 'Gujarat', 'गुजरात', 'गुजरात'),
-  rajasthan('rj_', 'Rajasthan', 'राजस्थान', 'राजस्थान'),
-  uttarakhand('uk_', 'Uttarakhand', 'उत्तराखंड', 'उत्तराखंड');
+  maharashtra('MH', 'mh_', 'Maharashtra', 'महाराष्ट्र', 'महाराष्ट्र'),
+  gujarat('GJ', 'guj_', 'Gujarat', 'गुजरात', 'गुजरात'),
+  rajasthan('RJ', 'rj_', 'Rajasthan', 'राजस्थान', 'राजस्थान'),
+  uttarakhand('UK', 'uk_', 'Uttarakhand', 'उत्तराखंड', 'उत्तराखंड');
 
-  const AartiRegion(this.idPrefix, this.nameEn, this.nameHi, this.nameMr);
+  const AartiRegion(
+    this.stateCode,
+    this.idPrefix,
+    this.nameEn,
+    this.nameHi,
+    this.nameMr,
+  );
 
+  final String stateCode;
   final String idPrefix;
   final String nameEn;
   final String nameHi;
   final String nameMr;
 
-  bool contains(AartiItem item) => item.id.startsWith(idPrefix);
+  bool contains(AartiItem item, {List<BhaktiDeity> deities = const []}) {
+    if (item.id.startsWith(idPrefix)) return true;
+    for (final d in deities) {
+      if (!d.matches(item.deity)) continue;
+      return d.states.any(
+        (s) => s.trim().toUpperCase() == stateCode,
+      );
+    }
+    return false;
+  }
 
   String label(String localeCode) => switch (localeCode) {
-        'hi' => nameHi,
-        'mr' => nameMr,
-        _ => nameEn,
-      };
+    'hi' => nameHi,
+    'mr' => nameMr,
+    _ => nameEn,
+  };
 }
 
 /// Sacred Collection state filter; null means All.
@@ -89,6 +114,11 @@ String _searchText(AartiItem item) {
     item.deityMr,
     item.singer,
     ...item.tags,
+    // Localized type labels so Hindi/Marathi queries like "भजन" / "आरती"
+    // match English catalogue tags on the deity list search path.
+    item.primaryTypeLabel('en'),
+    item.primaryTypeLabel('hi'),
+    item.primaryTypeLabel('mr'),
     for (final stanza in item.lyrics) ...[
       stanza.devanagari,
       stanza.transliteration,
@@ -97,142 +127,384 @@ String _searchText(AartiItem item) {
 }
 
 List<String> _searchSynonyms(AartiItem item) {
-  return _searchSynonymsCache[item] ??= _getSpiritualSynonyms(item.id)
-      .map((s) => s.toLowerCase())
-      .toList(growable: false);
+  return _searchSynonymsCache[item] ??= _getSpiritualSynonyms(
+    item.id,
+  ).map((s) => s.toLowerCase()).toList(growable: false);
 }
 
 List<String> _getSpiritualSynonyms(String aartiId) {
-  if (aartiId.startsWith('ganesh')) {
+  if (aartiId.startsWith('ganesh') ||
+      aartiId.startsWith('marathi_ganesh') ||
+      aartiId == 'chalisa_ganesh' ||
+      aartiId.startsWith('stotra_gan') ||
+      aartiId == 'stotra_sankat_nashan' ||
+      aartiId.startsWith('mantra_gan') ||
+      aartiId == 'bhajan_pratham_tula_vandito') {
     return const [
-      'ganesh', 'ganesha', 'ganpati', 'ganapati', 'vinayak', 'vighnaharta',
-      'lambodar', 'bappa', 'morya', 'modak',
-      'गणेश', 'गणपती', 'विनायक', 'विघ्नहर्ता', 'लंबोदर',
-      'बाप्पा', 'मोरया', 'मोदक', 'गजानन', 'भालचंद्र'
+      'ganesh',
+      'ganesha',
+      'ganpati',
+      'ganapati',
+      'vinayak',
+      'vighnaharta',
+      'lambodar',
+      'bappa',
+      'morya',
+      'modak',
+      'गणेश',
+      'गणपति',
+      'गणपती',
+      'विनायक',
+      'विघ्नहर्ता',
+      'लंबोदर',
+      'बाप्पा',
+      'मोरया',
+      'मोदक',
+      'गजानन',
+      'भालचंद्र',
     ];
   }
   if (aartiId.startsWith('hanuman')) {
     return const [
-      'hanuman', 'hanumaan', 'bajrangbali', 'maruti', 'anjaneya', 'pawanputra',
-      'sankatmochan', 'chalisa', 'doha', 'chaupai', 'ram', 'shree ram', 'sita',
-      'हनुमान', 'बजरंगबली', 'मारुती', 'अंजनेय', 'पवनपुत्र', 'संकटमोचन', 'चालीसा',
-      'दोहा', 'चौपाई', 'राम', 'सीता', 'महारुद्र'
+      'hanuman',
+      'hanumaan',
+      'bajrangbali',
+      'maruti',
+      'anjaneya',
+      'pawanputra',
+      'sankatmochan',
+      'chalisa',
+      'doha',
+      'chaupai',
+      'ram',
+      'shree ram',
+      'sita',
+      'हनुमान',
+      'बजरंगबली',
+      'मारुती',
+      'अंजनेय',
+      'पवनपुत्र',
+      'संकटमोचन',
+      'चालीसा',
+      'दोहा',
+      'चौपाई',
+      'राम',
+      'सीता',
+      'महारुद्र',
     ];
   }
   if (aartiId.startsWith('shiv')) {
     return const [
-      'shiv', 'shiva', 'mahadev', 'bhole', 'bholenath', 'shankar', 'omkara',
-      'trinetra', 'rudra', 'kailash', 'har har', 'aarti', 'arti', 'gangadhar',
-      'शिव', 'महादेव', 'भोले', 'भोलेनाथ', 'शंकर', 'ओंकारा', 'त्रिनेत्र', 'रुद्र',
-      'कैलाश', 'हर हर', 'आरती', 'गंगाधर', 'शिवशंकर'
+      'shiv',
+      'shiva',
+      'mahadev',
+      'bhole',
+      'bholenath',
+      'shankar',
+      'omkara',
+      'trinetra',
+      'rudra',
+      'kailash',
+      'har har',
+      'aarti',
+      'arti',
+      'gangadhar',
+      'शिव',
+      'महादेव',
+      'भोले',
+      'भोलेनाथ',
+      'शंकर',
+      'ओंकारा',
+      'त्रिनेत्र',
+      'रुद्र',
+      'कैलाश',
+      'हर हर',
+      'आरती',
+      'गंगाधर',
+      'शिवशंकर',
     ];
   }
-  if (aartiId.startsWith('durga') || aartiId.startsWith('santoshi') || aartiId.startsWith('tulja')) {
+  if (aartiId.startsWith('durga') ||
+      aartiId.startsWith('santoshi') ||
+      aartiId.startsWith('tulja')) {
     return const [
-      'durga', 'ambe', 'ambey', 'mata', 'sherawali', 'bhavani', 'goddess',
-      'jagjanani', 'gauri', 'aarti', 'arti', 'navratri', 'chandi', 'mahakali',
-      'santoshi', 'tulja', 'tuljabhavani', 'tuljapur', 'kuldevi',
-      'दुर्गा', 'अम्बे', 'अंबे', 'माता', 'शेरावाली', 'भवानी', 'गौरी',
-      'जगजननी', 'आरती', 'नवरात्रि', 'चंडी', 'महाकाली', 'संतोषी',
-      'तुळजाभवानी', 'तुळजापूर', 'आई भवानी', 'कुलस्वामिनी', 'उदो उदो'
+      'durga',
+      'ambe',
+      'ambey',
+      'mata',
+      'sherawali',
+      'bhavani',
+      'goddess',
+      'jagjanani',
+      'gauri',
+      'aarti',
+      'arti',
+      'navratri',
+      'chandi',
+      'mahakali',
+      'santoshi',
+      'tulja',
+      'tuljabhavani',
+      'tuljapur',
+      'kuldevi',
+      'दुर्गा',
+      'अम्बे',
+      'अंबे',
+      'माता',
+      'शेरावाली',
+      'भवानी',
+      'गौरी',
+      'जगजननी',
+      'आरती',
+      'नवरात्रि',
+      'चंडी',
+      'महाकाली',
+      'संतोषी',
+      'तुळजाभवानी',
+      'तुळजापूर',
+      'आई भवानी',
+      'कुलस्वामिनी',
+      'उदो उदो',
     ];
   }
   if (aartiId.startsWith('radha')) {
     return const [
-      'radha', 'radharani', 'radha rani', 'barsana', 'kishori', 'vrishbhanu', 'radhe',
-      'राधा', 'राधा रानी', 'राधा राणी', 'बरसाना', 'किशोरी', 'राधे', 'वृषभानु'
+      'radha',
+      'radharani',
+      'radha rani',
+      'barsana',
+      'kishori',
+      'vrishbhanu',
+      'radhe',
+      'राधा',
+      'राधा रानी',
+      'राधा राणी',
+      'बरसाना',
+      'किशोरी',
+      'राधे',
+      'वृषभानु',
     ];
   }
   if (aartiId.startsWith('banke')) {
     return const [
-      'banke', 'banke bihari', 'bihari', 'vrindavan', 'thakur ji', 'haridas', 'kunj bihari',
-      'बांके', 'बांके बिहारी', 'बांकेबिहारी', 'वृंदावन', 'ठाकुर जी', 'कुंज बिहारी'
+      'banke',
+      'banke bihari',
+      'bihari',
+      'vrindavan',
+      'thakur ji',
+      'haridas',
+      'kunj bihari',
+      'बांके',
+      'बांके बिहारी',
+      'बांकेबिहारी',
+      'वृंदावन',
+      'ठाकुर जी',
+      'कुंज बिहारी',
     ];
   }
   if (aartiId.startsWith('jyotiba')) {
     return const [
-      'jyotiba', 'jotiba', 'kedarnath', 'ratnagiri', 'changbhala', 'kolhapur',
-      'जोतिबा', 'चांगभलं', 'केदारलिंग', 'कोल्हापूर', 'रत्नागिरी'
+      'jyotiba',
+      'jotiba',
+      'kedarnath',
+      'ratnagiri',
+      'changbhala',
+      'kolhapur',
+      'जोतिबा',
+      'चांगभलं',
+      'केदारलिंग',
+      'कोल्हापूर',
+      'रत्नागिरी',
     ];
   }
   if (aartiId.startsWith('kalbhairav') || aartiId.startsWith('bhairav')) {
     return const [
-      'kalbhairav', 'bhairav', 'batuk', 'kashi', 'kotwal', 'bhairavnath',
-      'काळभैरव', 'कालभैरव', 'भैरव', 'काशी', 'कोतवाल', 'बटुक भैरव', 'भैरवनाथ'
+      'kalbhairav',
+      'bhairav',
+      'batuk',
+      'kashi',
+      'kotwal',
+      'bhairavnath',
+      'काळभैरव',
+      'कालभैरव',
+      'भैरव',
+      'काशी',
+      'कोतवाल',
+      'बटुक भैरव',
+      'भैरवनाथ',
     ];
   }
   if (aartiId.startsWith('khandoba')) {
     return const [
-      'khandoba', 'malhari', 'martand', 'jejuri', 'yelkot',
-      'खंडोबा', 'मल्हारी', 'जेजुरी', 'येळकोट'
+      'khandoba',
+      'malhari',
+      'martand',
+      'jejuri',
+      'yelkot',
+      'खंडोबा',
+      'मल्हारी',
+      'जेजुरी',
+      'येळकोट',
     ];
   }
   if (aartiId.startsWith('swami')) {
     return const [
-      'swami', 'swami samarth', 'akkalkot', 'maharaj',
-      'स्वामी', 'स्वामी समर्थ', 'अक्कलकोट'
+      'swami',
+      'swami samarth',
+      'akkalkot',
+      'maharaj',
+      'स्वामी',
+      'स्वामी समर्थ',
+      'अक्कलकोट',
     ];
   }
   if (aartiId.startsWith('gajanan')) {
     return const [
-      'gajanan', 'gajanan maharaj', 'shegaon',
-      'गजानन', 'गजानन महाराज', 'शेगाव'
+      'gajanan',
+      'gajanan maharaj',
+      'shegaon',
+      'गजानन',
+      'गजानन महाराज',
+      'शेगाव',
     ];
   }
   if (aartiId.startsWith('vitthal') || aartiId.startsWith('pasayadan')) {
     return const [
-      'vitthal', 'vithoba', 'pandurang', 'pandhari', 'wari', 'namdev',
-      'विठ्ठल', 'विठोबा', 'पांडुरंग', 'पंढरी', 'वारी', 'नामदेव'
+      'vitthal',
+      'vithoba',
+      'pandurang',
+      'pandhari',
+      'wari',
+      'namdev',
+      'विठ्ठल',
+      'विठोबा',
+      'पांडुरंग',
+      'पंढरी',
+      'वारी',
+      'नामदेव',
     ];
   }
   if (aartiId.startsWith('datta')) {
     return const [
-      'datta', 'dattatreya', 'gurudatta', 'eknath',
-      'दत्त', 'दत्तात्रेय', 'गुरुदत्त', 'एकनाथ'
+      'datta',
+      'dattatreya',
+      'gurudatta',
+      'eknath',
+      'दत्त',
+      'दत्तात्रेय',
+      'गुरुदत्त',
+      'एकनाथ',
     ];
   }
   if (aartiId.startsWith('krishna')) {
     return const [
-      'krishna', 'govinda', 'gopal', 'kunj', 'bihari', 'radha',
-      'कृष्ण', 'गोविंद', 'गोपाल', 'कुंज', 'बिहारी', 'राधा'
+      'krishna',
+      'govinda',
+      'gopal',
+      'kunj',
+      'bihari',
+      'radha',
+      'कृष्ण',
+      'गोविंद',
+      'गोपाल',
+      'कुंज',
+      'बिहारी',
+      'राधा',
     ];
   }
-  if (aartiId.startsWith('rama')) {
+  if (aartiId.startsWith('rama') ||
+      aartiId == 'bhajan_shri_ram_chandra_kripalu' ||
+      aartiId == 'bhajan_raghupati_raghav' ||
+      aartiId == 'bhajan_mangal_bhavan' ||
+      aartiId == 'stotra_ram_raksha') {
     return const [
-      'ram', 'rama', 'raghu', 'ayodhya', 'sita',
-      'राम', 'रघु', 'अयोध्या', 'सीता'
+      'ram',
+      'rama',
+      'shri ram',
+      'raghu',
+      'ayodhya',
+      'sita',
+      'राम',
+      'श्री राम',
+      'श्रीराम',
+      'रघु',
+      'अयोध्या',
+      'सीता',
     ];
   }
   if (aartiId.startsWith('lakshmi')) {
-    return const [
-      'lakshmi', 'laxmi', 'mahalakshmi', 'लक्ष्मी', 'महालक्ष्मी'
-    ];
+    return const ['lakshmi', 'laxmi', 'mahalakshmi', 'लक्ष्मी', 'महालक्ष्मी'];
   }
   if (aartiId.startsWith('sai')) {
-    return const [
-      'sai', 'saibaba', 'shirdi', 'साई', 'शिर्डी'
-    ];
+    return const ['sai', 'saibaba', 'shirdi', 'साई', 'शिर्डी'];
   }
   if (aartiId.startsWith('ganga')) {
     return const [
-      'ganga', 'gange', 'ganga mata', 'maa ganga', 'bhagirathi', 'jahnavi',
-      'har har gange', 'गंगा', 'गंगे', 'गंगा माता', 'भागीरथी', 'जाह्नवी', 'हर हर गंगे'
+      'ganga',
+      'gange',
+      'ganga mata',
+      'maa ganga',
+      'bhagirathi',
+      'jahnavi',
+      'har har gange',
+      'गंगा',
+      'गंगे',
+      'गंगा माता',
+      'भागीरथी',
+      'जाह्नवी',
+      'हर हर गंगे',
     ];
   }
   if (aartiId.startsWith('khatushyam')) {
     return const [
-      'khatushyam', 'khatu', 'shyam', 'khatu shyam', 'shyam baba', 'lakhdatar',
-      'sheesh ke dani', 'teen baan', 'खाटू', 'श्याम', 'खाटू श्याम', 'श्याम बाबा',
-      'लखदातार', 'शीश के दानी', 'तीन बाण'
+      'khatushyam',
+      'khatu',
+      'shyam',
+      'khatu shyam',
+      'shyam baba',
+      'lakhdatar',
+      'sheesh ke dani',
+      'teen baan',
+      'खाटू',
+      'श्याम',
+      'खाटू श्याम',
+      'श्याम बाबा',
+      'लखदातार',
+      'शीश के दानी',
+      'तीन बाण',
     ];
   }
   if (aartiId.startsWith('mahakal')) {
     return const [
-      'mahakal', 'mahakaleshwar', 'ujjain', 'bhasma aarti', 'avantika', 'bhole', 'shiv',
-      'महाकाल', 'महाकालेश्वर', 'उज्जैन', 'भस्म आरती', 'अवंतिका', 'भोले', 'शिव'
+      'mahakal',
+      'mahakaleshwar',
+      'ujjain',
+      'bhasma aarti',
+      'avantika',
+      'bhole',
+      'shiv',
+      'महाकाल',
+      'महाकालेश्वर',
+      'उज्जैन',
+      'भस्म आरती',
+      'अवंतिका',
+      'भोले',
+      'शिव',
     ];
   }
   return const [];
+}
+
+String _canonicalKeyInPool(String rawDeity, List<BhaktiDeity> deities) {
+  final trimmed = rawDeity.trim();
+  if (trimmed.isEmpty) return trimmed;
+  for (final d in deities) {
+    if (d.key == trimmed) return d.key;
+  }
+  for (final d in deities) {
+    if (d.matches(trimmed)) return d.key;
+  }
+  return canonicalDeityKey(trimmed);
 }
 
 /// Derived provider that applies both the search query and the deity filter.
@@ -241,19 +513,28 @@ final filteredCatalogProvider = Provider<AsyncValue<List<AartiItem>>>((ref) {
   final filter = ref.watch(selectedDeityFilterProvider);
   final query = ref.watch(searchQueryProvider).trim();
   final region = ref.watch(selectedRegionProvider);
+  final ishtaKey = ref.watch(ishtaDevtaProvider);
+  final allDeities = ref.watch(allBhaktiDeitiesProvider);
+  final deitySort = ref.watch(remoteCatalogProvider).deitySort;
 
   return catalogAsync.whenData((fullCatalog) {
-    final catalog = region == null
+    final regionFiltered = region == null
         ? fullCatalog
-        : fullCatalog.where(region.contains).toList();
+        : fullCatalog
+              .where((item) => region.contains(item, deities: allDeities))
+              .toList();
 
     if (query.isNotEmpty) {
-      // 1. Filter by search query across all localized titles, lyrics, and synonyms
-      final searched = catalog.where((item) => matchAartiSearch(item, query)).toList();
+      // 1. Search across the complete inventory (aartis, bhajans, chalisas, mantras, stotras)
+      final searched = regionFiltered
+          .where((item) => matchAartiSearch(item, query))
+          .toList();
 
       // If a deity filter is also active, narrow down within search results if there's a match
       if (filter != null && filter != 'All') {
-        final filteredByDeity = searched.where((item) => item.deity == filter).toList();
+        final filteredByDeity = searched
+            .where((item) => item.deity == filter)
+            .toList();
         if (filteredByDeity.isNotEmpty) {
           return filteredByDeity;
         }
@@ -261,26 +542,40 @@ final filteredCatalogProvider = Provider<AsyncValue<List<AartiItem>>>((ref) {
       return searched;
     }
 
-    // No search query: standard deity filter
+    // No search query: explicit deity filter
     if (filter != null && filter != 'All') {
-      return catalog.where((item) => item.deity == filter).toList();
+      return regionFiltered.where((item) => item.deity == filter).toList();
     }
 
-    // On the main dashboard (All deities): show one distinct card per deity.
-    // Admin deity sort pins lead; affinity top-band applies only among unpinned.
+    // Sacred Collection browse (Aarti screen): explicitly filter to aartis and pick one
+    // distinct card per canonical deity, with admin pins leading and affinity top-band on rest.
+    final aartisOnly = regionFiltered.where((item) => item.isAarti).toList();
     final seenDeities = <String>{};
-    final distinct = catalog.where((item) => seenDeities.add(item.deity)).toList();
-    final deitySort = BackendService.remoteCatalog.deitySort;
+    final distinct = aartisOnly
+        .where(
+          (item) =>
+              seenDeities.add(_canonicalKeyInPool(item.deity, allDeities)),
+        )
+        .toList();
     final split = splitAdminPinnedDeities(
       distinct,
       deitySort,
-      (item) => canonicalDeityKey(item.deity),
+      (item) => _canonicalKeyInPool(item.deity, allDeities),
     );
     final rankedRest = DeityAffinityRanker.applyTopBand(
       split.rest,
       ref.watch(sacredTopDeitiesProvider),
-      (item) => canonicalDeityKey(item.deity),
+      (item) => _canonicalKeyInPool(item.deity, allDeities),
     );
-    return [...split.pinned, ...rankedRest];
+    final ranked = [...split.pinned, ...rankedRest];
+
+    final trimmedIshta = ishtaKey?.trim() ?? '';
+    if (trimmedIshta.isEmpty) return ranked;
+
+    final targetKey = _canonicalKeyInPool(trimmedIshta, allDeities);
+    return moveMatchingFirst(
+      ranked,
+      (item) => _canonicalKeyInPool(item.deity, allDeities) == targetKey,
+    );
   });
 });
