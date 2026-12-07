@@ -323,6 +323,27 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
           // Top Row: ॐ भक्तिधारा on left, Language + Premium on right
           Row(
             children: [
+              if (Navigator.canPop(context)) ...[
+                InkWell(
+                  onTap: () => Navigator.pop(context),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    margin: const EdgeInsets.only(right: 8),
+                    decoration: BoxDecoration(
+                      color: _Tokens.ivorySurface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: _Tokens.mainBorder),
+                    ),
+                    child: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 16,
+                      color: _Tokens.bronzeAccent,
+                    ),
+                  ),
+                ),
+              ],
               Text(
                 'ॐ',
                 style: GoogleFonts.tiroDevanagariMarathi(

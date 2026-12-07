@@ -16,8 +16,13 @@ import '../../../domain/entities/bhakti_deity.dart';
 import '../widgets/mandir_murti.dart';
 import '../../../presentation/providers/akhand_diya_provider.dart';
 import '../../../presentation/providers/locale_provider.dart';
+import '../../../presentation/providers/nitya_onboarding_providers.dart';
+import '../../../presentation/widgets/nitya_pin_sheet.dart';
+import '../../../services/app_open_ad_service.dart';
+import '../../../services/app_permission_service.dart';
 import '../../../services/audio_service.dart';
 import '../../../services/backend_service.dart';
+import '../../../services/push_notification_service.dart';
 import '../controllers/akhand_diya_controller.dart';
 import '../physics/sanctum_fluid_field.dart';
 import '../../../presentation/screens/ishta_devta_screen.dart';
@@ -213,7 +218,9 @@ class _SanctumLayout {
 /// sanctum behind carved teakwood doors, with living lamps, daily seva memory,
 /// water and milk abhishek, Charan Sparsh, and synchronized Aarti.
 class RealGarbhagrihaScreen extends ConsumerStatefulWidget {
-  const RealGarbhagrihaScreen({super.key});
+  const RealGarbhagrihaScreen({super.key, this.fromOnboarding = false});
+
+  final bool fromOnboarding;
 
   @override
   ConsumerState<RealGarbhagrihaScreen> createState() => _RealGarbhagrihaScreenState();
@@ -251,6 +258,9 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
 
   Timer? _completeTimer;
   Timer? _whisperTimer;
+  Timer? _onboardingReminderTimer;
+  bool _onboardingReminderShown = false;
+  bool _onboardingReminderInFlight = false;
   double _ratioBeforePour = 1;
   bool _streamHapticFired = false;
   int _abhishekHapticStage = 0;
@@ -313,7 +323,20 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(akhandDiyaControllerProvider.notifier).ensureLit();
-      BackendService.trackEvent('mandir_open', item: ref.read(jyotDeityProvider).key);
+      final deity = ref.read(jyotDeityProvider);
+      BackendService.trackEvent('mandir_open', item: deity.key);
+      if (widget.fromOnboarding) {
+        AppOpenAdService.instance.setOnboardingPending(true);
+        final name = deity.localizedName(_lang);
+        _showWhisper(
+          _t(
+            _lang,
+            en: '🪔 Welcome to $name Mandir — ring the bell, offer flowers or wave the aarti',
+            hi: '🪔 $name मंदिर में पधारें — घंटा बजाएं, फूल चढ़ाएं या आरती करें',
+            mr: '🪔 $name मंदिरात स्वागत आहे — घंटा वाजवा, फुले वाहा किंवा आरती करा',
+          ),
+        );
+      }
     });
   }
 
@@ -386,6 +409,10 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     _thaliLightPos.dispose();
     _completeTimer?.cancel();
     _whisperTimer?.cancel();
+    _onboardingReminderTimer?.cancel();
+    if (widget.fromOnboarding) {
+      AppOpenAdService.instance.setOnboardingPending(false);
+    }
     _disableWakelock();
     _audio.dispose();
     _petals.dispose();
@@ -598,6 +625,59 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     _strikeBell(left: true);
     await Future<void>.delayed(const Duration(milliseconds: 220));
     if (mounted) _strikeBell(left: false, direction: -1);
+    if (widget.fromOnboarding && !_onboardingReminderShown && mounted) {
+      _onboardingReminderTimer?.cancel();
+      _onboardingReminderTimer = Timer(
+        const Duration(milliseconds: 1400),
+        () => unawaited(_offerOnboardingReminderSheet()),
+      );
+    }
+  }
+
+  Future<void> _offerOnboardingReminderSheet() async {
+    if (!widget.fromOnboarding ||
+        _onboardingReminderShown ||
+        _onboardingReminderInFlight ||
+        !mounted) {
+      return;
+    }
+    _onboardingReminderInFlight = true;
+    try {
+      final alreadyPrompted =
+          await AppPermissionService.wasContextualNotificationPrompted();
+      final notifGranted = await PushNotificationService.checkPermissionGranted();
+      final hasReminders = ref.read(aartiRemindersProvider).any;
+      _onboardingReminderShown = true;
+      if ((alreadyPrompted || notifGranted) && hasReminders) {
+        await AppPermissionService.markContextualNotificationPrompted();
+        return;
+      }
+      if (!mounted) return;
+      final deity = ref.read(jyotDeityProvider);
+      await showMandirOnboardingReminderSheet(
+        context,
+        ref,
+        deityName: deity.localizedName(_lang),
+        aartiId: ref.read(jyotAartiProvider)?.id,
+      );
+    } finally {
+      _onboardingReminderInFlight = false;
+      if (widget.fromOnboarding) {
+        AppOpenAdService.instance.setOnboardingPending(false);
+      }
+    }
+  }
+
+  Future<void> _handleOnboardingExit() async {
+    _onboardingReminderTimer?.cancel();
+    if (!_onboardingReminderShown) {
+      await _offerOnboardingReminderSheet();
+    } else {
+      AppOpenAdService.instance.setOnboardingPending(false);
+    }
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
   }
 
   void _pushpanjali() {
@@ -1316,9 +1396,16 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
       ),
     ];
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
+    return PopScope(
+      canPop: !widget.fromOnboarding || _onboardingReminderShown,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && widget.fromOnboarding) {
+          unawaited(_handleOnboardingExit());
+        }
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
         backgroundColor: const Color(0xFF140604),
         body: LayoutBuilder(
           builder: (context, constraints) {
@@ -1677,6 +1764,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
               ],
             );
           },
+        ),
         ),
       ),
     );

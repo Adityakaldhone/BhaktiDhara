@@ -1,7 +1,7 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:gal/gal.dart';
@@ -33,6 +33,7 @@ class ChartExportService {
     GlobalKey key, {
     required String fileName,
   }) async {
+    if (kIsWeb) return false;
     if (!await Gal.hasAccess(toAlbum: true) && !await Gal.requestAccess(toAlbum: true)) {
       return false;
     }
@@ -81,13 +82,19 @@ class ChartExportService {
     final pdfBytes = await doc.save();
     final safe = fileName.replaceAll(RegExp(r'[^\w\u0900-\u097F.-]+'), '_');
     final name = safe.toLowerCase().endsWith('.pdf') ? safe : '$safe.pdf';
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/$name');
-    await file.writeAsBytes(pdfBytes, flush: true);
+    final XFile xfile;
+    if (kIsWeb) {
+      xfile = XFile.fromData(pdfBytes, mimeType: 'application/pdf', name: name);
+    } else {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/$name');
+      await file.writeAsBytes(pdfBytes, flush: true);
+      xfile = XFile(file.path, mimeType: 'application/pdf', name: name);
+    }
 
     await SharePlus.instance.share(
       ShareParams(
-        files: [XFile(file.path, mimeType: 'application/pdf', name: name)],
+        files: [xfile],
         subject: name,
       ),
     );

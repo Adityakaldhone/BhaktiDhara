@@ -134,9 +134,13 @@ class _NityaAartiAppState extends ConsumerState<NityaAartiApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      AppOpenAdService.instance.onAppPaused();
+      return;
+    }
     if (state == AppLifecycleState.resumed) {
       if (mounted) {
-        AppOpenAdService.instance.showForExistingUserIfEligible(
+        AppOpenAdService.instance.onAppResumed(
           adsEnabled: ref.read(showAdsProvider),
         );
       }

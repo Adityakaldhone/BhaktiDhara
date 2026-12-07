@@ -544,6 +544,18 @@ const _vitthalEntries = <_SongDiscoveryEntry>[
     accentColorHex: '#8E24AA',
     deityEmoji: '🙏',
   ),
+  _SongDiscoveryEntry(
+    songId: 'vitthal_yt_106',
+    sourceCatalog: kVitthalSongsCatalog,
+    deity: 'Lord Vitthal',
+    deityHi: 'श्री विट्ठल',
+    deityMr: 'श्री विठ्ठल',
+    titleHi: 'जनाबाई आणि भगवान विठ्ठल यांची हृदयस्पर्शी कथा',
+    tags: ['Bhajan', 'Vitthal'],
+    accentColorHex: '#8E24AA',
+    deityEmoji: '🙏',
+    recordingLanguage: 'mr',
+  ),
 ];
 
 const _lakshmiEntries = <_SongDiscoveryEntry>[

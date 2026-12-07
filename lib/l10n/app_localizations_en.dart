@@ -61,6 +61,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHome => 'Home';
 
   @override
+  String get navBhandar => 'Bhandar';
+
+  @override
   String get navHoroscope => 'Horoscope';
 
   @override

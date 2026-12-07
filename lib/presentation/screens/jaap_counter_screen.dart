@@ -7,11 +7,13 @@ import '../../core/theme/theme.dart';
 import '../../data/datasources/jaap_mantra_catalog.dart';
 import '../../domain/entities/jaap_mantra.dart';
 import '../../domain/entities/jaap_progress.dart';
+import '../../domain/rights/content_rights_policy.dart';
 import '../../services/backend_service.dart';
 import '../../services/jaap_chant_engine.dart';
 import '../../services/jaap_feedback_service.dart';
 import '../jaap/jaap_colors.dart';
 import '../jaap/jaap_strings.dart';
+import '../providers/content_rights_provider.dart';
 import '../providers/jaap_providers.dart';
 import '../providers/locale_provider.dart';
 import '../widgets/jaap/diya_lamp.dart';
@@ -408,7 +410,10 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
     );
   }
 
+  static const _mantraUnavailable = 'Lyrics unavailable · बोल उपलब्ध नहीं हैं';
+
   Widget _buildLongMantraCard(JaapMantra mantra) {
+    final rights = jaapVerdict(ref.watch(contentRightsProvider), mantra);
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 4, 20, 0),
       constraints: const BoxConstraints(maxHeight: 110),
@@ -419,7 +424,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
       ),
       child: SingleChildScrollView(
         child: Text(
-          mantra.devanagari,
+          rights.lyricsShown ? mantra.devanagari : _mantraUnavailable,
           textAlign: TextAlign.center,
           style: GoogleFonts.notoSansDevanagari(
             fontSize: 19,
@@ -438,6 +443,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
         : (jaap.showWelcomeBack ? s.welcomeBack : null);
     const total = JaapProgress.beadsPerMala;
     final showStartHint = jaap.sessionCount == 0 || _chant != _ChantState.off;
+    final rights = jaapVerdict(ref.watch(contentRightsProvider), mantra);
 
     return GestureDetector(
       key: const ValueKey('jaap-tap-zone'),
@@ -451,7 +457,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Text(
-                mantra.devanagari,
+                rights.lyricsShown ? mantra.devanagari : _mantraUnavailable,
                 textAlign: TextAlign.center,
                 style: GoogleFonts.notoSansDevanagari(
                   fontSize: 30,
@@ -462,7 +468,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
               ),
             ),
             Text(
-              mantra.transliteration,
+              rights.romanShown ? mantra.transliteration : '',
               textAlign: TextAlign.center,
               style: GoogleFonts.mukta(
                 fontSize: 17,

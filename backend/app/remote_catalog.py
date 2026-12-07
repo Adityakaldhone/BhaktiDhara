@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import aiosqlite
@@ -12,9 +13,61 @@ from app.database import DB_PATH, utc_now_iso
 
 
 REQUIRED_AARTI_FIELDS = ("id", "title", "deity", "youtubeVideoId", "lyrics")
-DEFAULT_AARTI_SORT_PINS: Dict[str, int] = {
-    "vishnu_om_jai_jagdish_hare": -10,
+AARTI_TYPE_TAGS = {
+    "aarti",
+    "kakad aarti",
+    "kakadaarti",
+    "dhoop aarti",
+    "deeparti",
+    "karpuraarti",
 }
+
+
+def is_aarti_type(tags: Any) -> bool:
+    if not isinstance(tags, list):
+        return False
+    return any(str(t).strip().lower() in AARTI_TYPE_TAGS for t in tags)
+
+
+def default_language_sort_order(language: str, is_aarti: bool, offset: int = 0) -> int:
+    """Orders each deity's devotionals: Hindi -> Marathi -> unknown -> other (aarti first)."""
+    code = (language or "").strip().lower()
+    if code == "hi":
+        lang_band = 10000
+    elif code == "mr":
+        lang_band = 20000
+    elif code == "":
+        lang_band = 30000
+    else:
+        lang_band = 40000
+    type_band = 0 if is_aarti else 5000
+    bounded_offset = max(0, min(4998, int(offset)))
+    return lang_band + type_band + bounded_offset
+
+
+def _load_default_aarti_sort_pins() -> Dict[str, int]:
+    pins: Dict[str, int] = {"vishnu_om_jai_jagdish_hare": -10}
+    defaults_path = Path(__file__).with_name("bundled_aarti_defaults.json")
+    if not defaults_path.exists():
+        return pins
+    try:
+        raw = json.loads(defaults_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return pins
+    if not isinstance(raw, dict):
+        return pins
+    for aarti_id, meta in raw.items():
+        if aarti_id == "vishnu_om_jai_jagdish_hare" or not isinstance(meta, dict):
+            continue
+        pins[str(aarti_id)] = default_language_sort_order(
+            str(meta.get("language") or ""),
+            bool(meta.get("isAarti")),
+            int(meta.get("seq") or 0),
+        )
+    return pins
+
+
+DEFAULT_AARTI_SORT_PINS: Dict[str, int] = _load_default_aarti_sort_pins()
 
 
 def _as_bool(value: Any, default: bool = True) -> bool:
@@ -101,6 +154,8 @@ def validate_aarti_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
     if language:
         out["language"] = language
+    if _as_bool(payload.get("lyricsWithheld"), False):
+        out["lyricsWithheld"] = True
     return out
 
 
@@ -448,7 +503,13 @@ async def public_catalog_payload() -> Tuple[Dict[str, Any], str]:
     aarti_sort: Dict[str, int] = dict(DEFAULT_AARTI_SORT_PINS)
     deity_sort: Dict[str, int] = {}
     for row in aartis_rows:
-        aarti_sort[row["id"]] = int(row.get("sortOrder") or 0)
+        payload = row.get("aarti") or {}
+        raw_order = int(row.get("sortOrder") or 0)
+        aarti_sort[row["id"]] = default_language_sort_order(
+            str(payload.get("language") or ""),
+            is_aarti_type(payload.get("tags")),
+            2000 + max(-2000, min(2998, raw_order)),
+        )
     for row in deities_rows:
         deity_sort[row["key"]] = int(row.get("sortOrder") or 0)
     for ov in overrides:
@@ -469,7 +530,8 @@ async def public_catalog_payload() -> Tuple[Dict[str, Any], str]:
         payload["sortOrder"] = deity_sort.get(row["key"], int(row.get("sortOrder") or 0))
         deities.append(payload)
 
-    stamp_parts = [f"a:{r['id']}:{r['updatedAt']}:{r['sortOrder']}" for r in aartis_rows]
+    stamp_parts = ["lang-sort-v1"]
+    stamp_parts += [f"a:{r['id']}:{r['updatedAt']}:{r['sortOrder']}" for r in aartis_rows]
     stamp_parts += [f"d:{r['key']}:{r['updatedAt']}:{r.get('sortOrder', 0)}" for r in deities_rows]
     stamp_parts += [f"o:{o['targetType']}:{o['targetId']}:{o['sortOrder']}" for o in overrides]
     version_src = "|".join(stamp_parts) if stamp_parts else "empty"

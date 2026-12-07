@@ -54,7 +54,13 @@ android/key.properties
 backend/.env
 backend/data/
 *.db
+*.db-shm
+*.db-wal
 *service-account*.json
+
+# Copyright review: private review CSVs, claimant evidence and the PII key
+exports/private/
+backend/private/
 
 # Local competitor analysis exports (do not commit)
 analysis/

@@ -66,6 +66,17 @@ class AartiItem {
   /// Sentinel meaning "no explicit admin order" (keeps relative catalog order).
   static const int unsetSortOrder = 1000000;
 
+  /// Written text was withheld by the copyright review policy (paused,
+  /// awaiting approval or not covered). The page shows "Lyrics unavailable".
+  final bool lyricsWithheld;
+
+  /// False when the text may be displayed but not used in search previews.
+  final bool lyricsSearchable;
+
+  /// The server removed the video (a video or page pause). A bundled copy of
+  /// the same song must not put the player back.
+  final bool videoWithheld;
+
   const AartiItem({
     required this.id,
     required this.title,
@@ -87,6 +98,9 @@ class AartiItem {
     this.aboutMr = '',
     this.language = '',
     this.sortOrder = unsetSortOrder,
+    this.lyricsWithheld = false,
+    this.lyricsSearchable = true,
+    this.videoWithheld = false,
   });
 
   factory AartiItem.fromJson(Map<String, dynamic> json) {
@@ -140,6 +154,9 @@ class AartiItem {
       aboutMr: (json['aboutMr'] as String?)?.trim() ?? '',
       language: (json['language'] as String?)?.trim().toLowerCase() ?? '',
       sortOrder: parsedOrder,
+      lyricsWithheld: json['lyricsWithheld'] == true,
+      lyricsSearchable: json['lyricsSearchable'] != false,
+      videoWithheld: json['videoWithheld'] == true,
     );
   }
 
@@ -164,6 +181,9 @@ class AartiItem {
     'aboutMr': aboutMr,
     if (language.isNotEmpty) 'language': language,
     'sortOrder': sortOrder,
+    if (lyricsWithheld) 'lyricsWithheld': true,
+    if (!lyricsSearchable) 'lyricsSearchable': false,
+    if (videoWithheld) 'videoWithheld': true,
   };
 
   AartiItem copyWithSortOrder(int order) => AartiItem(
@@ -187,13 +207,49 @@ class AartiItem {
     aboutMr: aboutMr,
     language: language,
     sortOrder: order,
+    lyricsWithheld: lyricsWithheld,
+    lyricsSearchable: lyricsSearchable,
+    videoWithheld: videoWithheld,
+  );
+
+  AartiItem copyWithRights({
+    List<LyricStanza>? lyrics,
+    String? youtubeVideoId,
+    List<String>? backupVideoIds,
+    bool? lyricsWithheld,
+    bool? lyricsSearchable,
+    bool? videoWithheld,
+  }) => AartiItem(
+    id: id,
+    title: title,
+    titleHi: titleHi,
+    titleMr: titleMr,
+    deity: deity,
+    deityHi: deityHi,
+    deityMr: deityMr,
+    singer: singer,
+    youtubeVideoId: youtubeVideoId ?? this.youtubeVideoId,
+    backupVideoIds: backupVideoIds ?? this.backupVideoIds,
+    durationText: durationText,
+    lyrics: lyrics ?? this.lyrics,
+    accentColorHex: accentColorHex,
+    deityEmoji: deityEmoji,
+    tags: tags,
+    about: about,
+    aboutHi: aboutHi,
+    aboutMr: aboutMr,
+    language: language,
+    sortOrder: sortOrder,
+    lyricsWithheld: lyricsWithheld ?? this.lyricsWithheld,
+    lyricsSearchable: lyricsSearchable ?? this.lyricsSearchable,
+    videoWithheld: videoWithheld ?? this.videoWithheld,
   );
 
   bool get isValidRemote =>
       id.isNotEmpty &&
       title.isNotEmpty &&
       deity.isNotEmpty &&
-      (youtubeVideoId.isNotEmpty || lyrics.isNotEmpty);
+      (youtubeVideoId.isNotEmpty || lyrics.isNotEmpty || lyricsWithheld);
 
   /// True when any tag classifies this devotional as an aarti (including
   /// Kakad Aarti, Dhoop Aarti, Deeparti, Karpuraarti).

@@ -87,18 +87,45 @@ class RemoteDevotionalCatalog {
 }
 
 /// Local ids win on conflict; remotes append. [sort] pins then order the list.
+///
+/// A remote item that the server has withheld overrides the bundled copy of
+/// the same id. Otherwise reopening the song would put the bundled Hindi and
+/// Roman text back after `GET /api/v1/catalog` had removed it.
 List<AartiItem> mergeAartiCatalogs(
   List<AartiItem> local,
   List<AartiItem> remote, {
   Map<String, int> aartiSort = const {},
 }) {
-  final localIds = <String>{for (final item in local) item.id};
+  final remoteById = <String, AartiItem>{for (final item in remote) item.id: item};
+  final localIds = <String>{};
   final merged = <AartiItem>[
-    ...local,
+    for (final item in local)
+      if (localIds.add(item.id))
+        remoteById.containsKey(item.id)
+            ? applyRemoteRightsHold(item, remoteById[item.id]!)
+            : item,
     for (final item in remote)
-      if (!localIds.contains(item.id)) item,
+      if (localIds.add(item.id)) item,
   ];
   return applyAartiSortOrder(merged, aartiSort);
+}
+
+/// Keeps the bundled page, but copies a server hold onto it.
+AartiItem applyRemoteRightsHold(AartiItem bundled, AartiItem remote) {
+  if (!remote.lyricsWithheld && !remote.videoWithheld) return bundled;
+  return bundled.copyWithRights(
+    lyrics: remote.lyricsWithheld ? const [] : null,
+    lyricsWithheld: remote.lyricsWithheld ? true : null,
+    youtubeVideoId: remote.videoWithheld
+        ? ''
+        : (remote.youtubeVideoId.trim().isNotEmpty
+              ? remote.youtubeVideoId
+              : null),
+    backupVideoIds: remote.videoWithheld
+        ? const []
+        : (remote.backupVideoIds.isNotEmpty ? remote.backupVideoIds : null),
+    videoWithheld: remote.videoWithheld ? true : null,
+  );
 }
 
 List<BhaktiDeity> mergeDeityCatalogs(
@@ -154,7 +181,18 @@ BhaktiDeity _mergeLocalWithRemoteDeity(BhaktiDeity local, BhaktiDeity remote) {
   );
 }
 
-/// Applies admin sort pins and sorts ascending (stable for unset).
+/// Language priority inside each deity's devotional list:
+/// Hindi (`hi`) -> Marathi (`mr`) -> unspecified (`''`) -> other languages.
+int defaultAartiLanguageRank(AartiItem item) =>
+    switch (item.language.trim().toLowerCase()) {
+      'hi' => 0,
+      'mr' => 1,
+      '' => 2,
+      _ => 3,
+    };
+
+/// Applies admin sort pins and sorts ascending, falling back to language priority
+/// (`hi` -> `mr` -> unspecified -> other) then aarti-first order for ties.
 List<AartiItem> applyAartiSortOrder(
   List<AartiItem> items,
   Map<String, int> aartiSort,
@@ -171,7 +209,14 @@ List<AartiItem> applyAartiSortOrder(
   ];
   indexed.sort((a, b) {
     final byOrder = a.$2.sortOrder.compareTo(b.$2.sortOrder);
-    return byOrder != 0 ? byOrder : a.$1.compareTo(b.$1);
+    if (byOrder != 0) return byOrder;
+    final byLang = defaultAartiLanguageRank(
+      a.$2,
+    ).compareTo(defaultAartiLanguageRank(b.$2));
+    if (byLang != 0) return byLang;
+    final byType = (a.$2.isAarti ? 0 : 1).compareTo(b.$2.isAarti ? 0 : 1);
+    if (byType != 0) return byType;
+    return a.$1.compareTo(b.$1);
   });
   return [for (final e in indexed) e.$2];
 }

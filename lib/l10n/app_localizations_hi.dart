@@ -61,6 +61,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get navHome => 'मुख्य';
 
   @override
+  String get navBhandar => 'भंडार';
+
+  @override
   String get navHoroscope => 'राशिफल';
 
   @override

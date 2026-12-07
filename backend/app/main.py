@@ -46,6 +46,7 @@ from app.database import (
     update_user,
     delete_user,
     get_engagement,
+    get_search_analytics,
     list_deity_requests,
     list_app_feedback,
     mark_deity_request_notified,
@@ -107,6 +108,15 @@ from app.gemini_service import consult_vedic_ai, get_cached_horoscope
 from app.greetings import init_greetings_db, public_router as greetings_public_router, build_admin_router as build_greetings_admin_router
 from app.granth import router as granth_router
 from app.voice_agent.router import router as voice_router
+from app.rights.inventory import WEB_LYRIC_PAGES
+from app.rights.router import (
+    build_router as build_rights_router,
+    filter_public_catalog,
+    init_rights,
+    on_remote_aarti_saved,
+    render_web_lyrics,
+    run_rights_reminders,
+)
 from app.remote_catalog import (
     public_catalog_payload,
     list_remote_aartis,
@@ -140,6 +150,10 @@ async def lifespan(app: FastAPI):
     # 1. Initialize SQLite Database
     await init_db()
     await init_greetings_db()
+    try:
+        logger.info("Copyright review index: %s", await init_rights())
+    except Exception:
+        logger.exception("Copyright review init failed; pauses and review gates are NOT applied until fixed")
     logger.info("SQLite Database initialized.")
     if ADMIN_SECRET == DEFAULT_ADMIN_SECRET:
         logger.warning("ADMIN_SECRET is still the default value. Set a strong secret in .env!")
@@ -152,6 +166,15 @@ async def lifespan(app: FastAPI):
         replace_existing=True,
         max_instances=1,
         misfire_grace_time=3600,
+    )
+    scheduler.add_job(
+        run_rights_reminders,
+        trigger="interval",
+        minutes=15,
+        id="rights_case_reminders",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
     )
     scheduler.add_job(
         run_due_push_campaigns,
@@ -300,6 +323,7 @@ app.include_router(greetings_public_router)
 app.include_router(build_greetings_admin_router(require_admin))
 app.include_router(granth_router)
 app.include_router(voice_router)
+app.include_router(build_rights_router(require_admin))
 
 
 # ── Models ───────────────────────────────────────────────────────────────────
@@ -349,6 +373,16 @@ class TelemetryEvent(BaseModel):
 class TelemetryEventBatch(BaseModel):
     deviceId: str
     events: List[TelemetryEvent]
+
+
+class SearchTelemetryRequest(BaseModel):
+    deviceId: str = Field(..., min_length=1, max_length=64)
+    query: str = Field(..., min_length=1, max_length=200)
+    resultsCount: int = Field(0, ge=0)
+    granthCount: int = Field(0, ge=0)
+    locale: str = Field("en", max_length=16)
+    source: str = Field("typed", max_length=32)
+    region: str = Field("", max_length=32)
 
 
 class UserUpdateRequest(BaseModel):
@@ -519,11 +553,29 @@ async def assetlinks_json():
 
 
 
+_WEB_LYRIC_FILES = {filename: path for path, filename in WEB_LYRIC_PAGES.items()}
+
+
+@app.get("/ganesh-aarti", include_in_schema=False)
+@app.get("/ganesh-aarti.html", include_in_schema=False)
+@app.get("/shiv-aarti", include_in_schema=False)
+@app.get("/shiv-aarti.html", include_in_schema=False)
+@app.get("/hanuman-chalisa", include_in_schema=False)
+@app.get("/hanuman-chalisa.html", include_in_schema=False)
+async def web_lyrics_page(request: Request):
+    path = request.url.path.removesuffix(".html")
+    return await render_web_lyrics(path)
+
+
 @app.get("/static/{file_path:path}", include_in_schema=False)
 async def serve_static_asset(file_path: str):
     target = (STATIC_DIR / file_path).resolve()
     if not str(target).startswith(str(STATIC_DIR.resolve())):
         raise HTTPException(status_code=403, detail="Access denied")
+    if target.name in _WEB_LYRIC_FILES:
+        return await render_web_lyrics(_WEB_LYRIC_FILES[target.name])
+    if target.name in ("rights-admin.html", "copyright-report.html"):
+        raise HTTPException(status_code=404, detail="Static asset not found")
     if target.exists() and target.is_file():
         return FileResponse(target)
     raise HTTPException(status_code=404, detail="Static asset not found")
@@ -714,6 +766,36 @@ async def telemetry_event_endpoint(payload: TelemetryEventBatch):
     return {"status": "ok"}
 
 
+@app.post("/api/v1/telemetry/search")
+async def telemetry_search_endpoint(payload: SearchTelemetryRequest):
+    """Records a Home-tab search query so admin can see what devotees look for."""
+    clean_query = " ".join(payload.query.split()).strip()[:120]
+    if not clean_query:
+        return {"status": "ignored"}
+    results_cnt = max(0, int(payload.resultsCount or 0))
+    granth_cnt = max(0, int(payload.granthCount or 0))
+    await record_events(
+        payload.deviceId.strip()[:64],
+        [
+            {
+                "name": "home_search",
+                "props": {
+                    "item": clean_query,
+                    "query": clean_query,
+                    "results_count": results_cnt,
+                    "granth_count": granth_cnt,
+                    "total_results": results_cnt + granth_cnt,
+                    "locale": (payload.locale or "en").strip()[:16],
+                    "source": (payload.source or "typed").strip()[:32],
+                    "region": (payload.region or "").strip()[:32],
+                },
+                "ts": datetime.now(timezone.utc).isoformat(),
+            }
+        ],
+    )
+    return {"status": "ok"}
+
+
 @app.post("/api/v1/telemetry/push-token")
 async def push_token_endpoint(payload: PushTokenRequest):
     """Registers the device's FCM token so it can be targeted from the admin dashboard."""
@@ -736,13 +818,13 @@ async def public_config_endpoint():
 async def public_catalog_endpoint(request: Request):
     """Remote aartis + deities merged by the app on top of the bundled catalog."""
     body, etag = await public_catalog_payload()
+    # Withheld text and paused videos never leave the server; the ETag changes with the rights policy.
+    body, etag = await filter_public_catalog(body, etag, request)
+    headers = {"ETag": etag, "Cache-Control": "private, max-age=60", "Vary": "CF-IPCountry"}
     if_none_match = (request.headers.get("if-none-match") or "").strip()
     if if_none_match and if_none_match == etag:
-        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "public, max-age=60"})
-    return JSONResponse(
-        content=body,
-        headers={"ETag": etag, "Cache-Control": "public, max-age=60"},
-    )
+        return Response(status_code=304, headers=headers)
+    return JSONResponse(content=body, headers=headers)
 
 
 @app.get("/api/v1/announcements")
@@ -970,6 +1052,14 @@ async def admin_user_delete_endpoint(device_id: str):
 @app.get("/api/v1/admin/engagement", dependencies=admin)
 async def admin_engagement_endpoint(days: int = Query(7, ge=1, le=180), event: str = ""):
     return await get_engagement(days, event)
+
+
+@app.get("/api/v1/admin/searches", dependencies=admin)
+async def admin_searches_endpoint(
+    days: int = Query(30, ge=1, le=180),
+    limit: int = Query(50, ge=1, le=200),
+):
+    return await get_search_analytics(days, limit)
 
 
 @app.get("/api/v1/admin/deity-requests", dependencies=admin)
@@ -1372,6 +1462,8 @@ async def admin_catalog_aarti_upsert(aarti_id: str, payload: RemoteAartiUpsert):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     await log_admin_action("upsert_remote_aarti", aarti_id[:80])
+    # New or edited lyrics stay unpublished until a reviewer records documented approval.
+    row["rights"] = await on_remote_aarti_saved(row)
     return row
 
 
@@ -1585,7 +1677,8 @@ async def admin_database_download_endpoint():
     """Consistent SQLite snapshot of the live app DB (WAL-safe via backup API).
 
     Voice / model-training DBs are not included — this is only [DB_PATH]
-    (`bhaktidhara.db` by default).
+    (`bhaktidhara.db` by default). Copyright claimant details and evidence
+    metadata are encrypted with the rights PII key, which is not in the DB.
     """
     # Local import keeps the module load light when admin tools are unused.
     import aiosqlite

@@ -26,7 +26,7 @@ void main() {
 
   group('Dashboard Navbar & Language Dropdown Tests', () {
     testWidgets(
-      'Dashboard navbar has 5 tabs (Home, Bhajan, Horoscope, Panchang, More)',
+      'Dashboard navbar has 5 tabs (Home, Mandir, Horoscope, Bhandar, More)',
       (WidgetTester tester) async {
         await tester.pumpWidget(
           ProviderScope(
@@ -61,11 +61,10 @@ void main() {
         expect(navBar.items[1].label, 'मंदिर');
         expect(navBar.items[2].icon, isA<Icon>());
         expect((navBar.items[2].icon as Icon).icon, Icons.auto_awesome);
+        expect(navBar.items[2].label, 'राशीभविष्य');
         expect(navBar.items[3].icon, isA<Icon>());
-        expect(
-          (navBar.items[3].icon as Icon).icon,
-          Icons.calendar_month_rounded,
-        );
+        expect((navBar.items[3].icon as Icon).icon, Icons.spa_outlined);
+        expect(navBar.items[3].label, 'भांडार');
         expect(
           (navBar.items[4].icon as Icon).icon,
           Icons.dashboard_customize_outlined,
@@ -173,12 +172,12 @@ void main() {
 
         final context = tester.element(find.byType(MandirDashboardScreen));
         final l10n = AppLocalizations.of(context)!;
-        // Simple compact AppBar shows Om + BhaktiDhara + notifications + language without SliverAppBar or Sacred Collection title.
+        // Simple compact AppBar shows Om + भक्तिधारा + notifications + language without SliverAppBar or Sacred Collection title.
         expect(find.byType(SliverAppBar), findsNothing);
         expect(find.text(l10n.appTagline), findsNothing);
         expect(find.text(l10n.appSubtitle), findsNothing);
         expect(find.text(l10n.sacredCollection), findsNothing);
-        expect(find.text(l10n.appTitle), findsOneWidget);
+        expect(find.text('भक्तिधारा'), findsOneWidget);
         expect(find.byType(HomeNotificationsButton), findsOneWidget);
         expect(find.text('Language: English'), findsOneWidget);
         expect(find.byType(SliverGrid), findsOneWidget);
@@ -190,8 +189,8 @@ void main() {
         );
         expect(find.text('Read · Listen'), findsNothing);
 
-        final titleCenterY = tester.getCenter(find.text(l10n.appTitle)).dy;
-        final titleTop = tester.getTopLeft(find.text(l10n.appTitle)).dy;
+        final titleCenterY = tester.getCenter(find.text('भक्तिधारा')).dy;
+        final titleTop = tester.getTopLeft(find.text('भक्तिधारा')).dy;
         expect(
           (tester.getCenter(find.byType(HomeNotificationsButton)).dy -
                   titleCenterY)
@@ -208,7 +207,7 @@ void main() {
         await pumpDashboard(tester);
 
         // AppBar title + controls and pinned search stay fixed after scrolling.
-        expect(tester.getTopLeft(find.text(l10n.appTitle)).dy, titleTop);
+        expect(tester.getTopLeft(find.text('भक्तिधारा')).dy, titleTop);
         expect(find.byType(HomeNotificationsButton), findsOneWidget);
         expect(find.text('Language: English'), findsOneWidget);
         expect(find.text(l10n.searchHint), findsOneWidget);

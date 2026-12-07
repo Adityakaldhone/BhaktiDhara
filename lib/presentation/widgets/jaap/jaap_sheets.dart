@@ -6,9 +6,11 @@ import '../../../core/theme/theme.dart';
 import '../../../data/datasources/jaap_mantra_catalog.dart';
 import '../../../domain/entities/jaap_mantra.dart';
 import '../../../domain/entities/jaap_progress.dart';
+import '../../../domain/rights/content_rights_policy.dart';
 import '../../../services/ad_units.dart';
 import '../../jaap/jaap_colors.dart';
 import '../../jaap/jaap_strings.dart';
+import '../../providers/content_rights_provider.dart';
 import '../../providers/jaap_providers.dart';
 import '../app_banner_ad.dart';
 
@@ -93,7 +95,14 @@ class JaapMantraTile extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        mantra.devanagari.split('\n').first,
+                        jaapVerdict(
+                              ProviderScope.containerOf(
+                                context,
+                              ).read(contentRightsProvider),
+                              mantra,
+                            ).lyricsShown
+                            ? mantra.devanagari.split('\n').first
+                            : 'बोल उपलब्ध नहीं हैं',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.notoSansDevanagari(

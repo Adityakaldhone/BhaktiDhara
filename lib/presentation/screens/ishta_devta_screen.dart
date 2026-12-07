@@ -12,6 +12,7 @@ import '../../domain/entities/bhakti_deity.dart';
 import '../../domain/logic/deity_picker_sections.dart';
 import '../../domain/logic/indian_states.dart';
 import '../../domain/logic/ishta_devta.dart';
+import '../../features/mandir/screens/real_garbhagriha_screen.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/ad_units.dart';
 import '../../services/app_open_ad_service.dart';
@@ -100,23 +101,33 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
     super.dispose();
   }
 
-  void _openDashboard(NavigatorState nav) {
+  void _openDashboard(NavigatorState nav, {bool enterMandir = true}) {
     if (!widget.changing) {
       final adsEnabled = ref.read(showAdsProvider);
-      if (AppOpenAdService.instance.canShowNow(adsEnabled: adsEnabled)) {
-        AppOpenAdService.instance.showForNewUser(adsEnabled: adsEnabled).then((
-          _,
-        ) {
-          if (mounted) {
-            nav.pushReplacement(
-              MaterialPageRoute(builder: (_) => const MandirDashboardScreen()),
-            );
-          }
-        });
+      AppOpenAdService.instance.preload(adsEnabled: adsEnabled);
+      if (enterMandir) {
+        AppOpenAdService.instance.setOnboardingPending(true);
+        nav.pushReplacement(
+          PageRouteBuilder<void>(
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: (_, _, _) =>
+                const MandirDashboardScreen(deferStartupPermissions: true),
+          ),
+        );
+        nav.push(
+          PageRouteBuilder<void>(
+            transitionDuration: const Duration(milliseconds: 320),
+            reverseTransitionDuration: const Duration(milliseconds: 260),
+            pageBuilder: (_, _, _) =>
+                const RealGarbhagrihaScreen(fromOnboarding: true),
+            transitionsBuilder: (_, animation, _, child) =>
+                FadeTransition(opacity: animation, child: child),
+          ),
+        );
         return;
       }
       AppOpenAdService.instance.setOnboardingPending(false);
-      AppOpenAdService.instance.preload(adsEnabled: adsEnabled);
     }
     nav.pushReplacement(
       MaterialPageRoute(builder: (_) => const MandirDashboardScreen()),
@@ -125,7 +136,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
 
   void _skip(BuildContext context) {
     BackendService.trackEvent('ishta_skipped');
-    _openDashboard(Navigator.of(context));
+    _openDashboard(Navigator.of(context), enterMandir: false);
   }
 
   Future<void> _select(

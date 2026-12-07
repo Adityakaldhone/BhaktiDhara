@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -62,6 +63,7 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
   late final TextEditingController _nameController;
   final TextEditingController _youtubeController = TextEditingController();
   XFile? _image;
+  Uint8List? _imageBytes;
   bool _submitting = false;
 
   @override
@@ -85,7 +87,14 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
         maxHeight: 1600,
         imageQuality: 85,
       );
-      if (file != null && mounted) setState(() => _image = file);
+      if (file == null) return;
+      final bytes = kIsWeb ? await file.readAsBytes() : null;
+      if (mounted) {
+        setState(() {
+          _image = file;
+          _imageBytes = bytes;
+        });
+      }
     } catch (_) {}
   }
 
@@ -106,6 +115,8 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
       source: source,
       youtubeUrl: _youtubeController.text,
       imagePath: _image?.path,
+      imageBytes: _imageBytes,
+      imageFilename: _image?.name,
     );
 
     if (!mounted) return;
@@ -319,12 +330,21 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
                 const SizedBox(height: 10),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.file(
-                    File(_image!.path),
-                    height: 120,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
+                  child: kIsWeb && _imageBytes != null
+                      ? Image.memory(
+                          _imageBytes!,
+                          height: 120,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        )
+                      : kIsWeb
+                      ? const SizedBox.shrink()
+                      : Image.file(
+                          File(_image!.path),
+                          height: 120,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        ),
                 ),
               ],
               const SizedBox(height: 18),

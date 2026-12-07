@@ -244,8 +244,15 @@ class SubscriptionService {
     );
 
     // In unit/widget tests, always simulate:
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
       return simulatePurchase(plan);
+    }
+
+    if (kIsWeb) {
+      const reason =
+          'Subscriptions can be purchased inside the BhaktiDhara Android or iOS app.';
+      lastErrorMessage = reason;
+      throw Exception(reason);
     }
 
     // 1. Ensure Google Play Billing is connected and purchase stream is attached
@@ -265,7 +272,7 @@ class SubscriptionService {
       lastErrorMessage = lastErrorMessage == _slowPlayMessage ? _slowPlayMessage : reason;
 
       // In debug mode on non-Android (simulator/web), allow fallback to simulation:
-      if (kDebugMode && !Platform.isAndroid) {
+      if (kDebugMode && !kIsWeb && !Platform.isAndroid) {
         debugPrint(
           '[SubscriptionService] Falling back to simulation for ${plan.productId} (Debug/Non-Android)',
         );
@@ -301,7 +308,7 @@ class SubscriptionService {
 
     // 5. Construct Google Play purchase params with best offerToken (Free Trial prioritized)
     PurchaseParam purchaseParam;
-    if (Platform.isAndroid && storeProduct is GooglePlayProductDetails) {
+    if (!kIsWeb && Platform.isAndroid && storeProduct is GooglePlayProductDetails) {
       final selected = _selectOfferForPlan(plan, matchingProducts);
       final selectedOfferToken = selected?.offer.offerIdToken ??
           storeProduct.offerToken ??

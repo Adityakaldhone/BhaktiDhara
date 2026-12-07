@@ -104,8 +104,10 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
 
       await tester.pumpWidget(
-        const MaterialApp(
-          home: BalumamaSongsScreen(),
+        const ProviderScope(
+          child: MaterialApp(
+            home: BalumamaSongsScreen(),
+          ),
         ),
       );
       await tester.pump();

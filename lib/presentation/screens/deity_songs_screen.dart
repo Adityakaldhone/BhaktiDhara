@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../domain/entities/devotional_song_item.dart';
+import '../providers/content_rights_provider.dart';
 import 'deity_video_watch_screen.dart';
 
 /// Common reusable YouTube Search Results style screen for devotional songs.
 /// Displays devotional songs with search bar, filter chips,
 /// YouTube-format video cards (16:9 thumbnail, duration badge, channel info, views),
 /// and navigates to [DeityVideoWatchScreen] upon selecting any video.
-class DeitySongsScreen extends StatefulWidget {
+class DeitySongsScreen extends ConsumerStatefulWidget {
   final String deityKey;
   final String title;
   final String searchHint;
@@ -35,10 +37,10 @@ class DeitySongsScreen extends StatefulWidget {
   });
 
   @override
-  State<DeitySongsScreen> createState() => _DeitySongsScreenState();
+  ConsumerState<DeitySongsScreen> createState() => _DeitySongsScreenState();
 }
 
-class _DeitySongsScreenState extends State<DeitySongsScreen> {
+class _DeitySongsScreenState extends ConsumerState<DeitySongsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _selectedCategory = 'All';
   String _searchQuery = '';
@@ -50,7 +52,9 @@ class _DeitySongsScreenState extends State<DeitySongsScreen> {
   }
 
   List<DevotionalSongItem> get _filteredSongs {
+    final rights = ref.watch(contentRightsProvider);
     return widget.songs.where((song) {
+      if (!videoSongAllowed(rights, song)) return false;
       final matchesCategory = _selectedCategory == 'All' ||
           song.category.toLowerCase() == _selectedCategory.toLowerCase();
 

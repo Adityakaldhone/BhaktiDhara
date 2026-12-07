@@ -7,6 +7,7 @@ import '../../domain/entities/bhakti_deity.dart';
 import 'aarti_providers.dart';
 import 'nitya_onboarding_providers.dart';
 import 'remote_catalog_provider.dart';
+import 'content_rights_provider.dart';
 
 /// Bundled + remote deities (local keys win).
 final allBhaktiDeitiesProvider = Provider<List<BhaktiDeity>>((ref) {
@@ -19,7 +20,9 @@ final allBhaktiDeitiesProvider = Provider<List<BhaktiDeity>>((ref) {
 final bhaktiContentProvider = Provider<List<AartiItem>>((ref) {
   final repoCatalog = ref.watch(aartiCatalogProvider).valueOrNull;
   if (repoCatalog != null) return repoCatalog;
-  return ref.watch(remoteCatalogProvider).allAartis;
+  return ref
+      .watch(contentRightsProvider)
+      .applyToCatalog(ref.watch(remoteCatalogProvider).allAartis);
 });
 
 /// Repository for persisting recent deity order.

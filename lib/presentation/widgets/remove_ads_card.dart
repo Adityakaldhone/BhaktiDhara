@@ -49,45 +49,62 @@ class RemoveAdsCard extends ConsumerWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           child: Ink(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [Color(0xFFFFF6E3), Color(0xFFFDE6BE)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: MandirTheme.goldenAccent.withValues(alpha: 0.7),
                 width: 1.1,
               ),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Icon(
-                  Icons.workspace_premium_rounded,
-                  color: MandirTheme.secondaryMaroon,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.mukta(
-                      fontSize: 15.5,
-                      height: 1.15,
-                      fontWeight: FontWeight.w800,
-                      color: MandirTheme.secondaryMaroon,
+                Row(
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: MandirTheme.secondaryMaroon.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: const Icon(
+                        Icons.workspace_premium_rounded,
+                        color: MandirTheme.secondaryMaroon,
+                        size: 18,
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.mukta(
+                          fontSize: 14.5,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                          color: MandirTheme.secondaryMaroon,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3.5,
+                  ),
                   decoration: BoxDecoration(
                     color: MandirTheme.secondaryMaroon,
                     borderRadius: BorderRadius.circular(14),
@@ -95,7 +112,7 @@ class RemoveAdsCard extends ConsumerWidget {
                   child: Text(
                     cta,
                     style: GoogleFonts.mukta(
-                      fontSize: 12.5,
+                      fontSize: 12,
                       height: 1.15,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,

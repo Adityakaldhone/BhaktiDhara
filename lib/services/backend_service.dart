@@ -15,7 +15,20 @@ import '../core/analytics/analytics_service.dart';
 import '../domain/entities/app_remote_config.dart';
 import '../domain/entities/horoscope.dart';
 import '../domain/entities/panchang.dart';
+import '../domain/entities/aarti_item.dart';
 import '../domain/entities/remote_devotional_catalog.dart';
+import '../domain/rights/content_rights_policy.dart';
+
+/// Failed copyright report submission. [statusCode] 0 means no backend,
+/// 429 means too many reports from this connection.
+class CopyrightReportException implements Exception {
+  final int statusCode;
+  final String detail;
+  const CopyrightReportException(this.statusCode, [this.detail = '']);
+
+  @override
+  String toString() => 'CopyrightReportException($statusCode, $detail)';
+}
 
 /// Client service that connects the Flutter app to your Hetzner Python FastAPI backend.
 /// Automatically handles anonymous device telemetry, daily caching, and seamless offline fallbacks.
@@ -409,6 +422,92 @@ class BackendService {
     }
   }
 
+  /// True when no request should leave the device (no backend or under test).
+  static bool get networkCallsDisabled =>
+      backendUrl.trim().isEmpty || _isFlutterTest;
+
+  /// Sends a "Report a copyright concern" form. Returns the case number.
+  /// The report only opens a private case; it never removes content.
+  static Future<String> submitCopyrightReport(
+    Map<String, dynamic> report, {
+    http.Client? client,
+  }) async {
+    if (backendUrl.trim().isEmpty) throw const CopyrightReportException(0);
+    final version = await getAppDisplayVersion();
+    final c = client ?? http.Client();
+    try {
+      final response = await c
+          .post(
+            Uri.parse('${backendUrl.trim()}/api/v1/rights/reports'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({...report, 'surface': 'app', 'appVersion': version}),
+          )
+          .timeout(const Duration(seconds: 20));
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        final number = decoded is Map ? '${decoded['caseNumber'] ?? ''}' : '';
+        if (number.isNotEmpty) return number;
+      }
+      String detail = '';
+      try {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        if (decoded is Map && decoded['detail'] is String) {
+          detail = decoded['detail'] as String;
+        }
+      } catch (_) {}
+      throw CopyrightReportException(response.statusCode, detail);
+    } finally {
+      if (client == null) c.close();
+    }
+  }
+
+  /// Removes text the rights [policy] withholds (or does not clear for
+  /// offline use) from the cached remote catalog on disk.
+  static Future<void> scrubCachedRemoteCatalog(
+    ContentRightsPolicy policy,
+  ) async {
+    if (policy.isNeutral) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_remoteCatalogKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      final map = Map<String, dynamic>.from(decoded);
+      final aartis = map['aartis'];
+      if (aartis is! List) return;
+      var changed = false;
+      final kept = <Object?>[];
+      for (final entry in aartis) {
+        if (entry is! Map) {
+          kept.add(entry);
+          continue;
+        }
+        final item = AartiItem.fromJson(Map<String, dynamic>.from(entry));
+        final verdict = policy.verdictForItem(item);
+        if (!verdict.pageAvailable) {
+          changed = true;
+          continue;
+        }
+        var gated = policy.gateItem(item);
+        if (!verdict.offlineAllowed && gated.lyrics.isNotEmpty) {
+          gated = gated.copyWithRights(lyrics: const [], lyricsWithheld: true);
+        }
+        if (identical(gated, item)) {
+          kept.add(entry);
+        } else {
+          changed = true;
+          kept.add(gated.toJson());
+        }
+      }
+      if (!changed) return;
+      map['aartis'] = kept;
+      await prefs.setString(_remoteCatalogKey, jsonEncode(map));
+      // Forces a full refetch instead of a 304 against the scrubbed copy.
+      await prefs.remove(_remoteCatalogEtagKey);
+    } catch (_) {}
+  }
+
   /// Submits a deity request (optional image + YouTube) to the backend and
   /// records a `deity_requested` telemetry event for the admin panel.
   static Future<void> submitDeityRequest({
@@ -417,6 +516,8 @@ class BackendService {
     String source = '',
     String youtubeUrl = '',
     String? imagePath,
+    Uint8List? imageBytes,
+    String? imageFilename,
   }) async {
     if (backendUrl.trim().isEmpty || _isFlutterTest) return;
     final deviceId = await getAnonymousDeviceId();
@@ -431,7 +532,17 @@ class BackendService {
       ..fields['source'] = source
       ..fields['youtubeUrl'] = youtubeUrl.trim();
 
-    if (imagePath != null && imagePath.isNotEmpty) {
+    if (imageBytes != null && imageBytes.isNotEmpty) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'image',
+          imageBytes,
+          filename: (imageFilename != null && imageFilename.trim().isNotEmpty)
+              ? imageFilename.trim()
+              : 'deity.jpg',
+        ),
+      );
+    } else if (!kIsWeb && imagePath != null && imagePath.isNotEmpty) {
       request.files.add(await http.MultipartFile.fromPath('image', imagePath));
     }
 
@@ -479,6 +590,52 @@ class BackendService {
           .timeout(const Duration(seconds: 5));
     } catch (_) {
       // Analytics must never affect the devotee's experience.
+    }
+  }
+
+  /// Optional test hook for asserting search telemetry payloads without network calls.
+  @visibleForTesting
+  static void Function(Map<String, dynamic> payload)? debugSearchTelemetryObserver;
+
+  /// Sends a Home-tab search query immediately to `/api/v1/telemetry/search`
+  /// so the admin dashboard tracks what devotees search for (including missing items).
+  static void trackHomeSearch(
+    String query, {
+    required int resultsCount,
+    int granthCount = 0,
+    required String locale,
+    String source = 'typed',
+    String region = '',
+  }) {
+    final cleanQuery = query.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (cleanQuery.isEmpty) return;
+
+    final payload = <String, dynamic>{
+      'query': cleanQuery.length > 200 ? cleanQuery.substring(0, 200) : cleanQuery,
+      'resultsCount': resultsCount < 0 ? 0 : resultsCount,
+      'granthCount': granthCount < 0 ? 0 : granthCount,
+      'locale': locale.trim().isEmpty ? 'en' : locale.trim(),
+      'source': source.trim().isEmpty ? 'typed' : source.trim(),
+      'region': region.trim(),
+    };
+    debugSearchTelemetryObserver?.call(payload);
+
+    if (backendUrl.trim().isEmpty || _isFlutterTest) return;
+    unawaited(_postHomeSearch(payload));
+  }
+
+  static Future<void> _postHomeSearch(Map<String, dynamic> payload) async {
+    try {
+      final deviceId = await getAnonymousDeviceId();
+      await http
+          .post(
+            Uri.parse('${backendUrl.trim()}/api/v1/telemetry/search'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'deviceId': deviceId, ...payload}),
+          )
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Search telemetry must never affect search responsiveness or UX.
     }
   }
 

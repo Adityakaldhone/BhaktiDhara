@@ -188,5 +188,70 @@ void main() {
       expect(vishnu, isNotEmpty);
       expect(vishnu.first.id, 'vishnu_om_jai_jagdish_hare');
     });
+
+    test('orders deity items Hindi -> Marathi -> unknown -> other language', () {
+      final items = <AartiItem>[
+        AartiItem.fromJson({
+          'id': 'sa_stotra',
+          'title': 'Sanskrit Stotra',
+          'deity': 'Lord Shiva',
+          'youtubeVideoId': 'vid1',
+          'language': 'sa',
+          'tags': ['Stotra'],
+        }),
+        AartiItem.fromJson({
+          'id': 'unknown_aarti',
+          'title': 'Unknown Language Aarti',
+          'deity': 'Lord Shiva',
+          'youtubeVideoId': 'vid2',
+          'tags': ['Aarti'],
+        }),
+        AartiItem.fromJson({
+          'id': 'mr_bhajan',
+          'title': 'Marathi Bhajan',
+          'deity': 'Lord Shiva',
+          'youtubeVideoId': 'vid3',
+          'language': 'mr',
+          'tags': ['Bhajan'],
+        }),
+        AartiItem.fromJson({
+          'id': 'mr_aarti',
+          'title': 'Marathi Aarti',
+          'deity': 'Lord Shiva',
+          'youtubeVideoId': 'vid4',
+          'language': 'mr',
+          'tags': ['Aarti'],
+        }),
+        AartiItem.fromJson({
+          'id': 'hi_bhajan',
+          'title': 'Hindi Bhajan',
+          'deity': 'Lord Shiva',
+          'youtubeVideoId': 'vid5',
+          'language': 'hi',
+          'tags': ['Bhajan'],
+        }),
+        AartiItem.fromJson({
+          'id': 'hi_aarti',
+          'title': 'Hindi Aarti',
+          'deity': 'Lord Shiva',
+          'youtubeVideoId': 'vid6',
+          'language': 'hi',
+          'tags': ['Aarti'],
+        }),
+      ];
+
+      final sorted = applyAartiSortOrder(items, const {});
+      expect(
+        sorted.map((e) => e.id).toList(),
+        [
+          'hi_aarti',
+          'hi_bhajan',
+          'mr_aarti',
+          'mr_bhajan',
+          'unknown_aarti',
+          'sa_stotra',
+        ],
+      );
+    });
   });
 }

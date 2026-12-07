@@ -1,7 +1,7 @@
 name: nitya_aarti
 description: "BhaktiDhara: Aarti Sangrah"
 publish_to: 'none'
-version: 1.2.30+52
+version: 1.2.31+53
 
 environment:
   sdk: ^3.12.2
@@ -14,7 +14,7 @@ dependencies:
   wakelock_plus: ^1.2.0
 
   # Monetisation — AdMob banners strictly on Dashboard only
-  # v9+ required for Gradle 8 compatibility (v5.x used removed configurations.all API)
+  # v9+ required for Gradle 8 compatibility (v5.x used removed configuragoibtions.all API)
   google_mobile_ads: ^9.1.0
 
   # Bell (ghanti) and conch (shankh) sound effects

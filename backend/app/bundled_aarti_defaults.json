@@ -1,0 +1,2737 @@
+{
+  "hanuman_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 0
+  },
+  "ganesh_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 1
+  },
+  "ganesh_shendur_lal": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 2
+  },
+  "ganesh_jai_ganesh_deva": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 3
+  },
+  "ganesh_ghalin_lotangan": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 4
+  },
+  "ganesh_siddhivinayak": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 5
+  },
+  "ganesh_mangalmurti": {
+    "language": "sa",
+    "isAarti": true,
+    "seq": 6
+  },
+  "shiv_aarti": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 7
+  },
+  "durga_aarti": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 8
+  },
+  "lakshmi_hindi_aarti": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 9
+  },
+  "ganesh_prarambhi_vinati": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 10
+  },
+  "ganesh_sukhkarta": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 11
+  },
+  "ganesh_nana_parimal": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 12
+  },
+  "marathi_ganesh_shendur_lal": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 13
+  },
+  "ganesh_kapol_zarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 14
+  },
+  "ganesh_jay_dev_vakratunda": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 15
+  },
+  "ganesh_shlok": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 16
+  },
+  "ganesh_mantra_pushpanjali": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 17
+  },
+  "marathi_ganesh_ghalin_lotangan": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 18
+  },
+  "vitthal_yuge_atthavis": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 19
+  },
+  "vitthal_yei_ho": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 20
+  },
+  "vitthal_ovalun_ga_maye": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 21
+  },
+  "vitthal_ananta_bhuja": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 22
+  },
+  "vitthal_dashavatar": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 23
+  },
+  "vitthal_kakad_utha": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 24
+  },
+  "vitthal_kakad_bodh": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 25
+  },
+  "vitthal_dhoop_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 26
+  },
+  "vitthal_deeparti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 27
+  },
+  "vitthal_naivedya": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 28
+  },
+  "shiv_lavthavti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 29
+  },
+  "shiv_mangesha": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 30
+  },
+  "shiv_tryambakaraj": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 31
+  },
+  "shiv_karpuraarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 32
+  },
+  "krishna_ovalun_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 33
+  },
+  "krishna_hari_chala_mandira": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 34
+  },
+  "krishna_avatar_gokuli": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 35
+  },
+  "krishna_sahasradeepe": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 36
+  },
+  "krishna_aikoni_kirti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 37
+  },
+  "krishna_bhuvanasundar": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 38
+  },
+  "krishna_kunj_bihari": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 39
+  },
+  "krishna_bhagavad_geeta": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 40
+  },
+  "krishna_bhagwat_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 41
+  },
+  "rama_utkat_sadhuni": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 42
+  },
+  "rama_tribhuvan_mandit": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 43
+  },
+  "rama_swaswaroop": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 44
+  },
+  "rama_ratnanchi_kundale": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 45
+  },
+  "rama_kay_karu_ge_maye": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 46
+  },
+  "rama_parshuram": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 47
+  },
+  "rama_kakad_aarti_3": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 48
+  },
+  "hanuman_satrane": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 49
+  },
+  "datta_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 50
+  },
+  "datta_sripada": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 51
+  },
+  "datta_durmil_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 52
+  },
+  "durga_durge_durghatbhari": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 53
+  },
+  "amba_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 54
+  },
+  "durga_navratri": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 55
+  },
+  "durga_gangamai": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 56
+  },
+  "durga_haritalika": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 57
+  },
+  "mangalagauri_aarti": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 58
+  },
+  "durga_vatsavitri": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 59
+  },
+  "lakshmi_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 60
+  },
+  "santoshi_mata_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 61
+  },
+  "tulsi_mata_aarti_hindi": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 62
+  },
+  "tulsi_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 63
+  },
+  "vishnu_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 64
+  },
+  "satyanarayan_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 65
+  },
+  "ananta_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 66
+  },
+  "panchayatan_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 67
+  },
+  "niranjan_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 68
+  },
+  "venkatesh_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 69
+  },
+  "khandoba_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 70
+  },
+  "shani_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 71
+  },
+  "shani_bhaktan_hitkari_aarti": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 72
+  },
+  "sai_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 73
+  },
+  "sai_datta_avadhuta_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 74
+  },
+  "gajanan_maharaj_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 75
+  },
+  "pasayadan": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 76
+  },
+  "dnyaneshwar_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 77
+  },
+  "tukaram_aarti_1": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 78
+  },
+  "tukaram_aarti_2": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 79
+  },
+  "eknath_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 80
+  },
+  "namdev_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 81
+  },
+  "ramdas_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 82
+  },
+  "dasbodh_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 83
+  },
+  "manobodh_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 84
+  },
+  "sadguru_aarti_1": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 85
+  },
+  "sadguru_aarti_2": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 86
+  },
+  "sadguru_aarti_3": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 87
+  },
+  "santjan_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 88
+  },
+  "atmaram_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 89
+  },
+  "siddhanath_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 90
+  },
+  "renuka_mata_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 91
+  },
+  "balumama_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 92
+  },
+  "gondavalekar_jay_jay_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 93
+  },
+  "gondavalekar_jaydeva_samartha_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 94
+  },
+  "gondavalekar_ovaloo_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 95
+  },
+  "navnath_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 96
+  },
+  "swami_samarth_kakad_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 97
+  },
+  "swami_samarth_avadhuta_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 98
+  },
+  "swami_samarth_sadguru_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 99
+  },
+  "swami_samarth_jai_shri_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 100
+  },
+  "swami_samarth_swami_raja_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 101
+  },
+  "bhairavnath_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 102
+  },
+  "vitthal_chakrapani_karuni_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 103
+  },
+  "chandra_shashinatha_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 104
+  },
+  "narmada_jagadanandi_aarti": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 105
+  },
+  "ganga_jai_gange_mata_aarti": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 106
+  },
+  "vishnu_nrusinha_kadkadile_stambh": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 107
+  },
+  "datta_nrusinh_saraswati_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 108
+  },
+  "datta_gurucharitra_aarti": {
+    "language": "",
+    "isAarti": true,
+    "seq": 109
+  },
+  "durga_shantadurga_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 110
+  },
+  "surya_dinkar_aarti": {
+    "language": "",
+    "isAarti": true,
+    "seq": 111
+  },
+  "gayatri_mantra": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 112
+  },
+  "durga_amhi_chukalo": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 113
+  },
+  "durga_aaicha_jogwa": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 114
+  },
+  "renuka_jay_jay_jagdambe": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 115
+  },
+  "khandoba_mastaki_mugut": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 116
+  },
+  "krishna_vande_gopalam": {
+    "language": "",
+    "isAarti": true,
+    "seq": 117
+  },
+  "krishna_o_kanha_ab_toh_murli": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 118
+  },
+  "vishnu_avadi_gangajale": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 119
+  },
+  "vishnu_om_jai_jagdish_hare": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 120
+  },
+  "nirop_aarti": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 121
+  },
+  "bhairi_bhavani_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 122
+  },
+  "khatushyam_aarti_01": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 123
+  },
+  "khatushyam_aarti_02": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 124
+  },
+  "khatushyam_aarti_03": {
+    "language": "",
+    "isAarti": true,
+    "seq": 125
+  },
+  "mahakal_aarti_01": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 126
+  },
+  "mahakal_aarti_02": {
+    "language": "",
+    "isAarti": true,
+    "seq": 127
+  },
+  "mahakal_aarti_03": {
+    "language": "",
+    "isAarti": true,
+    "seq": 128
+  },
+  "mahakal_aarti_04": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 129
+  },
+  "mahakal_aarti_05": {
+    "language": "",
+    "isAarti": true,
+    "seq": 130
+  },
+  "mahakal_aarti_06": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 131
+  },
+  "mahakal_aarti_07": {
+    "language": "",
+    "isAarti": true,
+    "seq": 132
+  },
+  "tuljabhavani_durge_durgat_bhari": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 133
+  },
+  "tuljabhavani_aai_raja_udo_udo": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 134
+  },
+  "radha_aarti_vrishbhanu_dulari": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 135
+  },
+  "radha_kripa_kataksha": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 136
+  },
+  "banke_bihari_teri_aarti_gaun": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 137
+  },
+  "jyotiba_aarti_changbhala": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 138
+  },
+  "kalbhairav_aarti_jai_bhairav_deva": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 139
+  },
+  "kalbhairav_ashtakam": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 140
+  },
+  "bhajan_achyutam_keshavam": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 141
+  },
+  "bhajan_shri_ram_chandra_kripalu": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 142
+  },
+  "bhajan_raghupati_raghav": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 143
+  },
+  "rama_dhun_shri_ram_jai_ram_1": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 144
+  },
+  "rama_dhun_shri_ram_jai_ram_2": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 145
+  },
+  "rama_dhun_ram_ram": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 146
+  },
+  "bhajan_hare_krishna_mahamantra": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 147
+  },
+  "bhajan_har_har_shambhu": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 148
+  },
+  "bhajan_vitthal_vitthal": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 149
+  },
+  "bhajan_chalo_bulawa_aaya_hai": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 150
+  },
+  "bhajan_pratham_tula_vandito": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 151
+  },
+  "bhajan_mangal_bhavan": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 152
+  },
+  "bhajan_radhe_radhe_govind": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 153
+  },
+  "bhajan_om_namah_shivaya_dhun": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 154
+  },
+  "shiva_shambhu_charane_padi": {
+    "language": "gu",
+    "isAarti": false,
+    "seq": 155
+  },
+  "bhajan_shree_krishna_govind": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 156
+  },
+  "stotra_hanuman_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 157
+  },
+  "stotra_ram_raksha": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 158
+  },
+  "stotra_maruti": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 159
+  },
+  "stotra_shiv_tandav": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 160
+  },
+  "stotra_ganesh_atharvashirsha": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 161
+  },
+  "stotra_mahalakshmi_ashtakam": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 162
+  },
+  "stotra_gananayak_ashtakam": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 163
+  },
+  "stotra_ganapati_stavah": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 164
+  },
+  "stotra_ganesh_divyadurg": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 165
+  },
+  "stotra_ganesh_pancharatnam": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 166
+  },
+  "stotra_sankat_nashan": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 167
+  },
+  "mantra_gayatri": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 168
+  },
+  "mantra_mahamrityunjaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 169
+  },
+  "mantra_ganesh": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 170
+  },
+  "mantra_om_namah_shivaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 171
+  },
+  "mantra_swami_samarth": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 172
+  },
+  "mantra_radha": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 173
+  },
+  "mantra_vasudevaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 174
+  },
+  "mantra_shani": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 175
+  },
+  "mantra_ganapati_mantraksharavali": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 176
+  },
+  "mantra_ganesh_moolamantra_padamala": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 177
+  },
+  "mantra_ganesh_vakratunda": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 178
+  },
+  "mantra_ganesh_shubh_labh": {
+    "language": "",
+    "isAarti": false,
+    "seq": 179
+  },
+  "mantra_ganesh_gayatri": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 180
+  },
+  "mantra_ganesh_maha_moola": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 181
+  },
+  "mantra_ganesh_rinharta": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 182
+  },
+  "mantra_ganesh_haridra": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 183
+  },
+  "mantra_ganesh_heramba": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 184
+  },
+  "mantra_ganesh_ekakshari": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 185
+  },
+  "mantra_ganesh_shadakshara": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 186
+  },
+  "mantra_ganesh_ashtakshara": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 187
+  },
+  "mantra_ganesh_kshipra_prasada": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 188
+  },
+  "chalisa_ganesh": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 189
+  },
+  "chalisa_shiv": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 190
+  },
+  "mantra_hanuman_beej": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 191
+  },
+  "mantra_hanuman_moola": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 192
+  },
+  "mantra_hanuman_gayatri": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 193
+  },
+  "mantra_hanuman_courage_strength": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 194
+  },
+  "mantra_panchmukhi_hanuman_kavach": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 195
+  },
+  "stotra_aanjaney_dwadash_namah": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 196
+  },
+  "stotra_mahabal_hanumat_stuti": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 197
+  },
+  "mantra_navgraha_shanti_hanuman": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 198
+  },
+  "mantra_hanuman_smaran": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 199
+  },
+  "stotra_hanuman_pancharatna": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 200
+  },
+  "mantra_hanuman_vadavanala": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 201
+  },
+  "stotra_hanuman_chalisa_tulsidas": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 202
+  },
+  "stotra_hanuman_bajrang_baan": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 203
+  },
+  "stotra_sankat_mochan_ashtak": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 204
+  },
+  "aarti_hanuman_lala_ki": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 205
+  },
+  "stotra_maruti_bhimrupi": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 206
+  },
+  "stotra_anjaneya_dandakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 207
+  },
+  "stotra_hanuman_dwadash_nama_stotram": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 208
+  },
+  "stotra_hanuman_manojavam": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 209
+  },
+  "stotra_panchmukhi_kavach_sudarshana": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 210
+  },
+  "stotra_ekadashmukhi_hanuman_kavach": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 211
+  },
+  "stotra_hanuman_ashtottara_shatanamavali": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 212
+  },
+  "stotra_anjaneya_mangalashtakam": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 213
+  },
+  "stotra_hanuman_bahuk": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 214
+  },
+  "stotra_hanuman_vadvanal": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 215
+  },
+  "stotra_hanuman_gayatri_mantra": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 216
+  },
+  "stotra_hanuman_mool_mantra": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 217
+  },
+  "stotra_hanumat_pancharatnam_shankara": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 218
+  },
+  "stotra_hanuman_stavan": {
+    "language": "",
+    "isAarti": false,
+    "seq": 219
+  },
+  "stotra_hanuman_sathika": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 220
+  },
+  "stotra_hanuman_raksha_stotram": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 221
+  },
+  "stotra_hanuman_bhujanga_prayata": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 222
+  },
+  "stotra_hanuman_tandav": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 223
+  },
+  "stotra_langoolastra_shatrunjaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 224
+  },
+  "stotra_apaduddharaka_hanumat": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 225
+  },
+  "stotra_ekamukhi_hanuman_kavach": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 226
+  },
+  "aarti_maruti_satrane_uddane": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 227
+  },
+  "stotra_hanumat_stotram_vibhishana": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 228
+  },
+  "stotra_khatushyam_01": {
+    "language": "",
+    "isAarti": false,
+    "seq": 229
+  },
+  "stotra_khatushyam_02": {
+    "language": "",
+    "isAarti": false,
+    "seq": 230
+  },
+  "stotra_khatushyam_03": {
+    "language": "",
+    "isAarti": false,
+    "seq": 231
+  },
+  "stotra_khatushyam_04": {
+    "language": "",
+    "isAarti": false,
+    "seq": 232
+  },
+  "stotra_khatushyam_05": {
+    "language": "",
+    "isAarti": false,
+    "seq": 233
+  },
+  "stotra_khatushyam_06": {
+    "language": "",
+    "isAarti": false,
+    "seq": 234
+  },
+  "stotra_khatushyam_07": {
+    "language": "",
+    "isAarti": false,
+    "seq": 235
+  },
+  "stotra_khatushyam_08": {
+    "language": "",
+    "isAarti": false,
+    "seq": 236
+  },
+  "stotra_khatushyam_09": {
+    "language": "",
+    "isAarti": false,
+    "seq": 237
+  },
+  "stotra_khatushyam_10": {
+    "language": "",
+    "isAarti": false,
+    "seq": 238
+  },
+  "stotra_khatushyam_11": {
+    "language": "",
+    "isAarti": false,
+    "seq": 239
+  },
+  "stotra_mahakal_01": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 240
+  },
+  "stotra_mahakal_02": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 241
+  },
+  "stotra_mahakal_03": {
+    "language": "",
+    "isAarti": false,
+    "seq": 242
+  },
+  "stotra_mahakal_04": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 243
+  },
+  "stotra_mahakal_05": {
+    "language": "",
+    "isAarti": false,
+    "seq": 244
+  },
+  "stotra_mahakal_06": {
+    "language": "",
+    "isAarti": false,
+    "seq": 245
+  },
+  "stotra_mahakal_07": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 246
+  },
+  "stotra_mahakal_08": {
+    "language": "",
+    "isAarti": false,
+    "seq": 247
+  },
+  "stotra_mahakal_09": {
+    "language": "",
+    "isAarti": false,
+    "seq": 248
+  },
+  "stotra_mahakal_10": {
+    "language": "",
+    "isAarti": false,
+    "seq": 249
+  },
+  "stotra_mahakal_11": {
+    "language": "",
+    "isAarti": false,
+    "seq": 250
+  },
+  "stotra_mahakal_12": {
+    "language": "",
+    "isAarti": false,
+    "seq": 251
+  },
+  "stotra_mahakal_13": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 252
+  },
+  "stotra_mahakal_14": {
+    "language": "",
+    "isAarti": false,
+    "seq": 253
+  },
+  "guj_somnath_mahadev_shiv_aarti": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 254
+  },
+  "guj_somnath_mahadev_shiv_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 255
+  },
+  "guj_somnath_mahadev_om_namah_shivaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 256
+  },
+  "guj_somnath_mahadev_mahamrityunjaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 257
+  },
+  "guj_somnath_mahadev_lingashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 258
+  },
+  "guj_somnath_mahadev_shiv_tandav": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 259
+  },
+  "guj_somnath_mahadev_rudrashtakam": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 260
+  },
+  "guj_somnath_mahadev_panchakshara": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 261
+  },
+  "guj_somnath_mahadev_somnath_bholiya": {
+    "language": "gu",
+    "isAarti": true,
+    "seq": 262
+  },
+  "guj_nageshwar_mahadev_shiv_aarti": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 263
+  },
+  "guj_nageshwar_mahadev_shiv_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 264
+  },
+  "guj_nageshwar_mahadev_om_namah_shivaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 265
+  },
+  "guj_nageshwar_mahadev_mahamrityunjaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 266
+  },
+  "guj_nageshwar_mahadev_lingashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 267
+  },
+  "guj_nageshwar_mahadev_shiv_tandav": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 268
+  },
+  "guj_nageshwar_mahadev_rudrashtakam": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 269
+  },
+  "guj_nageshwar_mahadev_panchakshara": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 270
+  },
+  "guj_bhadreshwar_mahadev_shiv_aarti": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 271
+  },
+  "guj_bhadreshwar_mahadev_shiv_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 272
+  },
+  "guj_bhadreshwar_mahadev_om_namah_shivaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 273
+  },
+  "guj_bhadreshwar_mahadev_mahamrityunjaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 274
+  },
+  "guj_bhadreshwar_mahadev_lingashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 275
+  },
+  "guj_bhadreshwar_mahadev_shiv_tandav": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 276
+  },
+  "guj_bhadreshwar_mahadev_rudrashtakam": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 277
+  },
+  "guj_bhadreshwar_mahadev_panchakshara": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 278
+  },
+  "guj_dwarkadhish_kunj_bihari": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 279
+  },
+  "guj_dwarkadhish_krishna_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 280
+  },
+  "guj_dwarkadhish_vasudevaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 281
+  },
+  "guj_dwarkadhish_madhurashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 282
+  },
+  "guj_dwarkadhish_achyutashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 283
+  },
+  "guj_dwarkadhish_krishnashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 284
+  },
+  "guj_ranchhodrai_kunj_bihari": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 285
+  },
+  "guj_ranchhodrai_krishna_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 286
+  },
+  "guj_ranchhodrai_vasudevaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 287
+  },
+  "guj_ranchhodrai_madhurashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 288
+  },
+  "guj_ranchhodrai_achyutashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 289
+  },
+  "guj_ranchhodrai_krishnashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 290
+  },
+  "guj_ranchhodrai_ranchhod_bavani": {
+    "language": "gu",
+    "isAarti": false,
+    "seq": 291
+  },
+  "guj_ranchhodji_kunj_bihari": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 292
+  },
+  "guj_ranchhodji_krishna_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 293
+  },
+  "guj_ranchhodji_vasudevaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 294
+  },
+  "guj_ranchhodji_madhurashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 295
+  },
+  "guj_ranchhodji_achyutashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 296
+  },
+  "guj_ranchhodji_krishnashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 297
+  },
+  "guj_ranchhodji_ranchhod_bavani": {
+    "language": "gu",
+    "isAarti": false,
+    "seq": 298
+  },
+  "guj_bhalka_tirth_krishna_kunj_bihari": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 299
+  },
+  "guj_bhalka_tirth_krishna_krishna_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 300
+  },
+  "guj_bhalka_tirth_krishna_vasudevaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 301
+  },
+  "guj_bhalka_tirth_krishna_madhurashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 302
+  },
+  "guj_bhalka_tirth_krishna_achyutashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 303
+  },
+  "guj_bhalka_tirth_krishna_krishnashtakam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 304
+  },
+  "guj_shamlaji_jagdish_hare": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 305
+  },
+  "guj_shamlaji_vishnu_chalisa": {
+    "language": "",
+    "isAarti": false,
+    "seq": 306
+  },
+  "guj_shamlaji_om_namo_narayanaya": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 307
+  },
+  "guj_shamlaji_vishnu_sahasranamam": {
+    "language": "",
+    "isAarti": false,
+    "seq": 308
+  },
+  "guj_ambaji_jai_adhyashakti": {
+    "language": "",
+    "isAarti": true,
+    "seq": 309
+  },
+  "guj_ambaji_durga_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 310
+  },
+  "guj_ambaji_chamunda_mantra": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 311
+  },
+  "guj_ambaji_vishwambhari_stuti": {
+    "language": "",
+    "isAarti": false,
+    "seq": 312
+  },
+  "guj_ambaji_argala_stotram": {
+    "language": "",
+    "isAarti": false,
+    "seq": 313
+  },
+  "guj_pavagadh_mahakali_durga_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 314
+  },
+  "guj_pavagadh_mahakali_chamunda_mantra": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 315
+  },
+  "guj_pavagadh_mahakali_vishwambhari_stuti": {
+    "language": "",
+    "isAarti": false,
+    "seq": 316
+  },
+  "guj_pavagadh_mahakali_argala_stotram": {
+    "language": "",
+    "isAarti": false,
+    "seq": 317
+  },
+  "guj_pavagadh_mahakali_mahakali_chalisa": {
+    "language": "",
+    "isAarti": false,
+    "seq": 318
+  },
+  "guj_chamunda_mata_durga_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 319
+  },
+  "guj_chamunda_mata_chamunda_mantra": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 320
+  },
+  "guj_chamunda_mata_vishwambhari_stuti": {
+    "language": "",
+    "isAarti": false,
+    "seq": 321
+  },
+  "guj_chamunda_mata_argala_stotram": {
+    "language": "",
+    "isAarti": false,
+    "seq": 322
+  },
+  "guj_chamunda_mata_chamunda_aarti": {
+    "language": "",
+    "isAarti": true,
+    "seq": 323
+  },
+  "guj_bahuchar_mata_bahuchar_aarti": {
+    "language": "",
+    "isAarti": true,
+    "seq": 324
+  },
+  "guj_bahuchar_mata_bahuchar_stuti": {
+    "language": "gu",
+    "isAarti": false,
+    "seq": 325
+  },
+  "guj_khodiyar_mata_khodiyar_aarti": {
+    "language": "",
+    "isAarti": true,
+    "seq": 326
+  },
+  "guj_khodiyar_mata_khodiyar_stuti": {
+    "language": "gu",
+    "isAarti": false,
+    "seq": 327
+  },
+  "guj_ashapura_mata_ashapura_aarti": {
+    "language": "rj",
+    "isAarti": true,
+    "seq": 328
+  },
+  "guj_meldi_mata_meldi_aarti": {
+    "language": "gu",
+    "isAarti": true,
+    "seq": 329
+  },
+  "guj_meldi_mata_meldi_stuti": {
+    "language": "gu",
+    "isAarti": false,
+    "seq": 330
+  },
+  "guj_momai_mata_momai_aarti": {
+    "language": "gu",
+    "isAarti": true,
+    "seq": 331
+  },
+  "guj_momai_mata_momai_stuti": {
+    "language": "gu",
+    "isAarti": false,
+    "seq": 332
+  },
+  "guj_momai_mata_momai_dhun": {
+    "language": "gu",
+    "isAarti": false,
+    "seq": 333
+  },
+  "guj_harsiddhi_mata_harsiddhi_aarti": {
+    "language": "gu",
+    "isAarti": true,
+    "seq": 334
+  },
+  "guj_harsiddhi_mata_harsiddhi_stuti": {
+    "language": "gu",
+    "isAarti": false,
+    "seq": 335
+  },
+  "guj_harsiddhi_mata_harsiddhi_dhun": {
+    "language": "gu",
+    "isAarti": false,
+    "seq": 336
+  },
+  "guj_umiya_mata_umiya_aarti": {
+    "language": "gu",
+    "isAarti": true,
+    "seq": 337
+  },
+  "guj_umiya_mata_umiya_chalisa": {
+    "language": "gu",
+    "isAarti": false,
+    "seq": 338
+  },
+  "guj_swaminarayan_swaminarayan_aarti": {
+    "language": "",
+    "isAarti": true,
+    "seq": 339
+  },
+  "guj_swaminarayan_swaminarayan_dhun": {
+    "language": "",
+    "isAarti": false,
+    "seq": 340
+  },
+  "guj_mahudi_ghantakarna_mahavir_ghantakarna_aarti": {
+    "language": "",
+    "isAarti": true,
+    "seq": 341
+  },
+  "guj_mahudi_ghantakarna_mahavir_ghantakarna_stotra": {
+    "language": "",
+    "isAarti": false,
+    "seq": 342
+  },
+  "guj_mahudi_ghantakarna_mahavir_ghantakarna_chalisa": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 343
+  },
+  "rj_salasar_balaji_TKPagwyhE1I": {
+    "language": "",
+    "isAarti": true,
+    "seq": 344
+  },
+  "rj_salasar_balaji_0FrdS21iQa8": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 345
+  },
+  "rj_salasar_balaji_s6pSOZQWCY0": {
+    "language": "",
+    "isAarti": true,
+    "seq": 346
+  },
+  "rj_salasar_balaji__KahA1ZpSXw": {
+    "language": "",
+    "isAarti": false,
+    "seq": 347
+  },
+  "rj_salasar_balaji_BrrpALyAVKI": {
+    "language": "",
+    "isAarti": false,
+    "seq": 348
+  },
+  "rj_salasar_balaji_sPUPL_Agh60": {
+    "language": "",
+    "isAarti": false,
+    "seq": 349
+  },
+  "rj_shrinathji_nL6guAGD_Mk": {
+    "language": "",
+    "isAarti": true,
+    "seq": 350
+  },
+  "rj_shrinathji_zXbEH_J_N_A": {
+    "language": "",
+    "isAarti": true,
+    "seq": 351
+  },
+  "rj_shrinathji_emYrDQ4PlWc": {
+    "language": "",
+    "isAarti": false,
+    "seq": 352
+  },
+  "rj_shrinathji_Pf6pPveoI9s": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 353
+  },
+  "rj_shrinathji_6ZctKVSkjAQ": {
+    "language": "",
+    "isAarti": false,
+    "seq": 354
+  },
+  "rj_shrinathji_KY0PY_80tSA": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 355
+  },
+  "rj_shrinathji_mkZF5ur7_sc": {
+    "language": "",
+    "isAarti": false,
+    "seq": 356
+  },
+  "rj_eklingji_Z5XdUPhTMAY": {
+    "language": "",
+    "isAarti": true,
+    "seq": 357
+  },
+  "rj_eklingji_b7labMcoXr4": {
+    "language": "",
+    "isAarti": false,
+    "seq": 358
+  },
+  "rj_eklingji_Boia7bAOCSo": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 359
+  },
+  "rj_eklingji_n18vLugnsFA": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 360
+  },
+  "rj_eklingji_HAHLGlsLsss": {
+    "language": "",
+    "isAarti": false,
+    "seq": 361
+  },
+  "rj_eklingji_SJOxC8M9IKw": {
+    "language": "",
+    "isAarti": false,
+    "seq": 362
+  },
+  "rj_brahma_ji_NIV3Zy16Ffw": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 363
+  },
+  "rj_brahma_ji_irvls6Fhczw": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 364
+  },
+  "rj_brahma_ji_ad9mNsOUUT8": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 365
+  },
+  "rj_brahma_ji_FWoRoBS5Y1Q": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 366
+  },
+  "rj_brahma_ji_26YcxRFtnME": {
+    "language": "",
+    "isAarti": false,
+    "seq": 367
+  },
+  "rj_brahma_ji_S_JzBXNTqpU": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 368
+  },
+  "rj_brahma_ji_HQcSg42zkCA": {
+    "language": "",
+    "isAarti": false,
+    "seq": 369
+  },
+  "rj_karni_mata_UrBBXSoACX0": {
+    "language": "",
+    "isAarti": true,
+    "seq": 370
+  },
+  "rj_karni_mata_pD6r2p7LNp0": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 371
+  },
+  "rj_karni_mata_Tfn4fOQDV5c": {
+    "language": "",
+    "isAarti": false,
+    "seq": 372
+  },
+  "rj_karni_mata_VvJR1BNfJ1c": {
+    "language": "",
+    "isAarti": false,
+    "seq": 373
+  },
+  "rj_karni_mata_Jv_UKtFdh3Y": {
+    "language": "",
+    "isAarti": false,
+    "seq": 374
+  },
+  "rj_karni_mata_zn5bpRdmpK8": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 375
+  },
+  "rj_karni_mata_nQZNYIyEa30": {
+    "language": "",
+    "isAarti": false,
+    "seq": 376
+  },
+  "rj_karni_mata_qUMC92hQT1A": {
+    "language": "",
+    "isAarti": false,
+    "seq": 377
+  },
+  "rj_jeen_mata_vOJVCT5U3dg": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 378
+  },
+  "rj_jeen_mata_QqMyPUas80A": {
+    "language": "",
+    "isAarti": false,
+    "seq": 379
+  },
+  "rj_jeen_mata_Buap0_XmbHs": {
+    "language": "",
+    "isAarti": false,
+    "seq": 380
+  },
+  "rj_jeen_mata_Tk63PoebKzA": {
+    "language": "",
+    "isAarti": false,
+    "seq": 381
+  },
+  "rj_kaila_devi_Sf4ZRZiIWOQ": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 382
+  },
+  "rj_kaila_devi__tyeSYhYVzI": {
+    "language": "",
+    "isAarti": false,
+    "seq": 383
+  },
+  "rj_kaila_devi_AURJUDNYhDA": {
+    "language": "",
+    "isAarti": false,
+    "seq": 384
+  },
+  "rj_ashapura_mata_ws3p1Jp7FoI": {
+    "language": "",
+    "isAarti": true,
+    "seq": 385
+  },
+  "rj_ashapura_mata_FFrayKzoayk": {
+    "language": "",
+    "isAarti": true,
+    "seq": 386
+  },
+  "rj_ashapura_mata_sOQejx9us8U": {
+    "language": "",
+    "isAarti": true,
+    "seq": 387
+  },
+  "rj_ashapura_mata_AyOEC84fc_M": {
+    "language": "",
+    "isAarti": true,
+    "seq": 388
+  },
+  "rj_ashapura_mata_wnArTFsLRjY": {
+    "language": "",
+    "isAarti": false,
+    "seq": 389
+  },
+  "rj_ashapura_mata_GA1TmDV5OXs": {
+    "language": "",
+    "isAarti": false,
+    "seq": 390
+  },
+  "rj_ashapura_mata_qeJsqiG6_sY": {
+    "language": "",
+    "isAarti": false,
+    "seq": 391
+  },
+  "rj_ashapura_mata_LbcMVFHXEo4": {
+    "language": "",
+    "isAarti": false,
+    "seq": 392
+  },
+  "rj_ashapura_mata_EaD1vNRZbD4": {
+    "language": "",
+    "isAarti": false,
+    "seq": 393
+  },
+  "rj_ashapura_mata_i212quHc20Y": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 394
+  },
+  "rj_gogaji_cKYi3i6_jPM": {
+    "language": "",
+    "isAarti": true,
+    "seq": 395
+  },
+  "rj_gogaji_bmr0sE_Dg6E": {
+    "language": "",
+    "isAarti": true,
+    "seq": 396
+  },
+  "rj_gogaji_R_HytySSO7g": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 397
+  },
+  "rj_gogaji_qpmU_Z2bNJg": {
+    "language": "",
+    "isAarti": false,
+    "seq": 398
+  },
+  "rj_gogaji_gAaOzcuYICY": {
+    "language": "",
+    "isAarti": false,
+    "seq": 399
+  },
+  "rj_tejaji_j2zxoGoOHWw": {
+    "language": "rj",
+    "isAarti": true,
+    "seq": 400
+  },
+  "rj_tejaji_97zCAFZQbEY": {
+    "language": "",
+    "isAarti": true,
+    "seq": 401
+  },
+  "rj_tejaji_Gq8O1g2WHbs": {
+    "language": "",
+    "isAarti": true,
+    "seq": 402
+  },
+  "rj_tejaji_NngWTpRY11g": {
+    "language": "",
+    "isAarti": false,
+    "seq": 403
+  },
+  "rj_pabuji_BvuqFmLmFBU": {
+    "language": "rj",
+    "isAarti": true,
+    "seq": 404
+  },
+  "rj_pabuji_Q2om8Gfsks4": {
+    "language": "",
+    "isAarti": true,
+    "seq": 405
+  },
+  "rj_ramdevji_94jb1e8DIXI": {
+    "language": "",
+    "isAarti": true,
+    "seq": 406
+  },
+  "rj_ramdevji_Xjf__z_MeAI": {
+    "language": "",
+    "isAarti": true,
+    "seq": 407
+  },
+  "rj_ramdevji_zJspgM2fWCc": {
+    "language": "gu",
+    "isAarti": true,
+    "seq": 408
+  },
+  "rj_ramdevji_UbEopserUb0": {
+    "language": "",
+    "isAarti": false,
+    "seq": 409
+  },
+  "rj_ramdevji_v_iqaLhRkUM": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 410
+  },
+  "rj_ramdevji_nm3xEtb_GtM": {
+    "language": "",
+    "isAarti": false,
+    "seq": 411
+  },
+  "rj_ramdevji_PrUks4AXX1M": {
+    "language": "",
+    "isAarti": false,
+    "seq": 412
+  },
+  "rj_devnarayan_ji_mApK_elUX_M": {
+    "language": "",
+    "isAarti": true,
+    "seq": 413
+  },
+  "rj_devnarayan_ji_YTjBdzmBmjQ": {
+    "language": "",
+    "isAarti": true,
+    "seq": 414
+  },
+  "rj_devnarayan_ji_4uZp5HNsSy8": {
+    "language": "",
+    "isAarti": true,
+    "seq": 415
+  },
+  "rj_devnarayan_ji_uvt6hNeAj3A": {
+    "language": "",
+    "isAarti": true,
+    "seq": 416
+  },
+  "rj_devnarayan_ji_rrFo_EHQE5o": {
+    "language": "",
+    "isAarti": true,
+    "seq": 417
+  },
+  "rj_devnarayan_ji_DkoU_QcgKMg": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 418
+  },
+  "rj_devnarayan_ji_MxYZeI_VAzU": {
+    "language": "",
+    "isAarti": false,
+    "seq": 419
+  },
+  "rj_devnarayan_ji_fwMEf5tlZ_I": {
+    "language": "",
+    "isAarti": false,
+    "seq": 420
+  },
+  "rj_mallinath_ji_Glo1QmkGN2s": {
+    "language": "",
+    "isAarti": true,
+    "seq": 421
+  },
+  "rj_mehandipur_balaji_TKPagwyhE1I": {
+    "language": "",
+    "isAarti": true,
+    "seq": 422
+  },
+  "rj_mehandipur_balaji_kvwKj3Q71PM": {
+    "language": "",
+    "isAarti": false,
+    "seq": 423
+  },
+  "rj_rani_sati_dadi_X_vvNRPms88": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 424
+  },
+  "rj_rani_sati_dadi_O9foBoqyojI": {
+    "language": "",
+    "isAarti": true,
+    "seq": 425
+  },
+  "rj_rani_sati_dadi_qadG0QWUc90": {
+    "language": "",
+    "isAarti": false,
+    "seq": 426
+  },
+  "rj_rani_sati_dadi_6byEVD6VYhk": {
+    "language": "",
+    "isAarti": false,
+    "seq": 427
+  },
+  "rj_rani_sati_dadi_PfLiPvELfL0": {
+    "language": "",
+    "isAarti": false,
+    "seq": 428
+  },
+  "rj_tripura_sundari_xFnkd92VifU": {
+    "language": "",
+    "isAarti": true,
+    "seq": 429
+  },
+  "rj_tripura_sundari_FcuvlhWlPw0": {
+    "language": "",
+    "isAarti": true,
+    "seq": 430
+  },
+  "rj_tripura_sundari_am_kBPWjMA0": {
+    "language": "",
+    "isAarti": true,
+    "seq": 431
+  },
+  "rj_tripura_sundari_JKpk_MH_1CE": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 432
+  },
+  "rj_tripura_sundari_rAWoHu96SNM": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 433
+  },
+  "rj_tripura_sundari_TbWlx8HiGoE": {
+    "language": "",
+    "isAarti": false,
+    "seq": 434
+  },
+  "rj_tripura_sundari_UP4B2NqdN3A": {
+    "language": "",
+    "isAarti": false,
+    "seq": 435
+  },
+  "rj_tripura_sundari_DtSBLpQStT4": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 436
+  },
+  "rj_tripura_sundari_HHNV9sLs4ns": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 437
+  },
+  "rj_tripura_sundari_kG9rdaRI_pI": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 438
+  },
+  "rj_tripura_sundari_Un_OEg0O0_I": {
+    "language": "",
+    "isAarti": false,
+    "seq": 439
+  },
+  "rj_tripura_sundari_ZDqRe2yI1_o": {
+    "language": "",
+    "isAarti": false,
+    "seq": 440
+  },
+  "rj_tripura_sundari_bPaeFcB5sXo": {
+    "language": "",
+    "isAarti": false,
+    "seq": 441
+  },
+  "rj_govind_dev_ji_VV7MgrNAqqs": {
+    "language": "",
+    "isAarti": true,
+    "seq": 442
+  },
+  "rj_govind_dev_ji_nvSLeJG6aNI": {
+    "language": "",
+    "isAarti": true,
+    "seq": 443
+  },
+  "rj_govind_dev_ji_bl7D9lkR21E": {
+    "language": "",
+    "isAarti": false,
+    "seq": 444
+  },
+  "rj_govind_dev_ji_RSf6TNrcXnU": {
+    "language": "",
+    "isAarti": false,
+    "seq": 445
+  },
+  "rj_charbhuja_nath_nG4OGFJrHKo": {
+    "language": "",
+    "isAarti": true,
+    "seq": 446
+  },
+  "rj_charbhuja_nath_VQv28U_HT34": {
+    "language": "",
+    "isAarti": false,
+    "seq": 447
+  },
+  "rj_charbhuja_nath_FaAXjXwgHL8": {
+    "language": "",
+    "isAarti": false,
+    "seq": 448
+  },
+  "uk_kedarnath_L_t1V35G_HY": {
+    "language": "",
+    "isAarti": true,
+    "seq": 449
+  },
+  "uk_kedarnath_SY8LfusHEwc": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 450
+  },
+  "uk_kedarnath_QgkBIoUeAa0": {
+    "language": "",
+    "isAarti": false,
+    "seq": 451
+  },
+  "uk_kedarnath_BhwOproElxU": {
+    "language": "",
+    "isAarti": true,
+    "seq": 452
+  },
+  "uk_kedarnath_DhTsvZavDNM": {
+    "language": "",
+    "isAarti": false,
+    "seq": 453
+  },
+  "uk_badrinath__UEgquPjKlI": {
+    "language": "",
+    "isAarti": true,
+    "seq": 454
+  },
+  "uk_badrinath_8vnaZ3wskBo": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 455
+  },
+  "uk_badrinath_DXix2UR7tN0": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 456
+  },
+  "uk_badrinath_Tvy4Wt7zsNg": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 457
+  },
+  "uk_gangotri_Y5kIExTTtvY": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 458
+  },
+  "uk_gangotri_zePrQdOZdus": {
+    "language": "",
+    "isAarti": false,
+    "seq": 459
+  },
+  "uk_gangotri_wvw6pBcviLo": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 460
+  },
+  "uk_gangotri_5Z7sZ0riNrI": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 461
+  },
+  "uk_gangotri_Gcf2EmWWML0": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 462
+  },
+  "uk_gangotri_yY13vYa5_cM": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 463
+  },
+  "uk_yamunotri_T9qBYe0kF9k": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 464
+  },
+  "uk_yamunotri_Qi23pxtWc1A": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 465
+  },
+  "uk_yamunotri_X5JXjHFTBcY": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 466
+  },
+  "uk_jageshwar_mahadev_spDb9eUVgZk": {
+    "language": "",
+    "isAarti": true,
+    "seq": 467
+  },
+  "uk_jageshwar_mahadev_QgkBIoUeAa0": {
+    "language": "",
+    "isAarti": false,
+    "seq": 468
+  },
+  "uk_jageshwar_mahadev_BhwOproElxU": {
+    "language": "",
+    "isAarti": true,
+    "seq": 469
+  },
+  "uk_jageshwar_mahadev_DhTsvZavDNM": {
+    "language": "",
+    "isAarti": false,
+    "seq": 470
+  },
+  "uk_neelkanth_mahadev_ehd2G7x3EwU": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 471
+  },
+  "uk_neelkanth_mahadev_2qxZxnDurvU": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 472
+  },
+  "uk_neelkanth_mahadev_UmXgRnrsuR8": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 473
+  },
+  "uk_neelkanth_mahadev_BhwOproElxU": {
+    "language": "",
+    "isAarti": true,
+    "seq": 474
+  },
+  "uk_neelkanth_mahadev_DhTsvZavDNM": {
+    "language": "",
+    "isAarti": false,
+    "seq": 475
+  },
+  "uk_baleshwar_mahadev_BhwOproElxU": {
+    "language": "",
+    "isAarti": true,
+    "seq": 476
+  },
+  "uk_baleshwar_mahadev_DhTsvZavDNM": {
+    "language": "",
+    "isAarti": false,
+    "seq": 477
+  },
+  "uk_kartik_swami_iBmCao3u3ho": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 478
+  },
+  "uk_kartik_swami_dkVnDPJiUi4": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 479
+  },
+  "uk_kartik_swami_ElVaIJJmpBk": {
+    "language": "ta",
+    "isAarti": false,
+    "seq": 480
+  },
+  "uk_narsingh_devta_2TWYZumGZcA": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 481
+  },
+  "uk_narsingh_devta_NOZtCz1kaUI": {
+    "language": "",
+    "isAarti": false,
+    "seq": 482
+  },
+  "uk_narsingh_devta_aai1k4SX_uk": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 483
+  },
+  "uk_narsingh_devta_M7oL2YrT7YI": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 484
+  },
+  "uk_narsingh_devta_DWyDQQbhHPo": {
+    "language": "sa",
+    "isAarti": false,
+    "seq": 485
+  },
+  "uk_nanda_devi_WCiOeXl8ViY": {
+    "language": "",
+    "isAarti": false,
+    "seq": 486
+  },
+  "uk_surkanda_devi_vWKD3Q3LxsA": {
+    "language": "",
+    "isAarti": false,
+    "seq": 487
+  },
+  "uk_dhari_devi_BKvvvfa_6CU": {
+    "language": "",
+    "isAarti": true,
+    "seq": 488
+  },
+  "uk_dhari_devi_7fmJvyy97U8": {
+    "language": "",
+    "isAarti": false,
+    "seq": 489
+  },
+  "uk_chandrabadni_devi_feQNPvfl3_o": {
+    "language": "",
+    "isAarti": false,
+    "seq": 490
+  },
+  "uk_chandrabadni_devi_oWxFP84shAs": {
+    "language": "",
+    "isAarti": false,
+    "seq": 491
+  },
+  "uk_golu_devta_uXWSqNklWiE": {
+    "language": "",
+    "isAarti": true,
+    "seq": 492
+  },
+  "uk_golu_devta_1ivXdmCQxE4": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 493
+  },
+  "uk_golu_devta_cfa_T6mMF0s": {
+    "language": "",
+    "isAarti": false,
+    "seq": 494
+  },
+  "uk_mahasu_devta_nu_d9YZeh5c": {
+    "language": "",
+    "isAarti": false,
+    "seq": 495
+  },
+  "uk_mahasu_devta_RXSCkPPQ5sE": {
+    "language": "",
+    "isAarti": false,
+    "seq": 496
+  },
+  "uk_mahasu_devta_s_iB8u0cppI": {
+    "language": "",
+    "isAarti": false,
+    "seq": 497
+  },
+  "ganesha_yt_20": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 498
+  },
+  "ganesha_yt_16": {
+    "language": "",
+    "isAarti": false,
+    "seq": 499
+  },
+  "ganesha_yt_21": {
+    "language": "",
+    "isAarti": false,
+    "seq": 500
+  },
+  "rama_yt_119": {
+    "language": "hi",
+    "isAarti": true,
+    "seq": 501
+  },
+  "rama_yt_114": {
+    "language": "",
+    "isAarti": true,
+    "seq": 502
+  },
+  "rama_yt_30": {
+    "language": "",
+    "isAarti": true,
+    "seq": 503
+  },
+  "rama_yt_68": {
+    "language": "",
+    "isAarti": true,
+    "seq": 504
+  },
+  "rama_yt_111": {
+    "language": "",
+    "isAarti": true,
+    "seq": 505
+  },
+  "rama_yt_149": {
+    "language": "",
+    "isAarti": true,
+    "seq": 506
+  },
+  "rama_yt_170": {
+    "language": "",
+    "isAarti": true,
+    "seq": 507
+  },
+  "hanuman_yt_32": {
+    "language": "",
+    "isAarti": true,
+    "seq": 508
+  },
+  "hanuman_yt_06": {
+    "language": "",
+    "isAarti": false,
+    "seq": 509
+  },
+  "hanuman_yt_12": {
+    "language": "",
+    "isAarti": false,
+    "seq": 510
+  },
+  "hanuman_yt_13": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 511
+  },
+  "hanuman_yt_17": {
+    "language": "",
+    "isAarti": false,
+    "seq": 512
+  },
+  "hanuman_yt_18": {
+    "language": "",
+    "isAarti": false,
+    "seq": 513
+  },
+  "hanuman_yt_26": {
+    "language": "",
+    "isAarti": false,
+    "seq": 514
+  },
+  "hanuman_yt_35": {
+    "language": "",
+    "isAarti": false,
+    "seq": 515
+  },
+  "hanuman_yt_36": {
+    "language": "",
+    "isAarti": false,
+    "seq": 516
+  },
+  "shiva_yt_135": {
+    "language": "",
+    "isAarti": true,
+    "seq": 517
+  },
+  "shiva_yt_181": {
+    "language": "",
+    "isAarti": true,
+    "seq": 518
+  },
+  "shiva_yt_17": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 519
+  },
+  "shiva_yt_23": {
+    "language": "",
+    "isAarti": false,
+    "seq": 520
+  },
+  "shiva_yt_24": {
+    "language": "",
+    "isAarti": false,
+    "seq": 521
+  },
+  "shiva_yt_22": {
+    "language": "",
+    "isAarti": false,
+    "seq": 522
+  },
+  "shiva_yt_25": {
+    "language": "",
+    "isAarti": false,
+    "seq": 523
+  },
+  "khatushyam_yt_01": {
+    "language": "hi",
+    "isAarti": false,
+    "seq": 524
+  },
+  "khatushyam_yt_02": {
+    "language": "",
+    "isAarti": false,
+    "seq": 525
+  },
+  "khatushyam_yt_03": {
+    "language": "",
+    "isAarti": false,
+    "seq": 526
+  },
+  "khatushyam_yt_05": {
+    "language": "",
+    "isAarti": false,
+    "seq": 527
+  },
+  "khatushyam_yt_19": {
+    "language": "",
+    "isAarti": false,
+    "seq": 528
+  },
+  "durga_yt_77": {
+    "language": "",
+    "isAarti": false,
+    "seq": 529
+  },
+  "durga_yt_78": {
+    "language": "",
+    "isAarti": false,
+    "seq": 530
+  },
+  "durga_yt_89": {
+    "language": "",
+    "isAarti": false,
+    "seq": 531
+  },
+  "durga_yt_108": {
+    "language": "",
+    "isAarti": false,
+    "seq": 532
+  },
+  "durga_yt_120": {
+    "language": "",
+    "isAarti": false,
+    "seq": 533
+  },
+  "krishna_yt_45": {
+    "language": "",
+    "isAarti": true,
+    "seq": 534
+  },
+  "krishna_yt_02": {
+    "language": "",
+    "isAarti": false,
+    "seq": 535
+  },
+  "krishna_yt_05": {
+    "language": "",
+    "isAarti": false,
+    "seq": 536
+  },
+  "krishna_yt_09": {
+    "language": "",
+    "isAarti": false,
+    "seq": 537
+  },
+  "krishna_yt_13": {
+    "language": "",
+    "isAarti": false,
+    "seq": 538
+  },
+  "vitthal_yt_50": {
+    "language": "",
+    "isAarti": false,
+    "seq": 539
+  },
+  "vitthal_yt_106": {
+    "language": "mr",
+    "isAarti": false,
+    "seq": 540
+  },
+  "lakshmi_yt_56": {
+    "language": "",
+    "isAarti": true,
+    "seq": 541
+  },
+  "lakshmi_yt_24": {
+    "language": "",
+    "isAarti": false,
+    "seq": 542
+  },
+  "lakshmi_yt_32": {
+    "language": "",
+    "isAarti": false,
+    "seq": 543
+  },
+  "lakshmi_yt_78": {
+    "language": "",
+    "isAarti": false,
+    "seq": 544
+  },
+  "lakshmi_yt_83": {
+    "language": "",
+    "isAarti": false,
+    "seq": 545
+  },
+  "lakshmi_yt_95": {
+    "language": "",
+    "isAarti": false,
+    "seq": 546
+  }
+}

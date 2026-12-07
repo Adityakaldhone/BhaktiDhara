@@ -34,7 +34,7 @@ void main() {
         expect(bhajan.title.isNotEmpty, isTrue);
         expect(bhajan.titleMr.isNotEmpty, isTrue);
         expect(bhajan.titleHi.isNotEmpty, isTrue);
-        expect(bhajan.lyrics.isNotEmpty, isTrue);
+        expect(bhajan.lyrics.isNotEmpty || bhajan.lyricsWithheld, isTrue);
         expect(bhajan.singer.isNotEmpty, isTrue);
         expect(bhajan.youtubeVideoId.isNotEmpty, isTrue);
       }

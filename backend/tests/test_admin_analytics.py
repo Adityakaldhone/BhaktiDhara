@@ -230,3 +230,207 @@ def test_deity_request_two_stage_ack_and_live_notify():
     )
     assert after_live["acked"] is True
     assert after_live["notified"] is True
+
+
+def test_activity_heatmap_lifecycle_retained_30d_and_never_missed():
+    import aiosqlite
+
+    async def seed():
+        today_ist = (datetime.now(timezone.utc) + database.IST_OFFSET).date()
+
+        def ist_ts(days_ago: int) -> str:
+            # 10:00 AM IST converted to UTC ISO so date(ts, '+330 minutes') == today_ist - days_ago
+            dt_ist = datetime.combine(today_ist - timedelta(days=days_ago), datetime.min.time()) + timedelta(hours=10)
+            return (dt_ist - database.IST_OFFSET).replace(tzinfo=timezone.utc).isoformat()
+
+        async with aiosqlite.connect(database.DB_PATH) as db:
+            # 1. Cooling 8-30d BUT uninstalled -> excluded from at_risk/lifecycle, counted in uninstalled
+            await db.execute(
+                "INSERT INTO devices (device_id, platform, app_version, locale, first_seen, last_seen, uninstalled_at, ping_count) "
+                "VALUES (?, 'android', '1.0.4', 'hi', ?, ?, ?, 2)",
+                ("dev-risk-uninst", ist_ts(20), ist_ts(15), ist_ts(2)),
+            )
+            await db.execute("INSERT INTO daily_active (date_str, device_id, sessions) VALUES (?, ?, 1)", ((today_ist - timedelta(days=20)).isoformat(), "dev-risk-uninst"))
+            await db.execute("INSERT INTO daily_active (date_str, device_id, sessions) VALUES (?, ?, 1)", ((today_ist - timedelta(days=15)).isoformat(), "dev-risk-uninst"))
+
+            # 2. 40d inactive AND uninstalled -> excluded from Dormant 30d+ and 30+d retained
+            await db.execute(
+                "INSERT INTO devices (device_id, platform, app_version, locale, first_seen, last_seen, uninstalled_at, ping_count) "
+                "VALUES (?, 'android', '1.0.4', 'mr', ?, ?, ?, 2)",
+                ("dev-dormant-uninst", ist_ts(45), ist_ts(40), ist_ts(5)),
+            )
+            await db.execute("INSERT INTO daily_active (date_str, device_id, sessions) VALUES (?, ?, 1)", ((today_ist - timedelta(days=45)).isoformat(), "dev-dormant-uninst"))
+            await db.execute("INSERT INTO daily_active (date_str, device_id, sessions) VALUES (?, ?, 1)", ((today_ist - timedelta(days=40)).isoformat(), "dev-dormant-uninst"))
+
+            # 2b. 40d inactive and NOT uninstalled -> counted in Dormant 30d+
+            await db.execute(
+                "INSERT INTO devices (device_id, platform, app_version, locale, first_seen, last_seen, ping_count) "
+                "VALUES (?, 'android', '1.0.4', 'mr', ?, ?, 2)",
+                ("dev-dormant-installed", ist_ts(45), ist_ts(40)),
+            )
+            await db.execute("INSERT INTO daily_active (date_str, device_id, sessions) VALUES (?, ?, 1)", ((today_ist - timedelta(days=45)).isoformat(), "dev-dormant-installed"))
+            await db.execute("INSERT INTO daily_active (date_str, device_id, sessions) VALUES (?, ?, 1)", ((today_ist - timedelta(days=40)).isoformat(), "dev-dormant-installed"))
+
+            # 3. 30+d retained (installed 35d ago, active 10d ago -> eligible + retained + at_risk)
+            await db.execute(
+                "INSERT INTO devices (device_id, platform, app_version, locale, first_seen, last_seen, ping_count) "
+                "VALUES (?, 'android', '1.0.4', 'mr', ?, ?, 3)",
+                ("dev-30d-retained", ist_ts(35), ist_ts(10)),
+            )
+            await db.execute("INSERT INTO daily_active (date_str, device_id, sessions) VALUES (?, ?, 1)", ((today_ist - timedelta(days=35)).isoformat(), "dev-30d-retained"))
+            await db.execute("INSERT INTO daily_active (date_str, device_id, sessions) VALUES (?, ?, 1)", ((today_ist - timedelta(days=10)).isoformat(), "dev-30d-retained"))
+
+            # 4. Never missed multi-day (installed 3d ago, active every single day 3,2,1,0)
+            await db.execute(
+                "INSERT INTO devices (device_id, platform, app_version, locale, first_seen, last_seen, ping_count) "
+                "VALUES (?, 'ios', '1.0.4', 'en', ?, ?, 4)",
+                ("dev-never-missed", ist_ts(3), ist_ts(0)),
+            )
+            for d_ago in range(4):
+                await db.execute("INSERT INTO daily_active (date_str, device_id, sessions) VALUES (?, ?, 1)", ((today_ist - timedelta(days=d_ago)).isoformat(), "dev-never-missed"))
+
+            # 5. Installed 3d ago but missed yesterday (3,2,0 -> NOT never_missed)
+            await db.execute(
+                "INSERT INTO devices (device_id, platform, app_version, locale, first_seen, last_seen, ping_count) "
+                "VALUES (?, 'android', '1.0.4', 'hi', ?, ?, 3)",
+                ("dev-missed-one", ist_ts(3), ist_ts(0)),
+            )
+            for d_ago in (3, 2, 0):
+                await db.execute("INSERT INTO daily_active (date_str, device_id, sessions) VALUES (?, ?, 1)", ((today_ist - timedelta(days=d_ago)).isoformat(), "dev-missed-one"))
+            await db.commit()
+
+    run(seed())
+    client = TestClient(main.app)
+    headers = {"X-Admin-Secret": main.ADMIN_SECRET}
+
+    ov = client.get("/api/v1/admin/overview?days=30", headers=headers).json()
+    k = ov["kpis"]
+    lc = ov["lifecycle"]
+    assert k["at_risk_8_30d"] == 1  # dev-30d-retained only (excludes dev-risk-uninst)
+    assert k["dormant_30d"] == 1    # dev-dormant-installed only (excludes dev-dormant-uninst)
+    assert lc["dormant_30d"] == 1
+    assert lc["uninstalled"] == 2
+    assert (
+        lc["new_7d"] + lc["returning_active"] + lc["at_risk"] + lc["dormant_30d"] + lc["uninstalled"]
+        == k["total_installs"]
+    )
+    assert k["eligible_30d_plus"] == 3  # dev-dormant-uninst + dev-dormant-installed + dev-30d-retained
+    assert k["retained_30d_plus"] == 1  # dev-30d-retained only
+    assert k["never_missed_multi_day"] == 1  # dev-never-missed only
+    assert k["never_missed_since_install"] == 3  # dev-paid-1, dev-free-1, dev-never-missed
+
+    assert {u["deviceId"] for u in client.get("/api/v1/admin/users?status=at_risk", headers=headers).json()["users"]} == {"dev-30d-retained"}
+    assert {u["deviceId"] for u in client.get("/api/v1/admin/users?status=dormant", headers=headers).json()["users"]} == {"dev-dormant-installed"}
+    assert {u["deviceId"] for u in client.get("/api/v1/admin/users?status=retained_30d", headers=headers).json()["users"]} == {"dev-30d-retained"}
+    assert {u["deviceId"] for u in client.get("/api/v1/admin/users?status=never_missed", headers=headers).json()["users"]} == {"dev-paid-1", "dev-free-1", "dev-never-missed"}
+
+    nm_detail = client.get("/api/v1/admin/users/dev-never-missed", headers=headers).json()
+    assert nm_detail["activity"]["status"] == "active"
+    assert nm_detail["activity"]["currentStreak"] == 4
+    assert nm_detail["activity"]["neverMissedSinceInstall"] is True
+
+    ret_detail = client.get("/api/v1/admin/users/dev-30d-retained", headers=headers).json()
+    assert ret_detail["activity"]["status"] == "at_risk"
+    assert ret_detail["activity"]["retained30dPlus"] is True
+    assert ret_detail["activity"]["completed30d"] is True
+
+    html = client.get("/admin").text
+    assert "30+d Remaining Active" in html
+    assert "Never Missed App Open" in html
+    assert "retained_30d" in html
+    assert "never_missed" in html
+
+
+def test_record_events_clamps_future_client_clock_skew():
+    now_before = datetime.now(timezone.utc)
+    future_ts = (now_before + timedelta(hours=10)).isoformat()
+    run(database.record_events("dev-paid-1", [
+        {"name": "aarti_open", "props": {"item": "future_skew_test"}, "ts": future_ts},
+    ]))
+    now_after = datetime.now(timezone.utc)
+
+    client = TestClient(main.app)
+    detail = client.get(
+        "/api/v1/admin/users/dev-paid-1",
+        headers={"X-Admin-Secret": main.ADMIN_SECRET},
+    ).json()
+    ev = next(e for e in detail["events"] if e["item"] == "future_skew_test")
+    stored_dt = datetime.fromisoformat(ev["at"].replace("Z", "+00:00"))
+    assert stored_dt <= now_after + timedelta(seconds=5)
+    assert stored_dt >= now_before - timedelta(seconds=5)
+
+
+def test_home_search_telemetry_and_admin_analytics():
+    client = TestClient(main.app)
+    headers = {"X-Admin-Secret": main.ADMIN_SECRET}
+
+    for payload in [
+        {
+            "deviceId": "dev-paid-1",
+            "query": "  Shiva   Aarti ",
+            "resultsCount": 14,
+            "granthCount": 1,
+            "locale": "en",
+            "source": "typed",
+        },
+        {
+            "deviceId": "dev-free-1",
+            "query": "shiva aarti",
+            "resultsCount": 14,
+            "granthCount": 1,
+            "locale": "hi",
+            "source": "submit",
+        },
+        {
+            "deviceId": "dev-free-1",
+            "query": "Narsingh Chalisa",
+            "resultsCount": 0,
+            "granthCount": 0,
+            "locale": "hi",
+            "source": "typed",
+        },
+        {
+            "deviceId": "dev-paid-1",
+            "query": "narsingh chalisa",
+            "resultsCount": 0,
+            "granthCount": 0,
+            "locale": "en",
+            "source": "voice",
+        },
+    ]:
+        resp = client.post("/api/v1/telemetry/search", json=payload)
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "ok"
+
+    res = client.get("/api/v1/admin/searches?days=30", headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+
+    assert data["kpis"]["total_searches"] == 4
+    assert data["kpis"]["unique_users"] == 2
+    assert data["kpis"]["zero_result_searches"] == 2
+    assert data["kpis"]["zero_result_rate_pct"] == 50.0
+    assert data["kpis"]["unique_queries"] == 2
+
+    assert len(data["missing"]) == 1
+    assert data["missing"][0]["query"].lower() == "narsingh chalisa"
+    assert data["missing"][0]["count"] == 2
+    assert data["missing"][0]["users"] == 2
+
+    top_by_norm = {r["query"].lower(): r for r in data["top"]}
+    assert top_by_norm["shiva aarti"]["count"] == 2
+    assert top_by_norm["shiva aarti"]["avgResults"] == 15.0
+    assert top_by_norm["narsingh chalisa"]["zeroCount"] == 2
+
+    assert data["recent"][0]["source"] == "voice"
+    assert data["recent"][0]["totalResults"] == 0
+
+    eng = client.get("/api/v1/admin/engagement?days=30&event=home_search", headers=headers)
+    assert eng.status_code == 200
+    eng_data = eng.json()
+    assert any(f["name"] == "home_search" and f["count"] == 4 for f in eng_data["features"])
+    assert any(it["event"] == "home_search" for it in eng_data["items"])
+
+    html = client.get("/admin").text
+    assert "/api/v1/admin/searches" in html
+    assert "Unmatched Searches" in html

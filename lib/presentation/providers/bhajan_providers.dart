@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/datasources/bhajan_catalog.dart';
 import '../../domain/entities/aarti_item.dart';
+import 'content_rights_provider.dart';
 
 /// Provider for the full static list of Bhajans & Kirtans.
 final bhajanCatalogProvider = Provider<List<AartiItem>>((ref) {
-  return kBhajanCatalog;
+  return ref.watch(contentRightsProvider).applyToCatalog(kBhajanCatalog);
 });
 
 /// Selected deity/category filter for Bhajans.
@@ -41,6 +42,7 @@ bool matchBhajanSearch(AartiItem item, String rawQuery) {
   }
 
   // 4. Lyrics matching (Devanagari and transliteration)
+  if (!item.lyricsSearchable) return false;
   for (final stanza in item.lyrics) {
     if (stanza.devanagari.toLowerCase().contains(query) ||
         stanza.transliteration.toLowerCase().contains(query)) {

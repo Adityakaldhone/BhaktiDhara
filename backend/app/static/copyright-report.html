@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Report a copyright concern | BhaktiDhara</title>
+  <style>
+    body { font-family: 'Noto Sans Devanagari', Inter, -apple-system, sans-serif; background: #FFFBF5; color: #1C1917; margin: 0; }
+    main { max-width: 680px; margin: 0 auto; padding: 24px 16px 64px; }
+    h1 { color: #7C2D12; font-size: 1.5rem; margin-bottom: 4px; }
+    p.lead { color: #57534E; margin-top: 0; }
+    fieldset { border: 1px solid #FED7AA; border-radius: 12px; background: #fff; margin: 16px 0; padding: 12px 16px; }
+    legend { font-weight: 600; color: #B45309; padding: 0 6px; }
+    label { display: block; font-size: 0.9rem; margin: 10px 0 4px; }
+    input[type=text], input[type=email], input[type=tel], textarea, select { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #E7E5E4; border-radius: 8px; font: inherit; }
+    textarea { min-height: 90px; }
+    .check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-size: 0.9rem; }
+    .check input { margin-top: 4px; }
+    .ids { font-family: ui-monospace, monospace; font-size: 0.8rem; color: #57534E; }
+    button { background: #D97706; color: #fff; border: 0; border-radius: 10px; padding: 12px 20px; font-size: 1rem; cursor: pointer; }
+    button[disabled] { opacity: 0.6; }
+    .hp { position: absolute; left: -10000px; }
+    #result { margin-top: 16px; padding: 12px; border-radius: 10px; display: none; }
+    #result.ok { display: block; background: #ECFDF5; border: 1px solid #6EE7B7; }
+    #result.err { display: block; background: #FEF2F2; border: 1px solid #FCA5A5; }
+    small { color: #78716C; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Report a copyright concern / कॉपीराइट संबंधी शिकायत</h1>
+  <p class="lead">Use this form if you own or represent the rights in lyrics, a transliteration, a translation or a video shown in BhaktiDhara. A person reviews every report. Sending a report does not by itself remove anything.</p>
+
+  <form id="f" novalidate>
+    <fieldset>
+      <legend>Content / सामग्री</legend>
+      <div class="ids" id="ids"></div>
+      <label>What is disputed? (choose all that apply)</label>
+      <div class="check"><input type="checkbox" name="m" value="lyrics" id="m1"><label for="m1">Lyrics / बोल</label></div>
+      <div class="check"><input type="checkbox" name="m" value="roman_transliteration" id="m2"><label for="m2">Roman transliteration</label></div>
+      <div class="check"><input type="checkbox" name="m" value="translation" id="m3"><label for="m3">Translation or meaning / अर्थ</label></div>
+      <div class="check"><input type="checkbox" name="m" value="video" id="m4"><label for="m4">Video</label></div>
+      <div class="check"><input type="checkbox" name="m" value="whole_page" id="m5"><label for="m5">Whole page</label></div>
+      <label for="materialDescription">Describe the material and your work (which verses, which version)</label>
+      <textarea id="materialDescription" required maxlength="4000"></textarea>
+      <label for="workTitle">Title of your work (optional)</label>
+      <input type="text" id="workTitle" maxlength="300" />
+    </fieldset>
+
+    <fieldset>
+      <legend>You / आपकी जानकारी</legend>
+      <label for="claimantName">Full name</label>
+      <input type="text" id="claimantName" required maxlength="200" autocomplete="name" />
+      <label for="claimantEmail">Email</label>
+      <input type="email" id="claimantEmail" required maxlength="254" autocomplete="email" />
+      <label for="claimantPhone">Phone (optional)</label>
+      <input type="tel" id="claimantPhone" maxlength="40" autocomplete="tel" />
+      <label for="claimantOrganisation">Organisation (optional)</label>
+      <input type="text" id="claimantOrganisation" maxlength="200" />
+      <label for="relationship">Your relationship to the work</label>
+      <select id="relationship" required>
+        <option value="">Choose…</option>
+        <option value="copyright_owner">I own the copyright</option>
+        <option value="authorised_agent">I am authorised to act for the owner</option>
+        <option value="publisher">Publisher</option>
+        <option value="licensee">Exclusive licensee</option>
+        <option value="other">Other</option>
+      </select>
+      <label for="relationshipDetail">Details (optional)</label>
+      <input type="text" id="relationshipDetail" maxlength="1000" />
+    </fieldset>
+
+    <fieldset>
+      <legend>Supporting information / सहायक जानकारी</legend>
+      <label for="supportingInfo">Anything that helps us review: registration, publication details, where the original appears</label>
+      <textarea id="supportingInfo" maxlength="8000"></textarea>
+      <label for="evidenceLinks">Links (one per line, optional)</label>
+      <textarea id="evidenceLinks" maxlength="5000"></textarea>
+      <div class="check"><input type="checkbox" id="isLegalNotice"><label for="isLegalNotice">This is a formal legal notice</label></div>
+    </fieldset>
+
+    <div class="check"><input type="checkbox" id="goodFaith" required><label for="goodFaith">I believe in good faith that the use described is not authorised by the rights holder or the law.</label></div>
+    <div class="check"><input type="checkbox" id="accurate" required><label for="accurate">The information in this report is accurate.</label></div>
+    <input class="hp" type="text" id="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <p><small>We use these details only to handle this report. They are stored encrypted and seen only by the people reviewing it.</small></p>
+    <button type="submit" id="send">Send report</button>
+  </form>
+  <div id="result" role="status"></div>
+</main>
+<script>
+  const qs = new URLSearchParams(location.search);
+  const ctx = { pageId: qs.get('pageId') || '', songId: qs.get('songId') || '', videoId: qs.get('videoId') || '', pageUrl: qs.get('pageUrl') || document.referrer || '' };
+  document.getElementById('ids').textContent = [ctx.pageId && 'Page: ' + ctx.pageId, ctx.songId && 'Song: ' + ctx.songId, ctx.videoId && 'Video: ' + ctx.videoId].filter(Boolean).join('  ·  ');
+  const v = id => document.getElementById(id).value.trim();
+  document.getElementById('f').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const out = document.getElementById('result');
+    const btn = document.getElementById('send');
+    const body = {
+      surface: 'web', ...ctx,
+      disputedMaterial: [...document.querySelectorAll('input[name=m]:checked')].map(x => x.value),
+      materialDescription: v('materialDescription'), workTitle: v('workTitle'),
+      claimantName: v('claimantName'), claimantEmail: v('claimantEmail'), claimantPhone: v('claimantPhone'),
+      claimantOrganisation: v('claimantOrganisation'), relationship: v('relationship'), relationshipDetail: v('relationshipDetail'),
+      supportingInfo: v('supportingInfo'), evidenceLinks: v('evidenceLinks').split('\n').map(s => s.trim()).filter(Boolean),
+      isLegalNotice: document.getElementById('isLegalNotice').checked,
+      goodFaith: document.getElementById('goodFaith').checked, accurate: document.getElementById('accurate').checked,
+      website: v('website'),
+    };
+    btn.disabled = true;
+    try {
+      const r = await fetch('/api/v1/rights/reports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        out.className = 'ok';
+        out.textContent = 'Received. Your case number is ' + j.caseNumber + '. A person will review your report. This receipt is not a decision.';
+        document.getElementById('f').reset();
+      } else {
+        out.className = 'err';
+        out.textContent = (j && j.detail) || 'Could not send the report. Please try again.';
+      }
+    } catch (_) {
+      out.className = 'err';
+      out.textContent = 'Network error. Please try again.';
+    } finally { btn.disabled = false; }
+  });
+</script>
+</body>
+</html>

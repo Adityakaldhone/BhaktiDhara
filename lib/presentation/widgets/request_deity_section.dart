@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -84,6 +85,8 @@ Future<List<SubmittedDeityRequest>> submitDeityOrAartiRequest({
   required String source,
   String youtubeUrl = '',
   String? imagePath,
+  Uint8List? imageBytes,
+  String? imageFilename,
 }) async {
   final cleanName = name.trim();
   final cleanYoutube = youtubeUrl.trim();
@@ -100,6 +103,8 @@ Future<List<SubmittedDeityRequest>> submitDeityOrAartiRequest({
       source: source,
       youtubeUrl: cleanYoutube,
       imagePath: imagePath,
+      imageBytes: imageBytes,
+      imageFilename: imageFilename,
     );
   } catch (_) {
     BackendService.trackEvent(
@@ -111,7 +116,9 @@ Future<List<SubmittedDeityRequest>> submitDeityOrAartiRequest({
         'source': source,
         'lang': lang,
         if (cleanYoutube.isNotEmpty) 'youtube_url': cleanYoutube,
-        if (imagePath != null && imagePath.isNotEmpty) 'has_image': true,
+        if ((imagePath != null && imagePath.isNotEmpty) ||
+            (imageBytes != null && imageBytes.isNotEmpty))
+          'has_image': true,
       },
     );
   }
@@ -297,6 +304,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
   final FocusNode _nameFocusNode = FocusNode();
   late DeityRequestKind _kind;
   XFile? _image;
+  Uint8List? _imageBytes;
   bool _submitting = false;
   bool _showEmptyError = false;
   SubmittedDeityRequest? _justSent;
@@ -332,7 +340,14 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
         maxHeight: 1600,
         imageQuality: 85,
       );
-      if (file != null && mounted) setState(() => _image = file);
+      if (file == null) return;
+      final bytes = kIsWeb ? await file.readAsBytes() : null;
+      if (mounted) {
+        setState(() {
+          _image = file;
+          _imageBytes = bytes;
+        });
+      }
     } catch (_) {}
   }
 
@@ -357,6 +372,8 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
       source: widget.source,
       youtubeUrl: _youtubeController.text,
       imagePath: _image?.path,
+      imageBytes: _imageBytes,
+      imageFilename: _image?.name,
     );
 
     if (!mounted) return;
@@ -366,6 +383,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
     setState(() {
       _submitting = false;
       _image = null;
+      _imageBytes = null;
       _history = updatedHistory;
       _justSent = SubmittedDeityRequest(
         name: name,
@@ -667,12 +685,21 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
               const SizedBox(height: 8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.file(
-                  File(_image!.path),
-                  height: 110,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
+                child: kIsWeb && _imageBytes != null
+                    ? Image.memory(
+                        _imageBytes!,
+                        height: 110,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      )
+                    : kIsWeb
+                    ? const SizedBox.shrink()
+                    : Image.file(
+                        File(_image!.path),
+                        height: 110,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
               ),
             ],
           ],

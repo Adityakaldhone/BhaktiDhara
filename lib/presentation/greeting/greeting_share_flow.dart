@@ -4,6 +4,7 @@ import 'package:gal/gal.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../domain/entities/greeting_image.dart';
+import '../../services/app_open_ad_service.dart';
 import '../../services/backend_service.dart';
 import '../../services/card_share_service.dart';
 import '../../services/greeting_image_composer.dart';
@@ -53,12 +54,14 @@ Future<void> shareGreetingImage(
     final export = await _export(ref, image);
     if (!context.mounted) return;
     messenger?.hideCurrentSnackBar();
-    await CardShareService.share(
-      bytes: export.bytes,
-      mimeType: export.mimeType,
-      extension: export.extension,
-      caption: s.caption(categoryName),
-      origin: origin,
+    await AppOpenAdService.instance.runSuppressingResume(
+      () => CardShareService.share(
+        bytes: export.bytes,
+        mimeType: export.mimeType,
+        extension: export.extension,
+        caption: s.caption(categoryName),
+        origin: origin,
+      ),
     );
     ref.read(greetingRepositoryProvider).recordShare(image.id);
     BackendService.trackEvent('greeting_share', item: '${image.id}', props: {
@@ -83,7 +86,12 @@ Future<void> saveGreetingImage(BuildContext context, WidgetRef ref, GreetingImag
   final s = GreetingStrings(ref.read(localeProvider).languageCode);
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
-    if (!await Gal.hasAccess(toAlbum: true) && !await Gal.requestAccess(toAlbum: true)) {
+    final granted = await AppOpenAdService.instance.runSuppressingResume(
+      () async =>
+          await Gal.hasAccess(toAlbum: true) ||
+          await Gal.requestAccess(toAlbum: true),
+    );
+    if (!granted) {
       throw StateError('Gallery access denied');
     }
 
@@ -124,11 +132,13 @@ Future<void> pickGreetingPhoto(BuildContext context, WidgetRef ref) async {
   try {
     // The system photo picker needs no permission; requestFullMetadata
     // false keeps iOS from asking for photo-library access.
-    final file = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1080,
-      maxHeight: 1080,
-      requestFullMetadata: false,
+    final file = await AppOpenAdService.instance.runSuppressingResume(
+      () => ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1080,
+        maxHeight: 1080,
+        requestFullMetadata: false,
+      ),
     );
     if (file == null) return;
     saved = await ref.read(greetingPhotoProvider.notifier).set(await file.readAsBytes());

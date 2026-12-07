@@ -9,6 +9,7 @@ import '../../../domain/entities/aarti_item.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/review_provider.dart';
 import '../../screens/altar_screen.dart';
+import '../../providers/content_rights_provider.dart';
 
 /// The 27 sacred Hanuman Stotras requested by the user.
 final List<AartiItem> kHanumanStotras = kHanumanStotrasCatalog;
@@ -205,8 +206,10 @@ class HanumanStotraSheet extends ConsumerWidget {
 
     // First verse snippet preview
     String firstVerseSnippet = '';
-    if (item.lyrics.isNotEmpty) {
-      final raw = item.lyrics.first.devanagari.trim();
+    final previewLyrics =
+        ref.watch(contentRightsProvider).gateItem(item).lyrics;
+    if (previewLyrics.isNotEmpty) {
+      final raw = previewLyrics.first.devanagari.trim();
       final lines = raw.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
       if (lines.isNotEmpty) {
         if ((lines.first.contains('वाच') ||

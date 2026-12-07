@@ -9,6 +9,7 @@ import 'package:nitya_aarti/domain/entities/aarti_item.dart';
 import 'package:nitya_aarti/domain/entities/bhakti_deity.dart';
 import 'package:nitya_aarti/domain/entities/lyric_stanza.dart';
 import 'package:nitya_aarti/domain/logic/ishta_devta.dart';
+import 'package:nitya_aarti/features/mandir/screens/real_garbhagriha_screen.dart';
 import 'package:nitya_aarti/features/mandir/widgets/mandir_aarti_session.dart';
 import 'package:nitya_aarti/features/mandir/widgets/mandir_deity_picker.dart';
 import 'package:nitya_aarti/features/voice_agent/data/voice_agent_service.dart';
@@ -208,7 +209,8 @@ void main() {
 
       expect(container.read(ishtaDevtaProvider), 'Lord Hanuman');
       expect(container.read(aartiFavoritesProvider), ['aarti_hanuman_lala_ki']);
-      expect(find.byType(MandirDashboardScreen), findsOneWidget);
+      expect(find.byType(RealGarbhagrihaScreen), findsOneWidget);
+      expect(find.byType(MandirDashboardScreen, skipOffstage: false), findsOneWidget);
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
@@ -536,6 +538,172 @@ void main() {
             findsOneWidget,
           );
           expect(find.textContaining('भाषा निर्दिष्ट नहीं'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'MandirAartiSession keeps video-enabled devotions when lyrics are unavailable',
+        (tester) async {
+          const videoWithheldAarti = AartiItem(
+            id: 'gram_devta_video_only',
+            title: 'Gram Devta Bhajan',
+            titleHi: 'ग्राम देवता भजन',
+            titleMr: 'ग्राम दैवत भजन',
+            deity: 'Gram Devta Test',
+            singer: 'Artist',
+            tags: ['Bhajan'],
+            youtubeVideoId: 'dQw4w9WgXcQ',
+            durationText: '4:10',
+            accentColorHex: '#D84315',
+            deityEmoji: '🙏',
+            language: 'hi',
+            lyrics: [],
+            lyricsWithheld: true,
+          );
+          const emptyDeadItem = AartiItem(
+            id: 'gram_devta_empty_dead',
+            title: 'Dead Item',
+            deity: 'Gram Devta Test',
+            singer: '',
+            tags: ['Aarti'],
+            youtubeVideoId: '',
+            durationText: '0:00',
+            accentColorHex: '#D84315',
+            deityEmoji: '🙏',
+            language: 'hi',
+            lyrics: [],
+            lyricsWithheld: true,
+          );
+          final hiWithLyrics = AartiItem(
+            id: _missingLangItem.id,
+            title: _missingLangItem.title,
+            titleHi: _missingLangItem.titleHi,
+            titleMr: _missingLangItem.titleMr,
+            deity: _missingLangItem.deity,
+            singer: _missingLangItem.singer,
+            tags: _missingLangItem.tags,
+            youtubeVideoId: _missingLangItem.youtubeVideoId,
+            durationText: _missingLangItem.durationText,
+            accentColorHex: _missingLangItem.accentColorHex,
+            deityEmoji: _missingLangItem.deityEmoji,
+            language: 'hi',
+            lyrics: _missingLangItem.lyrics,
+          );
+
+          final container = ProviderContainer(
+            overrides: [
+              localeProvider.overrideWith((ref) => const Locale('hi')),
+              allBhaktiDeitiesProvider.overrideWithValue(const [_customDeity]),
+              jyotDeityProvider.overrideWithValue(_customDeity),
+              jyotAartiProvider.overrideWithValue(hiWithLyrics),
+              aartiCatalogProvider.overrideWith(
+                (ref) async => [hiWithLyrics, videoWithheldAarti, emptyDeadItem],
+              ),
+            ],
+          );
+          addTearDown(container.dispose);
+
+          await tester.pumpWidget(
+            _wrapApp(
+              container,
+              Scaffold(
+                body: Stack(
+                  children: [
+                    MandirAartiSession(
+                      panel: const Rect.fromLTWH(8, 20, 340, 168),
+                      videoTop: 20,
+                      face: Rect.zero,
+                      onSingAlong: (_) {},
+                      onCompleted: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Open the Mandir chooser dropdown and ensure the video-backed item is still listed,
+          // while the empty item without media or lyrics is omitted.
+          await tester.tap(find.byIcon(Icons.expand_more_rounded));
+          await tester.pumpAndSettle();
+          expect(find.text('ग्राम देवता भजन'), findsOneWidget);
+          expect(find.text('Dead Item'), findsNothing);
+
+          // Selecting the lyrics-unavailable item opens it without showing Verse 1/0 or overflowing.
+          await tester.tap(find.text('ग्राम देवता भजन'));
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const Key('mandir-lyrics-unavailable')),
+            findsOneWidget,
+          );
+          expect(find.textContaining('1/0'), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'MandirAartiSession opens a video-enabled lyrics-unavailable choice from language panel',
+        (tester) async {
+          const videoWithheldAarti = AartiItem(
+            id: 'gram_devta_withheld_video',
+            title: 'Gram Devta Held Bhajan',
+            titleHi: 'ग्राम देवता भजन वीडियो',
+            titleMr: 'ग्राम दैवत भजन व्हिडिओ',
+            deity: 'Gram Devta Test',
+            singer: 'Artist',
+            tags: ['Bhajan'],
+            youtubeVideoId: 'dQw4w9WgXcQ',
+            durationText: '4:10',
+            accentColorHex: '#D84315',
+            deityEmoji: '🙏',
+            lyrics: [],
+            lyricsWithheld: true,
+          );
+
+          final container = ProviderContainer(
+            overrides: [
+              localeProvider.overrideWith((ref) => const Locale('hi')),
+              allBhaktiDeitiesProvider.overrideWithValue(const [_customDeity]),
+              jyotDeityProvider.overrideWithValue(_customDeity),
+              jyotAartiProvider.overrideWithValue(null),
+              aartiCatalogProvider.overrideWith(
+                (ref) async => const [videoWithheldAarti],
+              ),
+            ],
+          );
+          addTearDown(container.dispose);
+
+          await tester.pumpWidget(
+            _wrapApp(
+              container,
+              Scaffold(
+                body: Stack(
+                  children: [
+                    MandirAartiSession(
+                      panel: const Rect.fromLTWH(8, 20, 340, 168),
+                      videoTop: 20,
+                      face: Rect.zero,
+                      onSingAlong: (_) {},
+                      onCompleted: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          await tester.tap(
+            find.byKey(const Key('mandir-choice-gram_devta_withheld_video')),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const Key('mandir-lyrics-unavailable')),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
         },
       );
     },

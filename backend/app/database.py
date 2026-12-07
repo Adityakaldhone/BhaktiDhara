@@ -2,7 +2,7 @@
 import aiosqlite
 import json
 import os
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from typing import Optional, Dict, Any, List
 
 DB_PATH = os.getenv("DB_PATH", "bhaktidhara.db")
@@ -730,11 +730,28 @@ async def migrate_device_id(old_id: str, new_id: str) -> bool:
         return moved
 
 
+def _clamp_event_timestamp(raw_ts: Any, now_dt: datetime, now_iso: str) -> str:
+    """Clamps client event timestamps to server time when phone clocks are skewed."""
+    if not raw_ts:
+        return now_iso
+    try:
+        dt = datetime.fromisoformat(str(raw_ts).strip().replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.astimezone(timezone.utc)
+    except Exception:
+        return now_iso
+    if dt > now_dt + timedelta(minutes=2) or dt < now_dt - timedelta(days=7):
+        return now_iso
+    return dt.isoformat()
+
+
 async def record_events(device_id: str, events: List[Dict[str, Any]]):
     """Stores a batch of feature-usage events from a device."""
     if not events:
         return
-    now = utc_now_iso()
+    now_dt = datetime.now(timezone.utc)
+    now = now_dt.isoformat()
     rows = []
     for e in events[:100]:
         name = str(e.get("name", "")).strip()[:60]
@@ -742,7 +759,7 @@ async def record_events(device_id: str, events: List[Dict[str, Any]]):
             continue
         props = e.get("props") or {}
         item = str(props.get("item", "")).strip()[:120]
-        created = str(e.get("ts") or now)[:40]
+        created = _clamp_event_timestamp(e.get("ts"), now_dt, now)[:40]
         rows.append((device_id, name, item, json.dumps(props, ensure_ascii=False)[:2000], created))
     if not rows:
         return
@@ -812,54 +829,186 @@ def _day_series(days: int) -> List[str]:
     return [(today - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)]
 
 
+def _ist_activity_cutoffs() -> Dict[str, str]:
+    """IST day boundaries matching the 60-day orange-square activity heatmap."""
+    today = (datetime.now(timezone.utc) + IST_OFFSET).date()
+    return {
+        "today": today.isoformat(),
+        # Last 7 squares (today .. today-6d) and last 30 squares (today .. today-29d).
+        "active_7d": (today - timedelta(days=6)).isoformat(),
+        "active_30d": (today - timedelta(days=29)).isoformat(),
+        # Installed at least 30 full calendar days ago.
+        "installed_30d": (today - timedelta(days=30)).isoformat(),
+    }
+
+
+_LAST_ACTIVE_DAY_SQL = (
+    f"COALESCE((SELECT MAX(da.date_str) FROM daily_active da WHERE da.device_id = devices.device_id), "
+    f"date(devices.last_seen, '{IST_SQL_MODIFIER}'))"
+)
+_INSTALL_DAY_SQL = f"date(devices.first_seen, '{IST_SQL_MODIFIER}')"
+_NOT_UNINSTALLED_SQL = "COALESCE(devices.uninstalled_at, '') = ''"
+_RETAINED_30D_SQL = (
+    f"({_INSTALL_DAY_SQL} <= ? AND {_NOT_UNINSTALLED_SQL} AND EXISTS ("
+    f"SELECT 1 FROM daily_active da WHERE da.device_id = devices.device_id AND da.date_str >= ?))"
+)
+_NEVER_MISSED_SQL = (
+    f"(COALESCE(devices.first_seen, '') != '' AND {_INSTALL_DAY_SQL} <= ? "
+    f"AND (SELECT COUNT(*) FROM daily_active da WHERE da.device_id = devices.device_id "
+    f"AND da.date_str >= {_INSTALL_DAY_SQL} AND da.date_str <= ?) "
+    f"= (CAST(julianday(?) - julianday({_INSTALL_DAY_SQL}) AS INTEGER) + 1))"
+)
+
+
+def _ist_date_from_iso(iso_str: str, fallback: date) -> date:
+    if not iso_str:
+        return fallback
+    try:
+        dt = datetime.fromisoformat(iso_str.strip().replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return (dt + IST_OFFSET).date()
+    except Exception:
+        try:
+            return date.fromisoformat(iso_str.strip()[:10])
+        except Exception:
+            return fallback
+
+
+def _summarize_user_activity(active_dates_desc: List[str], first_seen: str, last_seen: str) -> Dict[str, Any]:
+    """Computes streak, 30+d retention, never-missed, and heatmap status strictly from daily_active."""
+    today = (datetime.now(timezone.utc) + IST_OFFSET).date()
+    today_iso = today.isoformat()
+    install_date = _ist_date_from_iso(first_seen, today)
+    active_dates: set[date] = set()
+    for d in active_dates_desc:
+        if not d or d > today_iso:
+            continue
+        try:
+            active_dates.add(date.fromisoformat(d))
+        except ValueError:
+            continue
+
+    last_active = max(active_dates) if active_dates else _ist_date_from_iso(last_seen, today)
+    days_since_last = max(0, (today - last_active).days)
+    if days_since_last <= 6:
+        status = "active"
+    elif days_since_last <= 29:
+        status = "at_risk"
+    else:
+        status = "dormant"
+
+    yesterday = today - timedelta(days=1)
+    if today in active_dates:
+        cursor: Optional[date] = today
+    elif yesterday in active_dates:
+        cursor = yesterday
+    else:
+        cursor = None
+    current_streak = 0
+    while cursor is not None and cursor in active_dates:
+        current_streak += 1
+        cursor -= timedelta(days=1)
+
+    longest_streak = 0
+    run_len = 0
+    prev_day: Optional[date] = None
+    for d in sorted(active_dates):
+        run_len = run_len + 1 if prev_day is not None and (d - prev_day).days == 1 else 1
+        if run_len > longest_streak:
+            longest_streak = run_len
+        prev_day = d
+
+    days_since_install = max(1, (today - install_date).days + 1)
+    active_since_install = sum(1 for d in active_dates if install_date <= d <= today)
+    never_missed = bool(first_seen) and install_date <= today and active_since_install == days_since_install
+    completed_30d = (today - install_date).days >= 30
+    cutoff_30d = today - timedelta(days=29)
+    retained_30d_plus = completed_30d and any(d >= cutoff_30d for d in active_dates)
+
+    return {
+        "status": status,
+        "daysSinceLast": days_since_last,
+        "lastActiveDate": last_active.isoformat(),
+        "currentStreak": current_streak,
+        "longestStreak": longest_streak,
+        "streakActiveToday": today in active_dates,
+        "daysSinceInstall": days_since_install,
+        "activeDaysSinceInstall": active_since_install,
+        "totalActiveDays": len(active_dates),
+        "neverMissedSinceInstall": never_missed,
+        "completed30d": completed_30d,
+        "retained30dPlus": retained_30d_plus,
+    }
+
+
 async def get_overview(days: int = 30) -> Dict[str, Any]:
     days = max(7, min(days, 180))
-    today = ist_today_str()
+    cut = _ist_activity_cutoffs()
+    today = cut["today"]
+    cutoff_7d = cut["active_7d"]
+    cutoff_30d = cut["active_30d"]
+    installed_30d = cut["installed_30d"]
     async with aiosqlite.connect(DB_PATH) as db:
         total = await _fetch_scalar(db, "SELECT COUNT(*) FROM devices")
         new_today = await _fetch_scalar(
             db, f"SELECT COUNT(*) FROM devices WHERE date(first_seen, '{IST_SQL_MODIFIER}') = ?", (today,)
         )
         new_7d = await _fetch_scalar(
-            db, "SELECT COUNT(*) FROM devices WHERE datetime(first_seen) >= datetime('now', '-7 day')"
+            db, f"SELECT COUNT(*) FROM devices WHERE {_INSTALL_DAY_SQL} >= ?", (cutoff_7d,)
         )
+        prev_7d_start = (datetime.fromisoformat(cutoff_7d).date() - timedelta(days=7)).isoformat()
         new_prev_7d = await _fetch_scalar(
             db,
-            "SELECT COUNT(*) FROM devices WHERE datetime(first_seen) >= datetime('now', '-14 day') "
-            "AND datetime(first_seen) < datetime('now', '-7 day')",
+            f"SELECT COUNT(*) FROM devices WHERE {_INSTALL_DAY_SQL} >= ? AND {_INSTALL_DAY_SQL} < ?",
+            (prev_7d_start, cutoff_7d),
         )
         dau = await _fetch_scalar(db, "SELECT COUNT(*) FROM daily_active WHERE date_str = ?", (today,))
         wau = await _fetch_scalar(
-            db, "SELECT COUNT(*) FROM devices WHERE datetime(last_seen) >= datetime('now', '-7 day')"
+            db, f"SELECT COUNT(*) FROM devices WHERE {_LAST_ACTIVE_DAY_SQL} >= ?", (cutoff_7d,)
         )
         mau = await _fetch_scalar(
-            db, "SELECT COUNT(*) FROM devices WHERE datetime(last_seen) >= datetime('now', '-30 day')"
+            db, f"SELECT COUNT(*) FROM devices WHERE {_LAST_ACTIVE_DAY_SQL} >= ?", (cutoff_30d,)
         )
+        # Activity-based lifecycle from daily_active; excludes uninstalled devices so
+        # the Uninstalled segment stays separate on Userbase Lifecycle.
         dormant = await _fetch_scalar(
+            db, f"SELECT COUNT(*) FROM devices WHERE {_LAST_ACTIVE_DAY_SQL} < ? AND {_NOT_UNINSTALLED_SQL}", (cutoff_30d,)
+        )
+        at_risk = await _fetch_scalar(
             db,
-            "SELECT COUNT(*) FROM devices WHERE datetime(last_seen) < datetime('now', '-30 day') "
-            "AND COALESCE(uninstalled_at, '') = ''",
+            f"SELECT COUNT(*) FROM devices WHERE {_LAST_ACTIVE_DAY_SQL} < ? AND {_LAST_ACTIVE_DAY_SQL} >= ? AND {_NOT_UNINSTALLED_SQL}",
+            (cutoff_7d, cutoff_30d),
+        )
+        returning_active = await _fetch_scalar(
+            db,
+            f"SELECT COUNT(*) FROM devices WHERE {_LAST_ACTIVE_DAY_SQL} >= ? AND {_INSTALL_DAY_SQL} < ? AND {_NOT_UNINSTALLED_SQL}",
+            (cutoff_7d, cutoff_7d),
+        )
+        new_active_7d = await _fetch_scalar(
+            db,
+            f"SELECT COUNT(*) FROM devices WHERE {_LAST_ACTIVE_DAY_SQL} >= ? AND {_INSTALL_DAY_SQL} >= ? AND {_NOT_UNINSTALLED_SQL}",
+            (cutoff_7d, cutoff_7d),
+        )
+        eligible_30d_plus = await _fetch_scalar(
+            db, f"SELECT COUNT(*) FROM devices WHERE {_INSTALL_DAY_SQL} <= ?", (installed_30d,)
+        )
+        retained_30d_plus = await _fetch_scalar(
+            db, f"SELECT COUNT(*) FROM devices WHERE {_RETAINED_30D_SQL}", (installed_30d, cutoff_30d)
+        )
+        never_missed = await _fetch_scalar(
+            db, f"SELECT COUNT(*) FROM devices WHERE {_NEVER_MISSED_SQL}", (today, today, today)
+        )
+        never_missed_multi_day = await _fetch_scalar(
+            db,
+            f"SELECT COUNT(*) FROM devices WHERE {_NEVER_MISSED_SQL} AND {_INSTALL_DAY_SQL} < ?",
+            (today, today, today, today),
         )
         uninstalled = await _fetch_scalar(db, "SELECT COUNT(*) FROM devices WHERE COALESCE(uninstalled_at, '') != ''")
         uninstalled_7d = await _fetch_scalar(
             db,
             "SELECT COUNT(*) FROM devices WHERE COALESCE(uninstalled_at, '') != '' "
             "AND datetime(uninstalled_at) >= datetime('now', '-7 day')",
-        )
-        returning_active = await _fetch_scalar(
-            db,
-            "SELECT COUNT(*) FROM devices WHERE datetime(last_seen) >= datetime('now', '-7 day') "
-            "AND datetime(first_seen) < datetime('now', '-7 day') AND COALESCE(uninstalled_at, '') = ''",
-        )
-        at_risk = await _fetch_scalar(
-            db,
-            "SELECT COUNT(*) FROM devices WHERE datetime(last_seen) < datetime('now', '-7 day') "
-            "AND datetime(last_seen) >= datetime('now', '-30 day') AND COALESCE(uninstalled_at, '') = ''",
-        )
-        new_active_7d = await _fetch_scalar(
-            db,
-            "SELECT COUNT(*) FROM devices WHERE datetime(first_seen) >= datetime('now', '-7 day') "
-            "AND COALESCE(uninstalled_at, '') = ''",
         )
         async with db.execute(
             "SELECT AVG(julianday(last_seen) - julianday(first_seen)) FROM devices "
@@ -1022,6 +1171,12 @@ async def get_overview(days: int = 30) -> Dict[str, Any]:
             "stickiness_7d_pct": pct(dau, wau),
             "dormant_30d": dormant,
             "at_risk_8_30d": at_risk,
+            "eligible_30d_plus": eligible_30d_plus,
+            "retained_30d_plus": retained_30d_plus,
+            "retained_30d_plus_pct": pct(retained_30d_plus, eligible_30d_plus),
+            "never_missed_since_install": never_missed,
+            "never_missed_multi_day": never_missed_multi_day,
+            "never_missed_pct": pct(never_missed, total),
             "uninstalled": uninstalled,
             "uninstalled_7d": uninstalled_7d,
             "uninstall_rate_pct": pct(uninstalled, total),
@@ -1229,16 +1384,34 @@ def _build_user_filters(
         where.append("vip_granted = 1")
     elif tier == "free":
         where.append("is_vip = 0 AND vip_granted = 0")
-    if status == "active7d":
-        where.append("datetime(last_seen) >= datetime('now', '-7 day')")
-    elif status == "dormant":
-        where.append("datetime(last_seen) < datetime('now', '-30 day')")
-    elif status == "new7d":
-        where.append("datetime(first_seen) >= datetime('now', '-7 day')")
-    elif status == "blocked":
-        where.append("blocked = 1")
-    elif status == "uninstalled":
-        where.append("COALESCE(uninstalled_at, '') != ''")
+    if status:
+        cut = _ist_activity_cutoffs()
+        today = cut["today"]
+        cutoff_7d = cut["active_7d"]
+        cutoff_30d = cut["active_30d"]
+        installed_30d = cut["installed_30d"]
+        if status == "active7d":
+            where.append(f"{_LAST_ACTIVE_DAY_SQL} >= ? AND {_NOT_UNINSTALLED_SQL}")
+            params.append(cutoff_7d)
+        elif status == "at_risk":
+            where.append(f"{_LAST_ACTIVE_DAY_SQL} < ? AND {_LAST_ACTIVE_DAY_SQL} >= ? AND {_NOT_UNINSTALLED_SQL}")
+            params += [cutoff_7d, cutoff_30d]
+        elif status == "dormant":
+            where.append(f"{_LAST_ACTIVE_DAY_SQL} < ? AND {_NOT_UNINSTALLED_SQL}")
+            params.append(cutoff_30d)
+        elif status == "retained_30d":
+            where.append(_RETAINED_30D_SQL)
+            params += [installed_30d, cutoff_30d]
+        elif status == "never_missed":
+            where.append(_NEVER_MISSED_SQL)
+            params += [today, today, today]
+        elif status == "new7d":
+            where.append(f"{_INSTALL_DAY_SQL} >= ?")
+            params.append(cutoff_7d)
+        elif status == "blocked":
+            where.append("blocked = 1")
+        elif status == "uninstalled":
+            where.append("COALESCE(uninstalled_at, '') != ''")
     if uninstalled_on:
         where.append(f"uninstalled_at != '' AND date(uninstalled_at, '{IST_SQL_MODIFIER}') = ?")
         params.append(uninstalled_on)
@@ -1322,10 +1495,16 @@ async def get_user_detail(device_id: str) -> Optional[Dict[str, Any]]:
                 for r in await cur.fetchall()
             ]
         async with db.execute(
-            "SELECT date_str, sessions FROM daily_active WHERE device_id = ? ORDER BY date_str DESC LIMIT 60",
+            "SELECT date_str, sessions FROM daily_active WHERE device_id = ? ORDER BY date_str DESC",
             (device_id,),
         ) as cur:
-            active_days = [{"date": r["date_str"], "sessions": r["sessions"]} for r in await cur.fetchall()]
+            all_active_rows = await cur.fetchall()
+        active_days = [{"date": r["date_str"], "sessions": r["sessions"]} for r in all_active_rows[:60]]
+        activity_summary = _summarize_user_activity(
+            [r["date_str"] for r in all_active_rows],
+            row["first_seen"] or "",
+            row["last_seen"] or "",
+        )
         top_features = await _fetch_map(
             db,
             "SELECT name, COUNT(*) AS c FROM events WHERE device_id = ? AND name != 'app_open' "
@@ -1369,6 +1548,7 @@ async def get_user_detail(device_id: str) -> Optional[Dict[str, Any]]:
         "user": _device_row_to_dict(row),
         "events": events,
         "activeDays": active_days,
+        "activity": activity_summary,
         "topFeatures": top_features,
         "rituals": rituals,
         "subscriptions": subscriptions,
@@ -1506,6 +1686,152 @@ async def get_engagement(days: int = 7, event: str = "") -> Dict[str, Any]:
             "series": {n: [per_day.get(n, {}).get(d, 0) for d in series_days] for n in top_names},
         },
         "funnel": {"paywall_views": paywall_views, "vip_unlocks": vip_unlocks},
+    }
+
+
+async def get_search_analytics(days: int = 30, limit: int = 50) -> Dict[str, Any]:
+    """Aggregates Home-tab user searches (top queries, zero-result gaps, and recent searches)."""
+    days = max(1, min(days, 180))
+    limit = max(1, min(limit, 200))
+    span = (f"-{days} day",)
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT e.device_id, e.item, e.props_json, e.created_at, COALESCE(d.user_name, '') AS user_name "
+            "FROM events e LEFT JOIN devices d ON d.device_id = e.device_id "
+            "WHERE e.name = 'home_search' AND datetime(e.created_at) >= datetime('now', ?) "
+            "ORDER BY e.created_at DESC, e.id DESC",
+            span,
+        ) as cur:
+            rows = await cur.fetchall()
+
+    total_searches = 0
+    zero_searches = 0
+    all_users: set[str] = set()
+    agg: Dict[str, Dict[str, Any]] = {}
+    recent: List[Dict[str, Any]] = []
+
+    for dev_id, item, raw_props, created_at, user_name in rows:
+        try:
+            props = json.loads(raw_props or "{}")
+            if not isinstance(props, dict):
+                props = {}
+        except Exception:
+            props = {}
+        query_raw = str(props.get("query") or item or "").strip()
+        if not query_raw:
+            continue
+        norm = " ".join(query_raw.lower().split())
+        try:
+            results_count = max(0, int(props.get("results_count") or 0))
+        except (TypeError, ValueError):
+            results_count = 0
+        try:
+            granth_count = max(0, int(props.get("granth_count") or 0))
+        except (TypeError, ValueError):
+            granth_count = 0
+        try:
+            total_results = max(
+                0,
+                int(props["total_results"]) if "total_results" in props else (results_count + granth_count),
+            )
+        except (TypeError, ValueError):
+            total_results = results_count + granth_count
+
+        locale = str(props.get("locale") or "").strip()[:16]
+        source = str(props.get("source") or "typed").strip()[:32]
+        region = str(props.get("region") or "").strip()[:32]
+
+        total_searches += 1
+        all_users.add(dev_id)
+        is_zero = total_results == 0
+        if is_zero:
+            zero_searches += 1
+
+        entry = agg.setdefault(
+            norm,
+            {
+                "variants": {},
+                "count": 0,
+                "zero_count": 0,
+                "results_sum": 0,
+                "users": set(),
+                "zero_users": set(),
+                "locales": set(),
+                "last_at": created_at,
+                "last_results": total_results,
+            },
+        )
+        entry["variants"][query_raw] = entry["variants"].get(query_raw, 0) + 1
+        entry["count"] += 1
+        entry["results_sum"] += total_results
+        entry["users"].add(dev_id)
+        if locale:
+            entry["locales"].add(locale)
+        if is_zero:
+            entry["zero_count"] += 1
+            entry["zero_users"].add(dev_id)
+
+        if len(recent) < limit:
+            recent.append(
+                {
+                    "query": query_raw,
+                    "resultsCount": results_count,
+                    "granthCount": granth_count,
+                    "totalResults": total_results,
+                    "locale": locale,
+                    "source": source,
+                    "region": region,
+                    "deviceId": dev_id,
+                    "userName": user_name or "",
+                    "at": created_at,
+                }
+            )
+
+    top: List[Dict[str, Any]] = []
+    missing: List[Dict[str, Any]] = []
+    for info in agg.values():
+        display_query = max(info["variants"].items(), key=lambda kv: kv[1])[0]
+        cnt = info["count"]
+        avg_results = round(info["results_sum"] / cnt, 1) if cnt else 0.0
+        row_obj = {
+            "query": display_query,
+            "count": cnt,
+            "users": len(info["users"]),
+            "zeroCount": info["zero_count"],
+            "avgResults": avg_results,
+            "lastResults": info["last_results"],
+            "locales": sorted(info["locales"]),
+            "lastAt": info["last_at"],
+        }
+        top.append(row_obj)
+        if info["zero_count"] > 0:
+            missing.append(
+                {
+                    "query": display_query,
+                    "count": info["zero_count"],
+                    "users": len(info["zero_users"]),
+                    "locales": sorted(info["locales"]),
+                    "lastAt": info["last_at"],
+                }
+            )
+
+    top.sort(key=lambda r: (-r["count"], -r["users"], r["query"].lower()))
+    missing.sort(key=lambda r: (-r["count"], -r["users"], r["query"].lower()))
+
+    return {
+        "days": days,
+        "kpis": {
+            "total_searches": total_searches,
+            "unique_users": len(all_users),
+            "zero_result_searches": zero_searches,
+            "zero_result_rate_pct": round((zero_searches / total_searches * 100), 1)
+            if total_searches
+            else 0.0,
+            "unique_queries": len(agg),
+        },
+        "missing": missing[:limit],
+        "top": top[:limit],
+        "recent": recent,
     }
 
 

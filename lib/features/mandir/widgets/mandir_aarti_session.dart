@@ -11,9 +11,11 @@ import '../../../core/theme/motion.dart';
 import '../../../domain/entities/aarti_item.dart';
 import '../../../domain/entities/bhakti_deity.dart';
 import '../../../domain/logic/ishta_devta.dart';
+import '../../../domain/rights/content_rights_policy.dart';
 import '../../../presentation/providers/aarti_favorites_provider.dart';
 import '../../../presentation/providers/aarti_providers.dart';
 import '../../../presentation/providers/akhand_diya_provider.dart';
+import '../../../presentation/providers/content_rights_provider.dart';
 import '../../../presentation/providers/locale_provider.dart';
 import '../../../presentation/widgets/language_prayer_choice_sheet.dart';
 import '../../../presentation/widgets/request_deity_section.dart';
@@ -92,14 +94,20 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
     return _manualIndex;
   }
 
+  bool get _hasActiveVideo => _video && (_aarti?.hasPlayableMedia ?? false);
+
   @override
   void initState() {
     super.initState();
     ref.listenManual<AartiItem?>(jyotAartiProvider, (_, next) {
       if (_aarti == null && next != null) _setAarti(next);
     }, fireImmediately: true);
+    _scheduleSingAlong();
+  }
+
+  void _scheduleSingAlong() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onSingAlong(!_video);
+      if (mounted) widget.onSingAlong(!_hasActiveVideo);
     });
   }
 
@@ -115,6 +123,18 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
     super.dispose();
   }
 
+  void _dropPlayerForRights() {
+    final player = _player;
+    if (player == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!identical(_player, player)) return;
+      player.removeListener(_onPlayerTick);
+      player.dispose();
+      _player = null;
+      if (mounted) setState(() {});
+    });
+  }
+
   void _setAarti(AartiItem aarti) {
     _player?.removeListener(_onPlayerTick);
     _player?.dispose();
@@ -127,10 +147,12 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
     _lastTickReady = false;
     _completed = false;
     _keys = List.generate(aarti.lyrics.length, (_) => GlobalKey());
-    if (_video) {
+    final playVideo = _video && aarti.hasPlayableMedia;
+    if (playVideo) {
       _player = MandirAartiPlayer(aarti, onEnded: _complete)
         ..addListener(_onPlayerTick);
     }
+    _scheduleSingAlong();
     if (mounted) setState(() {});
   }
 
@@ -169,12 +191,13 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
       _lastTickPlaying = false;
       _lastTickReady = false;
       final aarti = _aarti;
-      if (video && aarti != null) {
+      final playVideo = video && aarti != null && aarti.hasPlayableMedia;
+      if (playVideo) {
         _player = MandirAartiPlayer(aarti, onEnded: _complete)
           ..addListener(_onPlayerTick);
       }
     });
-    widget.onSingAlong(!video);
+    widget.onSingAlong(!_hasActiveVideo);
   }
 
   void _select(int i) {
@@ -232,11 +255,32 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
     final catalog =
         ref.watch(aartiCatalogProvider).valueOrNull ?? const <AartiItem>[];
     final choices = catalog
-        .where((i) => deity.matches(i.deity) && i.lyrics.isNotEmpty)
+        .where(
+          (i) =>
+              deity.matches(i.deity) &&
+              (i.lyrics.isNotEmpty || i.hasPlayableMedia),
+        )
         .toList();
-    final aarti = _aarti;
+    final rights = ref.watch(contentRightsProvider);
+    final source = _aarti;
+    if (source != null && rights.isPagePaused(songPageId(source))) {
+      _dropPlayerForRights();
+      return const SizedBox.shrink();
+    }
+    final aarti = source == null
+        ? null
+        : (catalog.where((i) => i.id == source.id).firstOrNull ??
+              rights.gateItem(source));
+    if (source != null &&
+        source.hasPlayableMedia &&
+        !aarti!.hasPlayableMedia) {
+      _dropPlayerForRights();
+    }
     if (aarti == null) {
-      final allChoices = itemsForDeity(deity, catalog);
+      final allChoices = itemsForDeity(
+        deity,
+        catalog,
+      ).where((i) => i.lyrics.isNotEmpty || i.hasPlayableMedia).toList();
       if (allChoices.isEmpty) return const SizedBox.shrink();
       return Positioned.fromRect(
         rect: widget.panel,
@@ -245,7 +289,7 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
           choices: choices.isNotEmpty ? choices : allChoices,
           lang: lang,
           onSelect: (chosen) {
-            if (chosen.lyrics.isNotEmpty) {
+            if (chosen.lyrics.isNotEmpty || chosen.hasPlayableMedia) {
               _setAarti(chosen);
             }
             ref.read(aartiFavoritesProvider.notifier).pin(chosen.id);
@@ -271,7 +315,7 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
                 index: index,
                 keys: _keys,
                 video: _video,
-                canVideo: MandirAartiPlayer.supported,
+                canVideo: MandirAartiPlayer.supported && aarti.hasPlayableMedia,
                 player: player,
                 onChoose: (a) {
                   if (a.id != aarti.id) _setAarti(a);
@@ -552,7 +596,8 @@ class _LyricsCard extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                '${c.primaryTypeLabel(lang)} • ${c.languageLabelOrUnspecified(lang)}',
+                                '${c.primaryTypeLabel(lang)} • ${c.languageLabelOrUnspecified(lang)}'
+                                '${c.lyrics.isEmpty && c.hasPlayableMedia ? ' • ▶ ${_t(lang, en: 'Video', hi: 'वीडियो', mr: 'व्हिडिओ')}' : ''}',
                                 style: GoogleFonts.mukta(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w500,
@@ -575,7 +620,7 @@ class _LyricsCard extends StatelessWidget {
                     ),
                   ),
           ),
-          if (video || canVideo)
+          if (player != null || canVideo)
             _ModePill(
               icon: video
                   ? Icons.record_voice_over_rounded
@@ -614,6 +659,45 @@ class _LyricsCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(8, 6, 8, 18),
         child: Column(
           children: [
+            if (aarti.lyricsWithheld || aarti.lyrics.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 16,
+                  horizontal: 12,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Lyrics unavailable\nबोल उपलब्ध नहीं हैं',
+                      key: const Key('mandir-lyrics-unavailable'),
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.mukta(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFFFFF3E0),
+                      ),
+                    ),
+                    if (aarti.hasPlayableMedia) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        _t(
+                          lang,
+                          en: 'Watch and listen with the video player',
+                          hi: 'वीडियो प्लेयर से आरती सुनें व देखें',
+                          mr: 'व्हिडिओ प्लेअरवरून आरती ऐका व पहा',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.mukta(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xCCFFE9B0),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             for (var i = 0; i < aarti.lyrics.length; i++)
               GestureDetector(
                 key: i < keys.length ? keys[i] : null,
@@ -712,8 +796,23 @@ class _LyricsCard extends StatelessWidget {
               hi: 'आरती लोड हो रही है…',
               mr: 'आरती लोड होत आहे…',
             );
+    } else if (n == 0) {
+      progress = 0;
+      label = aarti.hasPlayableMedia && canVideo
+          ? _t(
+              lang,
+              en: 'Tap Video to play',
+              hi: 'सुनने के लिए वीडियो चुनें',
+              mr: 'ऐकण्यासाठी व्हिडिओ निवडा',
+            )
+          : _t(
+              lang,
+              en: 'Lyrics unavailable',
+              hi: 'बोल उपलब्ध नहीं हैं',
+              mr: 'बोल उपलब्ध नाहीत',
+            );
     } else {
-      progress = n == 0 ? 0 : (index + 1) / n;
+      progress = (index + 1) / n;
       label = _t(
         lang,
         en: 'Verse ${index + 1}/$n',
@@ -723,19 +822,20 @@ class _LyricsCard extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 0, 2, 4),
+      padding: EdgeInsets.fromLTRB(n == 0 ? 12 : 2, 0, n == 0 ? 12 : 2, 4),
       child: Row(
         children: [
-          _RoundButton(
-            icon: Icons.chevron_left_rounded,
-            label: _t(
-              lang,
-              en: 'Previous verse',
-              hi: 'पिछला पद',
-              mr: 'मागील कडवे',
+          if (n > 0)
+            _RoundButton(
+              icon: Icons.chevron_left_rounded,
+              label: _t(
+                lang,
+                en: 'Previous verse',
+                hi: 'पिछला पद',
+                mr: 'मागील कडवे',
+              ),
+              onTap: () => onStep(-1),
             ),
-            onTap: () => onStep(-1),
-          ),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -786,11 +886,12 @@ class _LyricsCard extends StatelessWidget {
                   : _t(lang, en: 'Play', hi: 'चलाएं', mr: 'चालू करा'),
               onTap: p.togglePlay,
             ),
-          _RoundButton(
-            icon: Icons.chevron_right_rounded,
-            label: _t(lang, en: 'Next verse', hi: 'अगला पद', mr: 'पुढील कडवे'),
-            onTap: () => onStep(1),
-          ),
+          if (n > 0)
+            _RoundButton(
+              icon: Icons.chevron_right_rounded,
+              label: _t(lang, en: 'Next verse', hi: 'अगला पद', mr: 'पुढील कडवे'),
+              onTap: () => onStep(1),
+            ),
         ],
       ),
     );

@@ -8,6 +8,7 @@ import '../../domain/logic/deity_affinity_ranker.dart';
 import '../../domain/logic/ishta_devta.dart';
 import '../../domain/repositories/aarti_repository.dart';
 import 'bhakti_darshan_providers.dart';
+import 'content_rights_provider.dart';
 import 'deity_affinity_provider.dart';
 import 'nitya_onboarding_providers.dart';
 import 'remote_catalog_provider.dart';
@@ -20,10 +21,13 @@ final aartiRepositoryProvider = Provider<AartiRepository>((ref) {
 
 /// FutureProvider that fetches the catalog from the repository.
 /// Rebuilds when [remoteCatalogProvider] publishes new server aartis.
+/// Text withheld by the copyright policy is removed here, so lists, search
+/// and previews never see it.
 final aartiCatalogProvider = FutureProvider<List<AartiItem>>((ref) async {
   ref.watch(remoteCatalogProvider);
+  final rights = ref.watch(contentRightsProvider);
   final repository = ref.watch(aartiRepositoryProvider);
-  return repository.fetchCatalog();
+  return rights.applyToCatalog(await repository.fetchCatalog());
 });
 
 /// StateProvider for filtering the catalog by deity.
@@ -119,10 +123,11 @@ String _searchText(AartiItem item) {
     item.primaryTypeLabel('en'),
     item.primaryTypeLabel('hi'),
     item.primaryTypeLabel('mr'),
-    for (final stanza in item.lyrics) ...[
-      stanza.devanagari,
-      stanza.transliteration,
-    ],
+    if (item.lyricsSearchable)
+      for (final stanza in item.lyrics) ...[
+        stanza.devanagari,
+        stanza.transliteration,
+      ],
   ].join('\n').toLowerCase();
 }
 
@@ -567,15 +572,15 @@ final filteredCatalogProvider = Provider<AsyncValue<List<AartiItem>>>((ref) {
       ref.watch(sacredTopDeitiesProvider),
       (item) => _canonicalKeyInPool(item.deity, allDeities),
     );
-    final ranked = [...split.pinned, ...rankedRest];
-
+    // Remote-catalog pins lead the Sacred Collection. A saved Ishta leads
+    // only the unpinned deities, so it cannot jump ahead of an admin pin.
     final trimmedIshta = ishtaKey?.trim() ?? '';
-    if (trimmedIshta.isEmpty) return ranked;
+    if (trimmedIshta.isEmpty) return [...split.pinned, ...rankedRest];
 
     final targetKey = _canonicalKeyInPool(trimmedIshta, allDeities);
-    return moveMatchingFirst(
-      ranked,
-      (item) => _canonicalKeyInPool(item.deity, allDeities) == targetKey,
-    );
+    bool isTarget(AartiItem item) =>
+        _canonicalKeyInPool(item.deity, allDeities) == targetKey;
+    if (split.pinned.any(isTarget)) return [...split.pinned, ...rankedRest];
+    return [...split.pinned, ...moveMatchingFirst(rankedRest, isTarget)];
   });
 });

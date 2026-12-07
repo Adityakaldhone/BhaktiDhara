@@ -202,6 +202,12 @@ abstract class AppLocalizations {
   /// **'Home'**
   String get navHome;
 
+  /// No description provided for @navBhandar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bhandar'**
+  String get navBhandar;
+
   /// No description provided for @navHoroscope.
   ///
   /// In en, this message translates to:

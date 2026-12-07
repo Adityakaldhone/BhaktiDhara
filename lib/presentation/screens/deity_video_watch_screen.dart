@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -12,13 +13,17 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import '../../core/youtube_embed_guard.dart';
 import '../../domain/entities/devotional_song_item.dart';
+import '../../domain/rights/content_rights_policy.dart';
+import '../providers/content_rights_provider.dart';
+import 'copyright_report_screen.dart';
+import '../widgets/youtube_web_iframe.dart';
 
 const String _kYoutubeEmbedOrigin = 'https://com.kaldhone.bhaktidhara';
 
 /// Common reusable YouTube-style mobile watch screen for any deity's devotional songs.
 /// Plays video at top (no lyrics) with video details, channel info,
 /// like/share actions, and suggested videos ("Up Next") below.
-class DeityVideoWatchScreen extends StatefulWidget {
+class DeityVideoWatchScreen extends ConsumerStatefulWidget {
   final DevotionalSongItem initialSong;
   final List<DevotionalSongItem> allSongs;
   final String deityTitle;
@@ -35,16 +40,28 @@ class DeityVideoWatchScreen extends StatefulWidget {
   });
 
   @override
-  State<DeityVideoWatchScreen> createState() => _DeityVideoWatchScreenState();
+  ConsumerState<DeityVideoWatchScreen> createState() =>
+      _DeityVideoWatchScreenState();
 }
 
-class _DeityVideoWatchScreenState extends State<DeityVideoWatchScreen>
+/// Rights page id of a video-only song page.
+String videoSongPageId(DevotionalSongItem song) => 'video-song:${song.id}';
+
+bool videoSongAllowed(ContentRightsPolicy policy, DevotionalSongItem song) {
+  final scopes = policy.pauseScopesFor(videoSongPageId(song));
+  return !scopes.contains('page') &&
+      !scopes.contains('video') &&
+      !policy.pausedVideoIds.contains(song.videoId.trim());
+}
+
+class _DeityVideoWatchScreenState extends ConsumerState<DeityVideoWatchScreen>
     with WidgetsBindingObserver {
   late DevotionalSongItem _currentSong;
   WebViewController? _webController;
   bool _isLoading = true;
   bool _isLiked = false;
   bool _isSaved = false;
+  bool _stopped = false;
   final ScrollController _scrollController = ScrollController();
 
   @override
@@ -52,7 +69,10 @@ class _DeityVideoWatchScreenState extends State<DeityVideoWatchScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _currentSong = widget.initialSong;
-    if (!kIsWeb) {
+    if (!videoSongAllowed(ref.read(contentRightsProvider), _currentSong)) {
+      _isLoading = false;
+      _stopped = true;
+    } else if (!kIsWeb) {
       _initWebViewController(_currentSong.videoId);
     } else {
       _isLoading = false;
@@ -181,14 +201,18 @@ class _DeityVideoWatchScreenState extends State<DeityVideoWatchScreen>
 
   void _switchSong(DevotionalSongItem newSong) {
     if (_currentSong.id == newSong.id) return;
+    if (!videoSongAllowed(ref.read(contentRightsProvider), newSong)) return;
     HapticFeedback.mediumImpact();
     _pauseVideo();
     setState(() {
       _currentSong = newSong;
-      _isLoading = true;
+      _isLoading = !kIsWeb;
+      _stopped = false;
     });
 
-    _initWebViewController(newSong.videoId);
+    if (!kIsWeb) {
+      _initWebViewController(newSong.videoId);
+    }
 
     if (_scrollController.hasClients) {
       _scrollController.animateTo(
@@ -200,6 +224,9 @@ class _DeityVideoWatchScreenState extends State<DeityVideoWatchScreen>
   }
 
   void _shareCurrentSong() {
+    if (!videoSongAllowed(ref.read(contentRightsProvider), _currentSong)) {
+      return;
+    }
     final url = 'https://www.youtube.com/watch?v=${_currentSong.videoId}';
     SharePlus.instance.share(
       ShareParams(
@@ -210,6 +237,9 @@ class _DeityVideoWatchScreenState extends State<DeityVideoWatchScreen>
   }
 
   Future<void> _openInYouTube() async {
+    if (!videoSongAllowed(ref.read(contentRightsProvider), _currentSong)) {
+      return;
+    }
     HapticFeedback.lightImpact();
     _pauseVideo();
     final url = Uri.parse('https://www.youtube.com/watch?v=${_currentSong.videoId}');
@@ -257,10 +287,25 @@ class _DeityVideoWatchScreenState extends State<DeityVideoWatchScreen>
     );
   }
 
+  void _stopForPause() {
+    if (_stopped) return;
+    _stopped = true;
+    _pauseVideo();
+    try {
+      _webController?.loadHtmlString(
+        '<!DOCTYPE html><html><body style="background:#000;"></body></html>',
+      );
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
-    final suggestedSongs =
-        widget.allSongs.where((s) => s.id != _currentSong.id).toList();
+    final rights = ref.watch(contentRightsProvider);
+    final currentAllowed = videoSongAllowed(rights, _currentSong);
+    if (!currentAllowed) _stopForPause();
+    final suggestedSongs = widget.allSongs
+        .where((s) => s.id != _currentSong.id && videoSongAllowed(rights, s))
+        .toList();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -277,7 +322,22 @@ class _DeityVideoWatchScreenState extends State<DeityVideoWatchScreen>
                     aspectRatio: 16 / 9,
                     child: Container(
                       color: Colors.black,
-                      child: _webController != null
+                      child: !currentAllowed
+                          ? const Center(
+                              child: Text(
+                                'This video is unavailable\nयह वीडियो अभी उपलब्ध नहीं है',
+                                key: Key('video-unavailable'),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: Colors.white70),
+                              ),
+                            )
+                          : kIsWeb
+                          ? buildYoutubeWebIframe(
+                              videoId: _currentSong.videoId,
+                              autoplay: true,
+                              showFullscreen: true,
+                            )
+                          : _webController != null
                           ? WebViewWidget(controller: _webController!)
                           : Center(
                               child: CircularProgressIndicator(
@@ -286,7 +346,7 @@ class _DeityVideoWatchScreenState extends State<DeityVideoWatchScreen>
                             ),
                     ),
                   ),
-                  if (_isLoading)
+                  if (!kIsWeb && _isLoading && currentAllowed)
                     Positioned.fill(
                       child: Center(
                         child: CircularProgressIndicator(
@@ -450,6 +510,24 @@ class _DeityVideoWatchScreenState extends State<DeityVideoWatchScreen>
                           ),
                           const SizedBox(width: 8),
                           _buildActionPill(
+                            icon: Icons.flag_outlined,
+                            label: 'Report a copyright concern',
+                            onTap: () {
+                              _pauseVideo();
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => CopyrightReportScreen(
+                                    pageId: videoSongPageId(_currentSong),
+                                    songId: _currentSong.id,
+                                    videoId: _currentSong.videoId,
+                                    pageTitle: _currentSong.song,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          _buildActionPill(
                             icon: Icons.temple_hindu_rounded,
                             label: 'Blessings',
                             onTap: () {
@@ -536,7 +614,7 @@ class _DeityVideoWatchScreenState extends State<DeityVideoWatchScreen>
     bool isActive = false,
   }) {
     return Material(
-      color: isActive ? Colors.white : const Color(0xFF272727),
+      color: isActive ? Colors.white :  Colors.grey,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),

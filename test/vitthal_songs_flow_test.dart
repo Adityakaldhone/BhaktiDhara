@@ -3,6 +3,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/data/datasources/bundled_aarti_catalog.dart';
+import 'package:nitya_aarti/data/datasources/bundled_song_catalog.dart';
 import 'package:nitya_aarti/data/datasources/vitthal_songs_catalog.dart';
 import 'package:nitya_aarti/domain/entities/bhakti_deity.dart';
 import 'package:nitya_aarti/l10n/app_localizations.dart';
@@ -25,8 +27,8 @@ void main() {
   });
 
   group('Lord Vitthal YouTube Songs Catalog & Flow Tests', () {
-    test('kVitthalSongsCatalog contains all 105 embeddable YouTube songs', () {
-      expect(kVitthalSongsCatalog.length, 105);
+    test('kVitthalSongsCatalog contains all 106 embeddable YouTube songs', () {
+      expect(kVitthalSongsCatalog.length, 106);
 
       for (final song in kVitthalSongsCatalog) {
         expect(song.videoId.isNotEmpty, isTrue);
@@ -34,6 +36,13 @@ void main() {
         expect(song.channel.isNotEmpty, isTrue);
         expect(song.thumbnailUrl, contains('img.youtube.com/vi/${song.videoId}/hqdefault.jpg'));
       }
+
+      expect(kVitthalSongsCatalog.last.id, 'vitthal_yt_106');
+      expect(kVitthalSongsCatalog.last.videoId, 'yqay_Can8z4');
+      expect(
+        kVitthalSongsCatalog.last.song,
+        'जनाबाई आणि भगवान विठ्ठल यांची हृदयस्पर्शी कथा',
+      );
     });
 
     test('deityCategoriesProvider for Lord Vitthal contains song and aarti categories', () {
@@ -43,6 +52,23 @@ void main() {
       final categories = container.read(deityCategoriesProvider('Lord Vitthal'));
       expect(categories.contains(BhaktiCategory.song), isTrue);
       expect(categories.contains(BhaktiCategory.aarti), isTrue);
+    });
+
+    test('vitthal_yt_106 is indexed under Lord Vitthal in song and discovery catalogs', () {
+      final videoEntry = catalogVideosById['vitthal_yt_106'];
+      expect(videoEntry, isNotNull);
+      expect(videoEntry!.deity, 'Lord Vitthal');
+      expect(videoEntry.song.videoId, 'yqay_Can8z4');
+
+      final vitthalAartis = bundledAartiCatalog
+          .where((item) => item.deity == 'Lord Vitthal')
+          .toList();
+      expect(vitthalAartis.last.id, 'vitthal_yt_106');
+      expect(vitthalAartis.last.youtubeVideoId, 'yqay_Can8z4');
+      expect(
+        vitthalAartis.last.title,
+        'जनाबाई आणि भगवान विठ्ठल यांची हृदयस्पर्शी कथा',
+      );
     });
 
     testWidgets('Tapping Songs button on Bhakti tab for Lord Vitthal opens VitthalSongsScreen', (WidgetTester tester) async {
@@ -104,8 +130,10 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
 
       await tester.pumpWidget(
-        const MaterialApp(
-          home: VitthalSongsScreen(),
+        const ProviderScope(
+          child: MaterialApp(
+            home: VitthalSongsScreen(),
+          ),
         ),
       );
       await tester.pump();

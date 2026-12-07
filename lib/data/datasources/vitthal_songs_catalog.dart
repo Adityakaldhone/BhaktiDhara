@@ -1,6 +1,6 @@
 import '../../domain/entities/devotional_song_item.dart';
 
-/// Curated catalog of 105 top YouTube-embeddable Lord Vitthal (Pandurang / Vithoba) songs,
+/// Curated catalog of 106 top YouTube-embeddable Lord Vitthal (Pandurang / Vithoba) songs,
 /// abhangs, wari geet, haripath, and aartis ranked by popularity.
 const List<DevotionalSongItem> kVitthalSongsCatalog = [
   DevotionalSongItem(
@@ -1162,5 +1162,17 @@ const List<DevotionalSongItem> kVitthalSongsCatalog = [
     category: 'Sant Abhang',
     durationText: '4:30',
     viewsText: '3M views',
+  ),
+  DevotionalSongItem(
+    id: 'vitthal_yt_106',
+    song: "जनाबाई आणि भगवान विठ्ठल यांची हृदयस्पर्शी कथा",
+    artist: "Vitthal Story Marathi",
+    videoId: 'yqay_Can8z4',
+    videoTitle:
+        "जनाबाई आणि भगवान विठ्ठल यांची हृदयस्पर्शी कथा |देव स्वतःदळण दळायला आले| Vitthal Bhakti Story Marathi",
+    channel: "Vitthal Story Marathi",
+    category: 'Vitthal Bhaktigeet',
+    durationText: '32:35',
+    viewsText: '926K views',
   ),
 ];

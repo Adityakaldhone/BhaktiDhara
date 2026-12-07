@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>BhaktiDhara · Copyright review</title>
+  <style>
+    :root { --bg:#F8F7F4; --card:#fff; --line:#E7E5E4; --ink:#1C1917; --mut:#78716C; --acc:#B45309; --red:#B91C1C; --grn:#047857; }
+    * { box-sizing: border-box; }
+    body { margin:0; font: 14px/1.45 Inter, -apple-system, 'Noto Sans Devanagari', sans-serif; background: var(--bg); color: var(--ink); }
+    header { display:flex; align-items:center; gap:12px; padding:12px 20px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:2; }
+    header h1 { font-size:16px; margin:0; }
+    nav { display:flex; gap:4px; flex-wrap:wrap; padding:8px 20px; background:#fff; border-bottom:1px solid var(--line); }
+    nav button { background:none; border:1px solid transparent; border-radius:8px; padding:6px 10px; cursor:pointer; font:inherit; }
+    nav button.on { border-color: var(--line); background: var(--bg); font-weight:600; }
+    main { padding: 16px 20px 80px; max-width: 1200px; }
+    section { display:none; } section.on { display:block; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:12px 0; }
+    input, select, textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+    textarea { width:100%; min-height:70px; }
+    button.act { background: var(--acc); color:#fff; border:0; border-radius:8px; padding:7px 12px; cursor:pointer; font:inherit; }
+    button.sec { background:#fff; border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; font:inherit; }
+    button.danger { background: var(--red); }
+    table { width:100%; border-collapse: collapse; }
+    th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align: top; }
+    th { font-size:12px; color:var(--mut); font-weight:600; }
+    .tag { display:inline-block; padding:1px 7px; border-radius:999px; font-size:12px; border:1px solid var(--line); margin:1px; }
+    .tag.red { border-color:#FCA5A5; color:var(--red); } .tag.grn { border-color:#6EE7B7; color:var(--grn); } .tag.amb { border-color:#FCD34D; color:#92400E; }
+    .mono { font-family: ui-monospace, monospace; font-size:12px; }
+    .mut { color: var(--mut); }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:6px 0; }
+    .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:8px 16px; }
+    label.f { display:block; font-size:12px; color:var(--mut); margin-top:6px; }
+    pre { white-space: pre-wrap; background: var(--bg); padding:8px; border-radius:8px; max-height: 260px; overflow:auto; }
+    #toast { position:fixed; bottom:16px; right:16px; max-width:520px; padding:10px 14px; border-radius:10px; background:#1C1917; color:#fff; display:none; white-space:pre-wrap; z-index:5; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Copyright review</h1>
+  <span id="who" class="mut">Not signed in</span>
+  <span style="flex:1"></span>
+  <input id="token" type="password" placeholder="Personal rights token" size="34" autocomplete="off" />
+  <button class="sec" id="signin">Sign in</button>
+  <button class="sec" id="signout">Sign out</button>
+</header>
+<nav id="tabs">
+  <button data-t="search" class="on">Find &amp; pause</button>
+  <button data-t="pauses">Active pauses</button>
+  <button data-t="cases">Complaint inbox</button>
+  <button data-t="pending">Awaiting approval</button>
+  <button data-t="decide">Decisions &amp; licences</button>
+  <button data-t="enforce">Enforcement</button>
+  <button data-t="alerts">Alerts</button>
+  <button data-t="audit">Audit log</button>
+</nav>
+<main>
+  <section id="t-search" class="on">
+    <div class="card">
+      <div class="row">
+        <input id="q" placeholder="Title, page URL, song id or YouTube id/URL" style="flex:1;min-width:300px" />
+        <button class="act" id="go">Search</button>
+      </div>
+      <div class="mut">Pausing works even when no rights record exists. A pause overrides every approval and rollout setting.</div>
+    </div>
+    <div id="results"></div>
+    <div class="card" id="pausebox" style="display:none">
+      <h3 style="margin-top:0">Confirm pause</h3>
+      <div id="pausepreview"></div>
+      <label class="f">Reason (who complained, what was disputed)</label>
+      <textarea id="pausereason"></textarea>
+      <div class="row"><label class="mut">Link to case id</label><input id="pausecase" size="6" /></div>
+      <div class="row"><button class="act danger" id="pauseconfirm">Pause these pages</button><button class="sec" id="pausecancel">Cancel</button></div>
+    </div>
+  </section>
+
+  <section id="t-pauses"><div id="pauselist"></div></section>
+
+  <section id="t-cases">
+    <div class="card">
+      <h3 style="margin-top:0">Log a notice received outside the app</h3>
+      <div class="grid2">
+        <div><label class="f">Channel</label><select id="n-channel"><option>email</option><option>post</option><option>google_play</option><option>apple_app_store</option><option>youtube</option><option>court</option><option>other</option></select></div>
+        <div><label class="f">Notice type</label><select id="n-type"><option>complaint</option><option>copyright_notice</option><option>legal_notice</option><option>court_order</option><option>platform_notice</option><option>other</option></select></div>
+        <div><label class="f">Received at (ISO, e.g. 2026-12-05T10:00:00+05:30)</label><input id="n-received" style="width:100%" /></div>
+        <div><label class="f">External reference</label><input id="n-ref" style="width:100%" /></div>
+        <div><label class="f">Claimant name</label><input id="n-name" style="width:100%" /></div>
+        <div><label class="f">Claimant email</label><input id="n-email" style="width:100%" /></div>
+        <div><label class="f">Page ids (comma separated)</label><input id="n-pages" style="width:100%" /></div>
+        <div><label class="f">Disputed material</label><select id="n-material" multiple size="3"><option>lyrics</option><option>roman_transliteration</option><option>translation</option><option>video</option><option>whole_page</option><option>other</option></select></div>
+        <div><label class="f">Deadline stated in the notice (leave empty if none)</label><input id="n-deadline" style="width:100%" /></div>
+        <div><label class="f">Where the deadline comes from</label><input id="n-deadline-src" style="width:100%" /></div>
+      </div>
+      <label class="f">Notice text / summary</label><textarea id="n-text"></textarea>
+      <div class="row"><button class="act" id="n-save">Create case</button><span class="mut">No reply is sent to the claimant. Replies are written by a person.</span></div>
+    </div>
+    <div id="caselist"></div>
+    <div id="casedetail"></div>
+  </section>
+
+  <section id="t-pending"><div class="card mut">New or edited lyrics wait here until a reviewer records documented approval. They are not published meanwhile.</div><div id="pendinglist"></div></section>
+
+  <section id="t-decide">
+    <div class="card">
+      <h3 style="margin-top:0">Record a decision for an exact text version</h3>
+      <div class="grid2">
+        <div><label class="f">Version id</label><input id="d-version" style="width:100%" class="mono" /></div>
+        <div><label class="f">Status</label><select id="d-status"><option>public_domain</option><option>licensed</option><option>owned</option><option>permission_required</option><option>unreviewed</option></select></div>
+        <div><label class="f">Evidence kind</label><select id="d-kind"><option>public_domain_research</option><option>licence_agreement</option><option>ownership_record</option><option>reviewer_assessment</option><option>claimant_notice</option><option>reset_to_unreviewed</option></select></div>
+        <div><label class="f">Licence id (licensed only)</label><input id="d-licence" size="6" /></div>
+        <div><label class="f">Permitted uses (comma: display,search,share,offline,web)</label><input id="d-uses" style="width:100%" value="display,search,share,offline,web" /></div>
+        <div><label class="f">Territories (comma ISO codes, or *)</label><input id="d-terr" style="width:100%" /></div>
+        <div><label class="f">Expires at (ISO, optional)</label><input id="d-exp" style="width:100%" /></div>
+        <div><label class="f">Page scope (comma page ids, or *)</label><input id="d-scope" style="width:100%" value="*" /></div>
+        <div><label class="f">Source reference (edition, page, URL of the source text)</label><input id="d-src" style="width:100%" /></div>
+        <div><label class="f">Evidence file / record reference</label><input id="d-ref" style="width:100%" /></div>
+      </div>
+      <label class="f">Evidence summary</label><textarea id="d-summary"></textarea>
+      <div class="row"><input type="checkbox" id="d-attest"><label for="d-attest">This decision does not rely on a devotional title, a "traditional" label, an AI answer or YouTube embedding availability.</label></div>
+      <div class="row"><button class="act" id="d-save">Record decision</button></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Licences</h3>
+      <div class="grid2">
+        <div><label class="f">Reference</label><input id="l-ref" style="width:100%" /></div>
+        <div><label class="f">Licensor</label><input id="l-licensor" style="width:100%" /></div>
+        <div><label class="f">Territories</label><input id="l-terr" style="width:100%" /></div>
+        <div><label class="f">Permitted uses</label><input id="l-uses" style="width:100%" /></div>
+        <div><label class="f">Starts at</label><input id="l-start" style="width:100%" /></div>
+        <div><label class="f">Expires at</label><input id="l-exp" style="width:100%" /></div>
+        <div><label class="f">Evidence reference (where the signed agreement is kept)</label><input id="l-evid" style="width:100%" /></div>
+      </div>
+      <label class="f">Agreement summary</label><textarea id="l-summary"></textarea>
+      <div class="row"><button class="act" id="l-save">Create licence</button></div>
+      <div class="row"><input id="lv-licence" size="6" placeholder="licence id" /><input id="lv-version" placeholder="version id" class="mono" size="26" /><input id="lv-clause" placeholder="Clause of the agreement naming this exact text" style="flex:1" /><button class="sec" id="lv-save">Add version to licence</button></div>
+      <div id="licencelist"></div>
+    </div>
+  </section>
+
+  <section id="t-enforce">
+    <div class="card" id="settingsbox"></div>
+    <div class="card">
+      <h3 style="margin-top:0">Impact preview</h3>
+      <div class="row"><select id="e-surface"><option>app</option><option>web</option></select><input id="e-terr" value="IN" size="4" /><button class="act" id="e-preview">Preview impact</button></div>
+      <pre id="e-result" class="mono"></pre>
+      <div class="row"><input id="e-phrase" placeholder="Type ENFORCE APP / ENFORCE WEB" /><button class="act danger" id="e-on">Turn enforcement on</button><button class="sec" id="e-off">Turn enforcement off</button></div>
+      <div class="mut">Enforcement stays locked unless the server sets RIGHTS_ALLOW_ENFORCEMENT=1.</div>
+    </div>
+  </section>
+
+  <section id="t-alerts"><div id="alertlist"></div></section>
+  <section id="t-audit"><div id="auditlist"></div></section>
+</main>
+<div id="toast"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
+let impactToken = '';
+let pendingPause = null;
+
+function toast(msg, ms = 4000) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms); }
+async function api(path, opts = {}) {
+  const headers = { 'X-Rights-Token': sessionStorage.getItem('rightsToken') || '' };
+  if (opts.body && !(opts.body instanceof FormData)) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.body); }
+  const r = await fetch(path, { ...opts, headers: { ...headers, ...(opts.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || ('HTTP ' + r.status));
+  return j;
+}
+const run = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, 7000); } };
+
+$('signin').onclick = run(async () => { sessionStorage.setItem('rightsToken', $('token').value.trim()); $('token').value = ''; await whoami(); });
+$('signout').onclick = () => { sessionStorage.removeItem('rightsToken'); $('who').textContent = 'Not signed in'; };
+async function whoami() { const me = await api('/api/v1/admin/rights/me'); $('who').textContent = `${me.name} · ${me.role}`; }
+
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = run(async () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === 't-' + b.dataset.t));
+  const loaders = { pauses: loadPauses, cases: loadCases, pending: loadPending, decide: loadLicences, enforce: loadSettings, alerts: loadAlerts, audit: loadAudit };
+  if (loaders[b.dataset.t]) await loaders[b.dataset.t]();
+}));
+
+function statusTag(s) { const cls = { public_domain:'grn', licensed:'grn', owned:'grn', permission_required:'red', unreviewed:'amb' }[s] || ''; return `<span class="tag ${cls}">${esc(s)}</span>`; }
+function shownTag(t) { if (!t) return ''; return t.shown ? '<span class="tag grn">shown</span>' : `<span class="tag red">withheld: ${esc(t.reason)}</span>`; }
+
+$('go').onclick = run(async () => {
+  const res = await api('/api/v1/admin/rights/search?q=' + encodeURIComponent($('q').value));
+  $('results').innerHTML = `<div class="mut">Matched by ${esc(res.matchType)} · ${res.results.length} page(s)</div>` + res.results.map(p => `
+    <div class="card">
+      <div class="row"><b>${esc(p.title)}</b> <span class="mut">${esc(p.titleHi)}</span> <span class="tag">${esc(p.surface)}</span> <span class="tag">${esc(p.pageType)}</span> ${p.present ? '' : '<span class="tag red">no longer present</span>'}</div>
+      <div class="mono">${esc(p.pageId)} · ${esc(p.sourceFile)} ${p.videoIds.map(v => `· <a href="https://www.youtube.com/watch?v=${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`).join(' ')}</div>
+      <div>Now: page ${esc(p.current.page)}, video ${esc(p.current.video)}</div>
+      <table><tr><th>Text</th><th>Version</th><th>Status</th><th>Now</th><th>If enforced</th><th>Copies</th><th></th></tr>
+      ${p.texts.map(t => `<tr><td>${esc(t.role)}${t.publicationState === 'pending_review' ? ' <span class="tag amb">awaiting approval</span>' : ''}<div class="mut">${esc(t.preview)}</div></td>
+        <td class="mono">${esc(t.versionId)}</td><td>${statusTag(t.status)}</td><td>${shownTag(p.current.texts[t.role])}</td><td>${shownTag(p.ifEnforced.texts[t.role])}</td>
+        <td>${t.pagesUsingVersion.length}</td>
+        <td><button class="sec" data-pv="${esc(t.versionId)}">Pause this text on all ${t.pagesUsingVersion.length} copies</button></td></tr>`).join('')}
+      </table>
+      <div class="row">
+        <button class="sec" data-pp="${esc(p.pageId)}" data-scope="lyrics">Pause lyrics on this page</button>
+        <button class="sec" data-pp="${esc(p.pageId)}" data-scope="video" ${p.videoIds.length ? '' : 'disabled'}>Pause video on this page</button>
+        <button class="sec" data-pp="${esc(p.pageId)}" data-scope="page">Pause whole page</button>
+        ${p.videoIds.map(v => `<button class="sec" data-pvid="${esc(v)}">Pause video ${esc(v)} everywhere</button>`).join('')}
+      </div>
+      ${p.activePauses.length ? '<div><b>Active pauses:</b> ' + p.activePauses.map(x => `#${x.id} ${esc(x.scope)} (${esc(x.target_type)})`).join(', ') + '</div>' : ''}
+    </div>`).join('');
+  document.querySelectorAll('[data-pv]').forEach(b => b.onclick = run(() => previewPause('version', b.dataset.pv, 'lyrics')));
+  document.querySelectorAll('[data-pp]').forEach(b => b.onclick = run(() => previewPause('page', b.dataset.pp, b.dataset.scope)));
+  document.querySelectorAll('[data-pvid]').forEach(b => b.onclick = run(() => previewPause('video', b.dataset.pvid, 'video')));
+});
+
+async function previewPause(targetType, target, scope) {
+  const p = await api('/api/v1/admin/rights/pauses/preview', { method: 'POST', body: { targetType, target, scope } });
+  pendingPause = p;
+  const hidden = p.textsHidden.map(t => `${esc(t.pageId)} · ${esc(t.role)}${t.linked ? ' (linked)' : ''}`).join('<br>');
+  $('pausepreview').innerHTML = `<div><b>${esc(scope)}</b> pause on ${esc(targetType)} <span class="mono">${esc(target)}</span></div>
+    <div><b>${p.pages.length}</b> page(s) affected:</div><pre class="mono">${p.pages.map(esc).join('\n')}</pre>
+    ${hidden ? `<div>Text hidden:</div><pre class="mono">${hidden}</pre>` : ''}
+    ${p.videosPaused.length ? `<div>Videos paused: ${p.videosPaused.map(esc).join(', ')}</div>` : ''}`;
+  $('pausebox').style.display = 'block';
+  $('pausebox').scrollIntoView({ behavior: 'smooth' });
+}
+$('pausecancel').onclick = () => { pendingPause = null; $('pausebox').style.display = 'none'; };
+$('pauseconfirm').onclick = run(async () => {
+  if (!pendingPause) return;
+  const caseId = $('pausecase').value.trim();
+  const r = await api('/api/v1/admin/rights/pauses', { method: 'POST', body: { targetType: pendingPause.targetType, target: pendingPause.target, scope: pendingPause.scope, reason: $('pausereason').value, confirmToken: pendingPause.confirmToken, caseId: caseId ? Number(caseId) : null } });
+  toast(`Pause #${r.pauseId} active on ${r.pages.length} page(s).`);
+  pendingPause = null; $('pausebox').style.display = 'none'; $('pausereason').value = '';
+});
+
+async function loadPauses() {
+  const r = await api('/api/v1/admin/rights/pauses?active=true');
+  $('pauselist').innerHTML = r.pauses.length ? r.pauses.map(p => `<div class="card">
+    <div class="row"><b>#${p.id}</b> <span class="tag red">${esc(p.scope)}</span> ${esc(p.target_type)} <span class="mono">${esc(p.target)}</span> <span class="mut">by ${esc(p.created_by_name)} at ${esc(p.created_at)}${p.case_id ? ' · case #' + p.case_id : ''}</span></div>
+    <div>${esc(p.reason)}</div><div class="mut">${p.affected.pages.length} page(s): ${p.affected.pages.slice(0, 12).map(esc).join(', ')}${p.affected.pages.length > 12 ? '…' : ''}</div>
+    <details><summary>Restore (needs a documented review)</summary>
+      <label class="f">Findings</label><textarea data-f="${p.id}"></textarea>
+      <label class="f">Evidence reference</label><input data-e="${p.id}" style="width:100%" />
+      <div class="row"><select data-o="${p.id}"><option>restore</option><option>keep_paused</option></select><button class="sec" data-review="${p.id}">Record review</button>
+      <input data-rid="${p.id}" placeholder="review id" size="8" /><button class="act" data-restore="${p.id}">Restore</button></div>
+    </details></div>`).join('') : '<div class="card mut">No active pauses.</div>';
+  document.querySelectorAll('[data-review]').forEach(b => b.onclick = run(async () => {
+    const id = b.dataset.review;
+    const r = await api(`/api/v1/admin/rights/pauses/${id}/reviews`, { method: 'POST', body: { findings: document.querySelector(`[data-f="${id}"]`).value, evidenceRef: document.querySelector(`[data-e="${id}"]`).value, outcome: document.querySelector(`[data-o="${id}"]`).value } });
+    document.querySelector(`[data-rid="${id}"]`).value = r.reviewId; toast(`Review #${r.reviewId} recorded (${r.outcome}).`);
+  }));
+  document.querySelectorAll('[data-restore]').forEach(b => b.onclick = run(async () => {
+    const id = b.dataset.restore;
+    await api(`/api/v1/admin/rights/pauses/${id}/restore`, { method: 'POST', body: { reviewId: Number(document.querySelector(`[data-rid="${id}"]`).value) } });
+    toast(`Pause #${id} restored.`); await loadPauses();
+  }));
+}
+
+async function loadCases() {
+  const r = await api('/api/v1/admin/rights/cases');
+  $('caselist').innerHTML = `<div class="card"><table><tr><th>Case</th><th>Received</th><th>Channel</th><th>Type</th><th>Status</th><th>Deadline</th><th>Pages</th></tr>
+    ${r.cases.map(c => `<tr><td><a href="#" data-case="${c.id}">${esc(c.caseNumber)}</a> ${c.urgent ? `<span class="tag red" title="${esc(c.urgentReason)}">urgent</span>` : ''}</td><td>${esc(c.receivedAt)}</td><td>${esc(c.channel)}</td><td>${esc(c.noticeType)}</td><td>${esc(c.status)}</td><td>${c.deadlineAt ? esc(c.deadlineAt) + '<div class="mut">' + esc(c.deadlineSource) + '</div>' : '<span class="mut">none recorded</span>'}</td><td class="mono">${c.pageIds.map(esc).join('<br>')}</td></tr>`).join('')}</table></div>`;
+  document.querySelectorAll('[data-case]').forEach(a => a.onclick = run(async (e) => { e.preventDefault(); await showCase(a.dataset.case); }));
+}
+async function showCase(id) {
+  const c = await api('/api/v1/admin/rights/cases/' + id);
+  const claimant = typeof c.claimant === 'object' && c.claimant ? Object.entries(c.claimant).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(Array.isArray(v) ? v.join(', ') : v)}</td></tr>`).join('') : `<tr><td class="mut">${esc(c.claimant)}</td></tr>`;
+  $('casedetail').innerHTML = `<div class="card"><h3 style="margin-top:0">${esc(c.caseNumber)} ${c.urgent ? '<span class="tag red">urgent</span>' : ''}</h3>
+    <div class="grid2"><div><table>${claimant}</table></div><div>
+      <div>Material: ${c.disputedMaterial.map(esc).join(', ')}</div><div class="mono">Pages: ${c.pageIds.map(esc).join(', ')}</div><div class="mono">Versions: ${c.versionIds.map(esc).join(', ')}</div>
+      <label class="f">Status</label><select id="c-status">${['new','triage','under_review','awaiting_information','action_taken','no_action','closed'].map(s => `<option ${s === c.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <label class="f">Assign to staff id</label><input id="c-assign" size="6" value="${esc(c.assignedTo ?? '')}" />
+      <label class="f">Deadline (only one stated in the notice)</label><input id="c-deadline" value="${esc(c.deadlineAt ?? '')}" /><input id="c-deadline-src" placeholder="source" value="${esc(c.deadlineSource)}" />
+      <div class="row"><button class="act" id="c-save">Save</button></div>
+      <div class="mut">Closing a case never restores paused content.</div>
+      <label class="f">Reminder at (ISO)</label><div class="row"><input id="c-rem" /><input id="c-rem-note" placeholder="note" /><button class="sec" id="c-rem-add">Add reminder</button></div>
+      <label class="f">Private note</label><div class="row"><input id="c-note" style="flex:1" /><button class="sec" id="c-note-add">Add note</button></div>
+      <label class="f">Private evidence</label><div class="row"><input type="file" id="c-file" /><button class="sec" id="c-file-add">Upload</button></div>
+      <div>${c.evidence.map(e => `<div><a href="#" data-ev="${e.id}">${esc(e.filename || 'evidence #' + e.id)}</a> <span class="mut">${e.size} bytes</span></div>`).join('')}</div>
+    </div></div>
+    <h4>History</h4><table>${c.events.map(e => `<tr><td class="mut">${esc(e.at)}</td><td>${esc(e.type)}</td><td class="mono">${esc(JSON.stringify(e.detail))}</td></tr>`).join('')}</table>
+    <h4>Pauses linked to this case</h4>${c.pauses.map(p => `<div>#${p.id} ${esc(p.scope)} ${esc(p.target)} ${p.active ? '<span class="tag red">active</span>' : '<span class="tag">restored</span>'}</div>`).join('') || '<div class="mut">none</div>'}
+  </div>`;
+  $('c-save').onclick = run(async () => {
+    const body = { status: $('c-status').value, assignedTo: $('c-assign').value ? Number($('c-assign').value) : null };
+    if ($('c-deadline').value.trim() !== (c.deadlineAt ?? '')) { body.deadlineAt = $('c-deadline').value.trim() || null; body.deadlineSource = $('c-deadline-src').value; }
+    await api('/api/v1/admin/rights/cases/' + id, { method: 'PATCH', body }); toast('Saved.'); await loadCases(); await showCase(id);
+  });
+  $('c-rem-add').onclick = run(async () => { await api(`/api/v1/admin/rights/cases/${id}/reminders`, { method: 'POST', body: { remindAt: $('c-rem').value, note: $('c-rem-note').value } }); await showCase(id); });
+  $('c-note-add').onclick = run(async () => { await api(`/api/v1/admin/rights/cases/${id}/notes`, { method: 'POST', body: { note: $('c-note').value } }); await showCase(id); });
+  $('c-file-add').onclick = run(async () => { const fd = new FormData(); fd.append('file', $('c-file').files[0]); await api(`/api/v1/admin/rights/cases/${id}/evidence`, { method: 'POST', body: fd }); await showCase(id); });
+  document.querySelectorAll('[data-ev]').forEach(a => a.onclick = run(async (e) => {
+    e.preventDefault();
+    const r = await fetch('/api/v1/admin/rights/evidence/' + a.dataset.ev, { headers: { 'X-Rights-Token': sessionStorage.getItem('rightsToken') || '' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const url = URL.createObjectURL(await r.blob()); const l = document.createElement('a'); l.href = url; l.download = a.textContent; l.click(); URL.revokeObjectURL(url);
+  }));
+}
+$('n-save').onclick = run(async () => {
+  const r = await api('/api/v1/admin/rights/cases', { method: 'POST', body: {
+    channel: $('n-channel').value, noticeType: $('n-type').value, receivedAt: $('n-received').value.trim() || null,
+    externalReference: $('n-ref').value, claimantName: $('n-name').value, claimantEmail: $('n-email').value,
+    pageIds: list($('n-pages').value), disputedMaterial: [...$('n-material').selectedOptions].map(o => o.value),
+    deadlineAt: $('n-deadline').value.trim() || null, deadlineSource: $('n-deadline-src').value, noticeText: $('n-text').value } });
+  toast(`Case ${r.caseNumber} created${r.urgent ? ' (urgent)' : ''}.`); await loadCases();
+});
+
+async function loadPending() {
+  const r = await api('/api/v1/admin/rights/pending');
+  $('pendinglist').innerHTML = r.pending.length ? `<div class="card"><table><tr><th>Version</th><th>Roles</th><th>First seen</th><th>Pages</th><th>Preview</th></tr>${r.pending.map(p => `<tr><td class="mono">${esc(p.version_id)}</td><td>${esc(p.roles_json)}</td><td>${esc(p.first_seen_at)}</td><td class="mono">${p.pages.map(esc).join('<br>')}</td><td>${esc(p.preview)}</td></tr>`).join('')}</table></div>` : '<div class="card mut">Nothing awaiting approval.</div>';
+}
+
+$('d-save').onclick = run(async () => {
+  const lic = $('d-licence').value.trim();
+  const r = await api('/api/v1/admin/rights/decisions', { method: 'POST', body: {
+    versionId: $('d-version').value.trim(), status: $('d-status').value, evidenceKind: $('d-kind').value,
+    evidenceSummary: $('d-summary').value, sourceReference: $('d-src').value, evidenceRef: $('d-ref').value,
+    licenceId: lic ? Number(lic) : null, permittedUses: list($('d-uses').value), territories: list($('d-terr').value),
+    expiresAt: $('d-exp').value.trim() || null, pageScope: list($('d-scope').value), attestation: $('d-attest').checked } });
+  toast(`Decision #${r.decisionId} (${r.status}) applies to ${r.appliesToPages.length} page(s).`);
+});
+async function loadLicences() {
+  const r = await api('/api/v1/admin/rights/licences');
+  $('licencelist').innerHTML = `<table><tr><th>#</th><th>Reference</th><th>Licensor</th><th>Uses</th><th>Territories</th><th>Expires</th><th>Versions covered</th></tr>${r.licences.map(l => `<tr><td>${l.id}</td><td>${esc(l.reference)}${l.revoked_at ? ' <span class="tag red">revoked</span>' : ''}</td><td>${esc(l.licensor)}</td><td>${esc(l.permitted_uses_json)}</td><td>${esc(l.territories_json)}</td><td>${esc(l.expires_at || '')}</td><td class="mono">${l.versions.map(v => esc(v.version_id)).join('<br>')}</td></tr>`).join('')}</table>`;
+}
+$('l-save').onclick = run(async () => {
+  const r = await api('/api/v1/admin/rights/licences', { method: 'POST', body: { reference: $('l-ref').value, licensor: $('l-licensor').value, agreementSummary: $('l-summary').value, evidenceRef: $('l-evid').value, territories: list($('l-terr').value), permittedUses: list($('l-uses').value), startsAt: $('l-start').value.trim() || null, expiresAt: $('l-exp').value.trim() || null } });
+  toast(`Licence #${r.licenceId} created. Add each covered text version explicitly.`); await loadLicences();
+});
+$('lv-save').onclick = run(async () => {
+  await api(`/api/v1/admin/rights/licences/${Number($('lv-licence').value)}/versions`, { method: 'POST', body: { versionId: $('lv-version').value.trim(), agreementClause: $('lv-clause').value } });
+  toast('Version added to licence.'); await loadLicences();
+});
+
+async function loadSettings() {
+  const s = await api('/api/v1/admin/rights/settings');
+  $('settingsbox').innerHTML = `<h3 style="margin-top:0">Current settings</h3>
+    <div>Enforcement — app: ${s.enforcement.app ? '<span class="tag red">ON</span>' : '<span class="tag">off</span>'} · web: ${s.enforcement.web ? '<span class="tag red">ON</span>' : '<span class="tag">off</span>'}</div>
+    <div>Preview mode: ${s.preview ? 'on' : 'off'} · Enforcement unlockable on this server: ${s.enforcementAllowedOnThisServer ? 'yes' : 'no'}</div>
+    <div class="mut">Baselines: ${esc(JSON.stringify(s.baselines))}</div>`;
+}
+$('e-preview').onclick = run(async () => {
+  const r = await api('/api/v1/admin/rights/settings/impact-preview', { method: 'POST', body: { surface: $('e-surface').value, territory: $('e-terr').value } });
+  impactToken = r.impactToken; $('e-result').textContent = JSON.stringify(r, null, 2);
+});
+$('e-on').onclick = run(async () => { await api('/api/v1/admin/rights/settings/enforcement', { method: 'POST', body: { surface: $('e-surface').value, enabled: true, impactToken, confirmPhrase: $('e-phrase').value } }); toast('Enforcement on.'); await loadSettings(); });
+$('e-off').onclick = run(async () => { await api('/api/v1/admin/rights/settings/enforcement', { method: 'POST', body: { surface: $('e-surface').value, enabled: false } }); toast('Enforcement off.'); await loadSettings(); });
+
+async function loadAlerts() {
+  const r = await api('/api/v1/admin/rights/alerts');
+  $('alertlist').innerHTML = `<div class="card mut">Channels: ${esc(JSON.stringify(r.channels))}</div>` + (r.alerts.map(a => `<div class="card"><span class="tag ${a.level === 'urgent' ? 'red' : ''}">${esc(a.level)}</span> ${esc(a.message)} <span class="mut">${esc(a.created_at)}</span> <button class="sec" data-ack="${a.id}">Acknowledge</button></div>`).join('') || '<div class="card mut">No open alerts.</div>');
+  document.querySelectorAll('[data-ack]').forEach(b => b.onclick = run(async () => { await api(`/api/v1/admin/rights/alerts/${b.dataset.ack}/ack`, { method: 'POST' }); await loadAlerts(); }));
+}
+async function loadAudit() {
+  const r = await api('/api/v1/admin/rights/audit?limit=300');
+  $('auditlist').innerHTML = `<div class="card"><table><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Detail</th></tr>${r.audit.map(a => `<tr><td class="mut">${esc(a.at)}</td><td>${esc(a.actor_label)}</td><td>${esc(a.action)}</td><td class="mono">${esc(a.target)}</td><td class="mono">${esc(a.detail_json)}</td></tr>`).join('')}</table></div>`;
+}
+if (sessionStorage.getItem('rightsToken')) run(whoami)();
+</script>
+</body>
+</html>

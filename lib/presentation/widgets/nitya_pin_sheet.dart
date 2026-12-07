@@ -7,6 +7,8 @@ import '../../core/analytics/analytics_service.dart';
 import '../../core/theme/theme.dart';
 import '../../domain/entities/aarti_item.dart';
 import '../../services/aarti_reminder_service.dart';
+import '../../services/akhand_diya_service.dart';
+import '../../services/app_permission_service.dart';
 import '../../services/backend_service.dart';
 import '../providers/aarti_favorites_provider.dart';
 import '../providers/locale_provider.dart';
@@ -235,6 +237,182 @@ Future<void> showAartiReminderSettingsSheet(BuildContext context) {
   );
 }
 
+/// Contextual devotional reminder prompt shown after the user's first ritual
+/// or on exiting the onboarding Mandir. Requests OS notification permission
+/// only when the devotee taps "Enable Reminders".
+Future<void> showMandirOnboardingReminderSheet(
+  BuildContext context,
+  WidgetRef ref, {
+  required String deityName,
+  String? aartiId,
+}) async {
+  await AppPermissionService.markContextualNotificationPrompted();
+  BackendService.trackEvent('mandir_reminder_sheet_view', item: deityName);
+  if (!context.mounted) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _MandirOnboardingReminderBody(
+      deityName: deityName,
+      aartiId: aartiId,
+    ),
+  );
+}
+
+class _MandirOnboardingReminderBody extends ConsumerStatefulWidget {
+  const _MandirOnboardingReminderBody({
+    required this.deityName,
+    this.aartiId,
+  });
+
+  final String deityName;
+  final String? aartiId;
+
+  @override
+  ConsumerState<_MandirOnboardingReminderBody> createState() =>
+      _MandirOnboardingReminderBodyState();
+}
+
+class _MandirOnboardingReminderBodyState
+    extends ConsumerState<_MandirOnboardingReminderBody> {
+  bool _evening = true;
+  bool _kakad = false;
+  bool _saving = false;
+
+  Future<void> _confirm() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final lang = ref.read(localeProvider).languageCode;
+    final current = ref.read(aartiRemindersProvider);
+    final next = current.copyWith(
+      evening: current.evening || _evening,
+      kakad: current.kakad || _kakad,
+    );
+    await ref.read(aartiRemindersProvider.notifier).update(
+          next,
+          lang: lang,
+          source: 'onboarding_mandir',
+          aartiId: widget.aartiId,
+        );
+    await AkhandDiyaService.reapply(lang);
+    BackendService.trackEvent(
+      'mandir_reminder_sheet_confirm',
+      item: widget.deityName,
+    );
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  void _dismiss() {
+    BackendService.trackEvent(
+      'mandir_reminder_sheet_dismiss',
+      item: widget.deityName,
+    );
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = ref.watch(localeProvider).languageCode;
+    final deity = widget.deityName;
+
+    return _SheetFrame(
+      children: [
+        Text(
+          _t(
+            lang,
+            en: '🪔 Keep your $deity Akhand Jyot burning',
+            hi: '🪔 अपनी $deity अखंड ज्योत प्रज्वलित रखें',
+            mr: '🪔 तुमची $deity अखंड ज्योत तेवत ठेवा',
+          ),
+          textAlign: TextAlign.center,
+          style: GoogleFonts.mukta(
+            fontSize: 21,
+            fontWeight: FontWeight.w800,
+            color: MandirTheme.secondaryMaroon,
+            height: 1.2,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          _t(
+            lang,
+            en: 'Get reminded before the 24-hour ghee runs low and at daily aarti time.',
+            hi: '24 घंटे का घी कम होने से पहले और दैनिक आरती के समय सूचना पाएं।',
+            mr: '24 तासांचे तूप संपण्यापूर्वी आणि रोजच्या आरतीच्या वेळी आठवण मिळवा.',
+          ),
+          textAlign: TextAlign.center,
+          style: GoogleFonts.mukta(fontSize: 14.5, color: MandirTheme.textMuted),
+        ),
+        const SizedBox(height: 16),
+        _ToggleRow(
+          key: const Key('mandir-reminder-evening-toggle'),
+          icon: '🔔',
+          title: _t(
+            lang,
+            en: 'Sandhya Aarti · 6:30 PM',
+            hi: 'संध्या आरती · शाम 6:30',
+            mr: 'संध्याकाळची आरती · 6:30',
+          ),
+          subtitle: _t(
+            lang,
+            en: 'Plus Akhand Jyot low-ghee alert',
+            hi: 'साथ ही अखंड ज्योत घी रिमाइंडर',
+            mr: 'सोबत अखंड ज्योत तूप आठवण',
+          ),
+          value: _evening,
+          onChanged: (v) => setState(() => _evening = v),
+        ),
+        _ToggleRow(
+          key: const Key('mandir-reminder-kakad-toggle'),
+          icon: '🌅',
+          title: _t(
+            lang,
+            en: 'Kakad Aarti · 6:00 AM',
+            hi: 'काकड़ आरती · सुबह 6:00',
+            mr: 'काकड आरती · पहाटे 6:00',
+          ),
+          subtitle: _t(lang, en: 'Optional', hi: 'वैकल्पिक', mr: 'ऐच्छिक'),
+          value: _kakad,
+          onChanged: (v) => setState(() => _kakad = v),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 52,
+          child: ElevatedButton(
+            key: const Key('mandir-reminder-confirm'),
+            onPressed: _saving ? null : _confirm,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: MandirTheme.primarySaffron,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: Text(
+              _t(
+                lang,
+                en: 'Enable Reminders 🙏',
+                hi: 'रिमाइंडर चालू करें 🙏',
+                mr: 'आठवण सुरू करा 🙏',
+              ),
+              style: GoogleFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+        TextButton(
+          key: const Key('mandir-reminder-dismiss'),
+          onPressed: _saving ? null : _dismiss,
+          child: Text(
+            _t(lang, en: 'Not now', hi: 'अभी नहीं', mr: 'आत्ता नको'),
+            style: GoogleFonts.mukta(fontSize: 16, color: MandirTheme.textMuted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _ReminderSettingsBody extends ConsumerWidget {
   const _ReminderSettingsBody();
 
@@ -365,32 +543,35 @@ class _ToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
         color: MandirTheme.cardBackground,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: MandirTheme.cardBorder),
-      ),
-      child: SwitchListTile.adaptive(
-        value: value,
-        onChanged: onChanged,
-        activeThumbColor: MandirTheme.primarySaffron,
-        activeTrackColor: MandirTheme.primarySaffron.withValues(alpha: 0.5),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        secondary: Text(icon, style: const TextStyle(fontSize: 24)),
-        title: Text(
-          title,
-          style: GoogleFonts.mukta(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: MandirTheme.textDark,
-            height: 1.2,
-          ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: MandirTheme.cardBorder),
         ),
-        subtitle: Text(
-          subtitle,
-          style: GoogleFonts.mukta(fontSize: 13, color: MandirTheme.textMuted),
+        clipBehavior: Clip.antiAlias,
+        child: SwitchListTile.adaptive(
+          value: value,
+          onChanged: onChanged,
+          activeThumbColor: MandirTheme.primarySaffron,
+          activeTrackColor: MandirTheme.primarySaffron.withValues(alpha: 0.5),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+          secondary: Text(icon, style: const TextStyle(fontSize: 24)),
+          title: Text(
+            title,
+            style: GoogleFonts.mukta(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: MandirTheme.textDark,
+              height: 1.2,
+            ),
+          ),
+          subtitle: Text(
+            subtitle,
+            style: GoogleFonts.mukta(fontSize: 13, color: MandirTheme.textMuted),
+          ),
         ),
       ),
     );

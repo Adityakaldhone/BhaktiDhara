@@ -17,15 +17,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/analytics/analytics_service.dart';
 import '../../core/youtube_embed_guard.dart';
 import '../../domain/entities/aarti_item.dart';
+import '../../domain/rights/content_rights_policy.dart';
 import '../../services/audio_service.dart';
 import '../../services/backend_service.dart';
 import '../providers/aarti_favorites_provider.dart';
+import '../providers/content_rights_provider.dart';
 import '../providers/deity_affinity_provider.dart';
 import '../providers/review_provider.dart';
 import '../widgets/devotional_review_dialog.dart';
 import '../widgets/lyric_card.dart';
 import '../widgets/nitya_pin_sheet.dart';
 import '../widgets/request_deity_section.dart';
+import '../widgets/youtube_web_iframe.dart';
+import 'copyright_report_screen.dart';
 import 'request_deity_aarti_screen.dart';
 
 /// App origin used as Referer so YouTube embeds avoid Error 153 /
@@ -113,8 +117,28 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
   Timer? _pushpaTimer;
   ui.Image? _pushpaImage;
 
+  /// The page as the copyright policy allows it: withheld text and paused
+  /// video are removed; prayer controls and layout stay the same.
+  AartiItem get _aarti {
+    if (_disposed) return _gated ?? widget.aarti;
+    final policy = ref.read(contentRightsProvider);
+    if (!identical(policy, _gatedPolicy) ||
+        !identical(widget.aarti, _gatedSource)) {
+      _gatedPolicy = policy;
+      _gatedSource = widget.aarti;
+      _gated = policy.gateItem(widget.aarti);
+    }
+    return _gated!;
+  }
+
+  ContentRightsPolicy? _gatedPolicy;
+  AartiItem? _gatedSource;
+  AartiItem? _gated;
+  bool _playerStopped = false;
+  bool _disposed = false;
+
   String get _activeVideoId =>
-      widget.aarti.videoIdWithFallback(_videoFallbackIndex);
+      _aarti.videoIdWithFallback(_videoFallbackIndex);
 
   @override
   void initState() {
@@ -123,12 +147,12 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
     _affinity = ref.read(deityAffinityProvider.notifier);
     BackendService.trackEvent(
       'aarti_open',
-      item: widget.aarti.title,
-      props: {'id': widget.aarti.id, 'deity': widget.aarti.deity},
+      item: _aarti.title,
+      props: {'id': _aarti.id, 'deity': _aarti.deity},
     );
     AnalyticsService.logFunnelEvent(
       FunnelEvent.aartiOpen,
-      parameters: {'item_id': widget.aarti.id, 'deity': widget.aarti.deity},
+      parameters: {'item_id': _aarti.id, 'deity': _aarti.deity},
     );
     _resumeCompletionTimer();
     try {
@@ -178,7 +202,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
         });
 
     // 2. Embedded YouTube Player (only when media is genuinely available)
-    if (!kIsWeb && widget.aarti.hasPlayableMedia) {
+    if (!kIsWeb && _aarti.hasPlayableMedia) {
       _initMobileWebViewController();
     } else {
       _isLoading = false;
@@ -366,7 +390,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
         NityaPinSheet.maybeShow(
           context,
           ref,
-          widget.aarti,
+          _aarti,
           fromOnboarding: widget.fromOnboarding,
           trigger: 'finished',
         );
@@ -382,7 +406,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
   }
 
   void _tryNextBackupVideo() {
-    final maxIndex = widget.aarti.backupVideoIds.length;
+    final maxIndex = _aarti.backupVideoIds.length;
     if (_videoFallbackIndex >= maxIndex) return;
     setState(() {
       _videoFallbackIndex += 1;
@@ -446,8 +470,8 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
     AnalyticsService.logFunnelEvent(
       FunnelEvent.aartiCompleted,
       parameters: {
-        'item_id': widget.aarti.id,
-        'deity': widget.aarti.deity,
+        'item_id': _aarti.id,
+        'deity': _aarti.deity,
         'trigger': trigger,
         'seconds': _dwell.elapsed.inSeconds,
       },
@@ -461,7 +485,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
       // Recreate the platform view after background/foreground transitions
       // where Android may destroy the underlying surface.
       if (!kIsWeb &&
-          widget.aarti.hasPlayableMedia &&
+          _aarti.hasPlayableMedia &&
           (_webViewDetached || _webController == null)) {
         _webViewDetached = false;
         if (mounted) setState(() => _isLoading = true);
@@ -483,11 +507,12 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
 
   @override
   void dispose() {
+    _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _completionTimer?.cancel();
     _detachWebViewForLifecycle();
     _affinity.recordSession(
-      widget.aarti.deity,
+      _aarti.deity,
       _dwell.elapsed,
       completed: _completionLogged,
     );
@@ -638,7 +663,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
       offeredPin = await NityaPinSheet.maybeShow(
         context,
         ref,
-        widget.aarti,
+        _aarti,
         fromOnboarding: widget.fromOnboarding,
         trigger: 'back',
       );
@@ -663,12 +688,84 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
     }
   }
 
+  void _stopPlayerForPause() {
+    if (_playerStopped || _webController == null) return;
+    _playerStopped = true;
+    try {
+      _webController!.loadHtmlString(
+        '<!DOCTYPE html><html><body style="background:#000;"></body></html>',
+      );
+    } catch (_) {}
+  }
+
+  Widget _buildPageUnavailable(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFFBEBD2),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFFBEBD2),
+        foregroundColor: const Color(0xFF5D2E0C),
+        elevation: 0,
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'This page is unavailable\nयह पेज अभी उपलब्ध नहीं है',
+            key: const Key('altar-page-unavailable'),
+            textAlign: TextAlign.center,
+            style: GoogleFonts.mukta(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF5D2E0C),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLyricsWithheld() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.lock_clock_rounded, size: 34, color: Color(0xFFFFD54F)),
+        const SizedBox(height: 10),
+        Text(
+          'Lyrics unavailable\nबोल उपलब्ध नहीं हैं',
+          key: const Key('altar-lyrics-unavailable'),
+          textAlign: TextAlign.center,
+          style: GoogleFonts.mukta(
+            fontSize: 16.5,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFFFFF3E0),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _reportLink(),
+      ],
+    );
+  }
+
+  Widget _reportLink() => CopyrightReportLink(
+    pageId: songPageId(widget.aarti),
+    songId: widget.aarti.id,
+    videoId: widget.aarti.youtubeVideoId,
+    pageTitle: widget.aarti.title,
+    color: Colors.black,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final rights = ref.watch(contentRightsProvider);
+    if (rights.isPagePaused(songPageId(widget.aarti))) {
+      _stopPlayerForPause();
+      return _buildPageUnavailable(context);
+    }
+    if (!_aarti.hasPlayableMedia) _stopPlayerForPause();
     final locale = Localizations.localeOf(context).languageCode;
-    final titleText = widget.aarti.localizedTitle(locale);
+    final titleText = _aarti.localizedTitle(locale);
     // ignore: unused_local_variable
-    final aboutText = widget.aarti.localizedAbout(locale);
+    final aboutText = _aarti.localizedAbout(locale);
 
     return PopScope(
       canPop: false,
@@ -711,7 +808,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                           // Header Bar
                           _buildHeaderBar(context, titleText),
 
-                          if (widget.aarti.hasPlayableMedia) ...[
+                          if (_aarti.hasPlayableMedia) ...[
                             const SizedBox(height: 6),
 
                             // Video Card
@@ -727,7 +824,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
 
                           // ── SCROLLABLE SECTION (manual scroll only) ─────────────
                           Expanded(
-                            child: widget.aarti.lyrics.isEmpty
+                            child: _aarti.lyrics.isEmpty
                                 ? Center(
                                     child: Padding(
                                       padding: const EdgeInsets.fromLTRB(
@@ -736,7 +833,9 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                                         24,
                                         88,
                                       ),
-                                      child: Column(
+                                      child: _aarti.lyricsWithheld
+                                          ? _buildLyricsWithheld()
+                                          : Column(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           const Icon(
@@ -811,6 +910,8 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                                               ),
                                             ),
                                           ),
+                                          const SizedBox(height: 4),
+                                          _reportLink(),
                                         ],
                                       ),
                                     ),
@@ -823,9 +924,12 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                                       16,
                                       88,
                                     ),
-                                    itemCount: widget.aarti.lyrics.length,
+                                    itemCount: _aarti.lyrics.length + 1,
                                     itemBuilder: (context, index) {
-                                      final stanza = widget.aarti.lyrics[index];
+                                      if (index == _aarti.lyrics.length) {
+                                        return _reportLink();
+                                      }
+                                      final stanza = _aarti.lyrics[index];
                                       return LyricCard(
                                         devanagari: stanza.devanagari,
                                         transliteration:
@@ -917,7 +1021,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                 builder: (context, ref, _) {
                   final isFav = ref
                       .watch(aartiFavoritesProvider)
-                      .contains(widget.aarti.id);
+                      .contains(_aarti.id);
                   return Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -963,11 +1067,11 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                           HapticFeedback.lightImpact();
                           ref
                               .read(aartiFavoritesProvider.notifier)
-                              .toggle(widget.aarti.id);
+                              .toggle(_aarti.id);
                           if (!isFav) {
                             BackendService.trackEvent(
                               'nitya_pinned',
-                              item: widget.aarti.id,
+                              item: _aarti.id,
                               props: {'source': 'heart'},
                             );
                           }
@@ -1030,6 +1134,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
 
   Widget _buildVideoCard({double? maxHeight}) {
     return Center(
+      key: const Key('altar-video-card'),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 520, maxHeight: maxHeight ?? 240),
         child: Container(
@@ -1054,24 +1159,11 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
               child: Stack(
                 children: [
                   if (kIsWeb)
-                    HtmlElementView.fromTagName(
-                      key: ValueKey(_activeVideoId),
-                      tagName: 'iframe',
-                      onElementCreated: (Object element) {
-                        final iframe = element as dynamic;
-                        iframe.src =
-                            'https://www.youtube.com/embed/$_activeVideoId'
-                            '?autoplay=${widget.autoplay ? 1 : 0}&mute=1&playsinline=1&rel=0'
-                            '&enablejsapi=1&origin=$_kYoutubeEmbedOrigin';
-                        iframe.style.border = 'none';
-                        iframe.style.width = '100%';
-                        iframe.style.height = '100%';
-                        iframe.allow =
-                            'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
-                        iframe.referrerPolicy =
-                            'strict-origin-when-cross-origin';
-                        iframe.allowFullscreen = true;
-                      },
+                    buildYoutubeWebIframe(
+                      videoId: _activeVideoId,
+                      autoplay: widget.autoplay,
+                      showFullscreen: false,
+                      enableJsApi: true,
                     )
                   else if (_webController != null)
                     _buildWebViewWidget()

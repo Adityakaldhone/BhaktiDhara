@@ -21,6 +21,7 @@ import '../presentation/screens/grahan_screen.dart';
 import '../presentation/screens/horoscope_screen.dart';
 import '../presentation/screens/jaap_counter_screen.dart';
 import '../presentation/screens/panchang_screen.dart';
+import 'app_open_ad_service.dart';
 import 'backend_service.dart';
 
 /// Runs in a separate isolate when a push arrives while the app is terminated
@@ -164,45 +165,47 @@ class PushNotificationService {
   }
 
   /// Explicitly requests notification permission from the user.
-  /// Managed by [AppPermissionService] to ensure collision-free sequencing.
-  static Future<bool> requestNotificationPermission() async {
-    if (!_supported) return false;
-    try {
-      bool granted = false;
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        final localResult = await _local
-            .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin
-            >()
-            ?.requestNotificationsPermission();
-        granted = localResult ?? false;
-      }
+  /// Managed by [AppPermissionService] or contextual onboarding sheets.
+  static Future<bool> requestNotificationPermission() {
+    if (!_supported) return Future.value(false);
+    return AppOpenAdService.instance.runSuppressingResume(() async {
+      try {
+        bool granted = false;
+        if (defaultTargetPlatform == TargetPlatform.android) {
+          final localResult = await _local
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >()
+              ?.requestNotificationsPermission();
+          granted = localResult ?? false;
+        }
 
-      final messaging = FirebaseMessaging.instance;
-      final settings = await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-      granted =
-          granted ||
-          settings.authorizationStatus == AuthorizationStatus.authorized ||
-          settings.authorizationStatus == AuthorizationStatus.provisional;
-
-      _permissionGranted = granted;
-      if (_token != null) {
-        await BackendService.registerPushToken(
-          _token!,
-          enabled: _permissionGranted,
+        final messaging = FirebaseMessaging.instance;
+        final settings = await messaging.requestPermission(
+          alert: true,
+          badge: true,
+          sound: true,
         );
+        granted =
+            granted ||
+            settings.authorizationStatus == AuthorizationStatus.authorized ||
+            settings.authorizationStatus == AuthorizationStatus.provisional;
+
+        _permissionGranted = granted;
+        if (_token != null) {
+          await BackendService.registerPushToken(
+            _token!,
+            enabled: _permissionGranted,
+          );
+        }
+        return _permissionGranted;
+      } catch (e) {
+        debugPrint(
+          '[PushNotificationService] requestNotificationPermission error: $e',
+        );
+        return false;
       }
-      return _permissionGranted;
-    } catch (e) {
-      debugPrint(
-        '[PushNotificationService] requestNotificationPermission error: $e',
-      );
-      return false;
-    }
+    });
   }
 
   /// Checks whether notifications are already enabled without prompting the user.

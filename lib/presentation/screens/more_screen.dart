@@ -25,6 +25,7 @@ import 'granth_catalog_screen.dart';
 import 'ishta_devta_screen.dart';
 import 'kundali_screen.dart';
 import 'milan_screen.dart';
+import 'puja_book_screen.dart';
 
 /// Redesigned More Tab — Sacred Devotee Hub
 /// Features:
@@ -229,6 +230,31 @@ class MoreScreen extends ConsumerWidget {
                     ),
                   ],
                 ],
+              ),
+
+              const SizedBox(height: 12),
+
+              _BentoActionCard(
+                key: const Key('more-puja-book'),
+                iconBoxBg: const Color(0xFFF8E6D8),
+                iconColor: const Color(0xFFB8431F),
+                icon: Icons.auto_stories_rounded,
+                title: switch (lang) {
+                  'mr' => 'पूजा विधी, व्रत व आरती',
+                  'hi' => 'पूजा विधि, व्रत व आरती',
+                  _ => 'Puja Vidhi, Vrat & Aarti',
+                },
+                subtitle: switch (lang) {
+                  'mr' => 'पायरी-पायरीने पूजा, साहित्य यादी आणि स्तोत्रे',
+                  'hi' => 'चरणबद्ध पूजा, सामग्री सूची एवं पावन स्तोत्र',
+                  _ => 'Step-by-step puja checklists, vrats & aartis',
+                },
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PujaBookScreen(),
+                  ),
+                ),
               ),
 
               const SizedBox(height: 24),

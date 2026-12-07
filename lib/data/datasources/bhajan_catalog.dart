@@ -275,6 +275,96 @@ final List<AartiItem> kBhajanCatalog = [
     ],
   ),
 
+  AartiItem(
+    id: 'rama_dhun_shri_ram_jai_ram_1',
+    language: 'hi',
+    title: 'SHRI RAM DHUN - श्री राम जय राम जय जय राम 1',
+    titleHi: 'श्री राम धुन - श्री राम जय राम जय जय राम 1',
+    titleMr: 'श्री राम धुन - श्री राम जय राम जय जय राम 1',
+    deity: 'Lord Rama',
+    deityHi: 'प्रभु श्रीराम',
+    deityMr: 'प्रभू श्रीराम',
+    singer: 'Traditional',
+    tags: const ['Dhun', 'Bhajan', 'Kirtan', 'Ram'],
+    youtubeVideoId: '8riRKBLiu70',
+    durationText: '5:00',
+    accentColorHex: '#FB8C00',
+    deityEmoji: '🏹',
+    aboutMr:
+        'समर्थ रामदास स्वामींनी सांगितलेला पावन त्रयोदशाक्षरी राम तारक मंत्र — श्री राम जय राम जय जय राम.',
+    aboutHi:
+        'प्रभु श्रीराम का पावन त्रयोदशाक्षरी तारक मंत्र जप — श्री राम जय राम जय जय राम धुन।',
+    about:
+        'Sacred Shri Ram Taraka Mantra dhun chanting "Shri Ram Jai Ram Jai Jai Ram" for inner peace and devotion.',
+    lyrics: const [
+      LyricStanza(
+        startTimeMs: 0,
+        devanagari: 'श्री राम जय राम जय जय राम',
+        transliteration: 'Shri Ram Jai Ram Jai Jai Ram',
+      ),
+    ],
+  ),
+
+  AartiItem(
+    id: 'rama_dhun_shri_ram_jai_ram_2',
+    language: 'hi',
+    title: 'SHRI RAM DHUN - श्री राम जय राम जय जय राम 2',
+    titleHi: 'श्री राम धुन - श्री राम जय राम जय जय राम 2',
+    titleMr: 'श्री राम धुन - श्री राम जय राम जय जय राम 2',
+    deity: 'Lord Rama',
+    deityHi: 'प्रभु श्रीराम',
+    deityMr: 'प्रभू श्रीराम',
+    singer: 'Traditional',
+    tags: const ['Dhun', 'Bhajan', 'Kirtan', 'Ram'],
+    youtubeVideoId: 'tgd4UmkF2NI',
+    durationText: '5:00',
+    accentColorHex: '#FB8C00',
+    deityEmoji: '🏹',
+    aboutMr:
+        'प्रभू श्रीरामांच्या नामस्मरणाची भक्तीपूर्ण धुन — श्री राम जय राम जय जय राम.',
+    aboutHi:
+        'प्रभु श्रीराम की भक्तिमयी धुन — श्री राम जय राम जय जय राम।',
+    about:
+        'Devotional Shri Ram Dhun rendition of the sacred Taraka Mantra "Shri Ram Jai Ram Jai Jai Ram".',
+    lyrics: const [
+      LyricStanza(
+        startTimeMs: 0,
+        devanagari: 'श्री राम जय राम जय जय राम',
+        transliteration: 'Shri Ram Jai Ram Jai Jai Ram',
+      ),
+    ],
+  ),
+
+  AartiItem(
+    id: 'rama_dhun_ram_ram',
+    language: 'hi',
+    title: 'SHRI RAM DHUN - राम राम राम राम राम राम राम राम',
+    titleHi: 'श्री राम धुन - राम राम राम राम राम राम राम राम',
+    titleMr: 'श्री राम धुन - राम राम राम राम राम राम राम राम',
+    deity: 'Lord Rama',
+    deityHi: 'प्रभु श्रीराम',
+    deityMr: 'प्रभू श्रीराम',
+    singer: 'Traditional',
+    tags: const ['Dhun', 'Bhajan', 'Kirtan', 'Ram'],
+    youtubeVideoId: 'IwHeIjZGF6w',
+    durationText: '5:00',
+    accentColorHex: '#FB8C00',
+    deityEmoji: '🏹',
+    aboutMr:
+        'पावन रामनाम संकीर्तन धुन — राम राम राम राम राम राम राम राम.',
+    aboutHi:
+        'पावन रामनाम संकीर्तन धुन — राम राम राम राम राम राम राम राम।',
+    about:
+        'Meditative Ramanama kirtan chanting the sacred name of Lord Rama — "Ram Ram Ram Ram Ram Ram Ram Ram".',
+    lyrics: const [
+      LyricStanza(
+        startTimeMs: 0,
+        devanagari: 'राम राम राम राम राम राम राम राम',
+        transliteration: 'Ram Ram Ram Ram Ram Ram Ram Ram',
+      ),
+    ],
+  ),
+
   // ─────────────────────────────────────────────────────────────────────────
   // 4. HARE KRISHNA MAHAMANTRA — Jagjit Singh
   // Video: dDi901rag90 (~7:10) — mantra only, no extra verses
@@ -851,6 +941,85 @@ final List<AartiItem> kBhajanCatalog = [
         devanagari: 'ॐ नमः शिवाय, ॐ नमः शिवाय ।\nहर हर महादेव नमः शिवाय ॥',
         transliteration:
             'Om Namah Shivaya, Om Namah Shivaya,\nHar Har Mahadev Namah Shivaya.',
+      ),
+    ],
+  ),
+
+  AartiItem(
+    id: 'shiva_shambhu_charane_padi',
+    language: 'gu',
+    title: 'શંભુ ચરણે પડી | Shambhu Charane Padi',
+    titleHi: 'शंभु चरणे पडी | Shambhu Charane Padi',
+    titleMr: 'शंभु चरणे पडी | Shambhu Charane Padi',
+    deity: 'Lord Shiva',
+    deityHi: 'महादेव',
+    deityMr: 'महादेव',
+    singer: 'Traditional',
+    tags: const ['Bhajan', 'Stuti', 'Stotra', 'Shiv', 'Mahadev', 'Gujarati'],
+    youtubeVideoId: 'hkn0OTewcxQ',
+    durationText: '6:00',
+    accentColorHex: '#283593',
+    deityEmoji: '🔱',
+    aboutMr:
+        'भगवान महादेवांची प्रसिद्ध गुजराती भजन-स्तुती — "शंभु चरणे पडी, मागुं घडी रे घडी कष्ट कापो".',
+    aboutHi:
+        'भगवान शिव की अत्यंत लोकप्रिय गुजराती स्तुति व भजन — "शंभु चरणे पडी, मागुं घडी रे घडी कष्ट कापो"।',
+    about:
+        'Beloved Gujarati Shiva prayer and stuti — "Shambhu Charane Padi", seeking Lord Mahadev\'s grace, wisdom, and peace.',
+    lyrics: const [
+      LyricStanza(
+        startTimeMs: 0,
+        devanagari: 'શંભુ ચરણે પડી, માગું ઘડી રે ઘડી કષ્ટ કાપો ।\nદયા કરી દર્શન શિવ આપો ॥૧॥',
+        transliteration:
+            'Shambhu Charane Padi, Magu Ghadi Re Ghadi Kashta Kapo |\nDaya Kari Darshan Shiv Aapo || 1 ||',
+      ),
+      LyricStanza(
+        startTimeMs: 35000,
+        devanagari:
+            'તમે ભક્તોના દુઃખ હરનારા, શુભ સૌનું સદા કરનારા ।\nમારી મંદ મતિ, તારી અકળ ગતિ, કષ્ટ કાપો ॥૨॥ દયા કરી',
+        transliteration:
+            'Tame Bhaktona Dukh Harnara, Shubh Saunu Sada Karnara |\nMari Mand Mati, Tari Akal Gati, Kashta Kapo || 2 || Daya Kari',
+      ),
+      LyricStanza(
+        startTimeMs: 70000,
+        devanagari:
+            'અંગે ભસ્મ સ્મશાનની ચોળી, સંગે રાખો સદા ભૂત ટોળી ।\nભાલે તિલક કર્યુ, કંઠે વિષ ધર્યુ, અમૃત આપો ॥૩॥ દયા કરી',
+        transliteration:
+            'Ange Bhasma Smashanni Choli, Sange Rakho Sada Bhoot Toli |\nBhale Tilak Karyu, Kanthe Vish Dharyu, Amrit Aapo || 3 || Daya Kari',
+      ),
+      LyricStanza(
+        startTimeMs: 105000,
+        devanagari:
+            'નેતિ નેતિ જ્યાં વેદ કહે છે, મારું ચિતડું ત્યાં જવા ચહે છે ।\nસારા જગમાં છે તું, વસું તારામાં હું, શક્તિ આપો ॥૪॥ દયા કરી',
+        transliteration:
+            'Neti Neti Jyan Ved Kahe Chhe, Maru Chitadu Tyan Java Chahe Chhe |\nSara Jagma Chhe Tu, Vasu Tarama Hu, Shakti Aapo || 4 || Daya Kari',
+      ),
+      LyricStanza(
+        startTimeMs: 140000,
+        devanagari:
+            'હું તો એકલપંથ પ્રવાસી, છતાં આતમ કેમ ઉદાસી ।\nથાક્યો મથી રે મથી, કારણ મળતું નથી, સમજણ આપો ॥૫॥ દયા કરી',
+        transliteration:
+            'Hu To Ekalpanth Pravasi, Chhatan Aatam Kem Udasi |\nThakyo Mathi Re Mathi, Karan Maltu Nathi, Samajan Aapo || 5 || Daya Kari',
+      ),
+      LyricStanza(
+        startTimeMs: 175000,
+        devanagari:
+            'આપો દ્રષ્ટિમાં તેજ અનોખું, સારી સૃષ્ટિમાં શિવરુપ દેખું ।\nઆવી દિલમાં વસો, આવી હૈયે હસો, શાંતિ સ્થાપો ॥૬॥ દયા કરી',
+        transliteration:
+            'Aapo Drashtima Tej Anokhu, Sari Srushtima Shivrup Dekhu |\nAavi Dilma Vaso, Aavi Haiye Haso, Shanti Sthapo || 6 || Daya Kari',
+      ),
+      LyricStanza(
+        startTimeMs: 210000,
+        devanagari:
+            'ભોળાશંકર ભવદુઃખ કાપો, નિત્ય સેવાનું શુભ ધન આપો ।\nટાળો મન મદા, ગાળો સર્વ સદા, ભક્તિ આપો ॥૭॥ દયા કરી',
+        transliteration:
+            'Bholashankar Bhavadukh Kapo, Nitya Sevanu Shubh Dhan Aapo |\nTalo Man Mada, Galo Sarva Sada, Bhakti Aapo || 7 || Daya Kari',
+      ),
+      LyricStanza(
+        startTimeMs: 245000,
+        devanagari: 'શંભુ ચરણે પડી, માગું ઘડી રે ઘડી કષ્ટ કાપો ॥૮॥ દયા કરી',
+        transliteration:
+            'Shambhu Charane Padi, Magu Ghadi Re Ghadi Kashta Kapo || 8 || Daya Kari',
       ),
     ],
   ),

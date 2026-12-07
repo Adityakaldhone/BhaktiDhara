@@ -175,7 +175,7 @@ void main() {
 
   group('2. Sacred Collection (filteredCatalogProvider) Ishta-first ordering', () {
     test(
-      'moves Ishta card to index 0 after filters and ranking while preserving order of others',
+      'keeps an admin pin ahead of Ishta and moves an unpinned Ishta to the front of the rest',
       () async {
         final catalog = [
           _aartiItem(id: 'ganesh_a1', deity: 'Lord Ganesha'),
@@ -218,7 +218,7 @@ void main() {
           container.read(aartiFavoritesProvider),
         );
 
-        // Set Hanuman as Ishta: Hanuman moves to index 0; admin/affinity order of others stays intact.
+        // Hanuman is not admin-pinned, so it leads the rest and Shiva's pin stays first.
         await container
             .read(ishtaDevtaProvider.notifier)
             .select('Lord Hanuman', source: 'test');
@@ -228,7 +228,20 @@ void main() {
               .requireValue
               .map((i) => i.deity)
               .toList(),
-          ['Lord Hanuman', 'Lord Shiva', 'Lord Vitthal', 'Lord Ganesha'],
+          ['Lord Shiva', 'Lord Hanuman', 'Lord Vitthal', 'Lord Ganesha'],
+        );
+
+        // An Ishta that is itself the admin pin stays where the catalog placed it.
+        await container
+            .read(ishtaDevtaProvider.notifier)
+            .select('Lord Shiva', source: 'test');
+        expect(
+          container
+              .read(filteredCatalogProvider)
+              .requireValue
+              .map((i) => i.deity)
+              .toList(),
+          ['Lord Shiva', 'Lord Vitthal', 'Lord Ganesha', 'Lord Hanuman'],
         );
 
         // Does not alter Nitya pins or admin sort map.

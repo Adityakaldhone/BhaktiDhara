@@ -242,7 +242,7 @@ void main() {
 
       for (final aarti in kMarathiAartiCatalog) {
         expect(aarti.youtubeVideoId.isNotEmpty, isTrue);
-        expect(aarti.lyrics.isNotEmpty, isTrue);
+        expect(aarti.lyrics.isNotEmpty || aarti.lyricsWithheld, isTrue);
         expect(aarti.titleMr.isNotEmpty, isTrue);
       }
     });

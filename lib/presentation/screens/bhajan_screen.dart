@@ -538,6 +538,27 @@ class _BhajanScreenState extends ConsumerState<BhajanScreen>
                           settled,
                         ),
                       ),
+                      if (Navigator.canPop(context))
+                        Positioned(
+                          left: 14,
+                          top: topPadding + 10,
+                          child: Material(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => Navigator.pop(context),
+                              child: const Padding(
+                                padding: EdgeInsets.all(10),
+                                child: Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   );
                 },

@@ -7,6 +7,7 @@ import 'package:nitya_aarti/data/datasources/bhakti_deity_catalog.dart';
 import 'package:nitya_aarti/data/repositories/aarti_repository_impl.dart';
 import 'package:nitya_aarti/domain/logic/ishta_devta.dart';
 import 'package:nitya_aarti/l10n/app_localizations.dart';
+import 'package:nitya_aarti/features/mandir/screens/real_garbhagriha_screen.dart';
 import 'package:nitya_aarti/presentation/providers/aarti_favorites_provider.dart';
 import 'package:nitya_aarti/presentation/providers/ads_provider.dart';
 import 'package:nitya_aarti/presentation/providers/horoscope_provider.dart';
@@ -98,7 +99,8 @@ void main() {
       expect(prefs.getString('ishta_devta_key'), 'Lord Ganesha');
 
       expect(find.byType(AartiAltarScreen), findsNothing);
-      expect(find.byType(MandirDashboardScreen), findsOneWidget);
+      expect(find.byType(RealGarbhagrihaScreen), findsOneWidget);
+      expect(find.byType(MandirDashboardScreen, skipOffstage: false), findsOneWidget);
       final catalog = await AartiRepositoryImpl().fetchCatalog();
       final ganesha = kBhaktiDeities.firstWhere((d) => d.key == 'Lord Ganesha');
       expect(container.read(aartiFavoritesProvider), [

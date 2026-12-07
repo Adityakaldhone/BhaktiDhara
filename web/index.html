@@ -189,7 +189,7 @@
 
   <script>
     // Remove splash smoothly once Flutter renders its first frame
-    window.addEventListener('flutter-first-frame', function () {
+    function hideBhaktiSplash() {
       var splash = document.getElementById('bhakti-splash');
       if (splash) {
         splash.style.opacity = '0';
@@ -197,28 +197,18 @@
           splash.remove();
         }, 600);
       }
-    });
+    }
+    window.addEventListener('flutter-first-frame', hideBhaktiSplash);
 
-    // Fallback: If event missed, fade out after 8s max
+    // Keep loader visible on slower connections instead of leaving a blank screen
     setTimeout(function () {
-      var splash = document.getElementById('bhakti-splash');
-      if (splash) {
-        splash.style.opacity = '0';
-        setTimeout(function () {
-          splash.remove();
-        }, 600);
+      var sub = document.querySelector('#bhakti-splash .splash-sub');
+      if (sub) {
+        sub.textContent = 'Loading devotional library…';
       }
     }, 8000);
   </script>
 
-  <script>
-    // Smoothly load Flutter bootstrap on page load to minimize Total Blocking Time
-    window.addEventListener('load', function() {
-      var s = document.createElement('script');
-      s.src = 'flutter_bootstrap.js';
-      s.async = true;
-      document.body.appendChild(s);
-    });
-  </script>
+  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

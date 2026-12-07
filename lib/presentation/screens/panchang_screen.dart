@@ -346,6 +346,27 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
       color: const Color(0xFFFAF7F0),
       child: Row(
         children: [
+          if (Navigator.canPop(context)) ...[
+            InkWell(
+              onTap: () => Navigator.pop(context),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF7EFE4),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFEADBCE)),
+                ),
+                child: const Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 17,
+                  color: Color(0xFF6D3214),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
           Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,

@@ -6,18 +6,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../presentation/providers/panchang_provider.dart';
+import 'app_open_ad_service.dart';
 import 'push_notification_service.dart';
 
-/// Coordinates application permissions (Notifications and Location) cleanly
-/// to prevent system prompt collisions on first launch and enforce a strict
-/// "Ask once, and if dismissed/denied, ask only one more time" (max 2 prompts) policy.
+/// Coordinates application permissions cleanly:
+/// - Never prompts blindly for GPS location at startup (Panchang uses IP fallback
+///   or explicit user-triggered GPS).
+/// - Prompts for notifications at most once on startup only for returning users
+///   who have not yet seen the contextual onboarding Mandir reminder sheet.
 class AppPermissionService {
   static const String _keyNotificationPromptCount = 'pref_notification_permission_ask_count';
-  static const String _keyLocationPromptCount = 'pref_location_permission_ask_count';
+  static const String _keyContextualNotifPrompted = 'pref_contextual_notif_prompted';
 
-  /// Maximum number of times the app will automatically prompt for each permission.
-  /// (First launch = 1st prompt. If dismissed/denied, next launch = 2nd and final prompt).
+  /// Maximum number of times the app will automatically prompt for notifications.
   static const int maxPromptAttempts = 2;
 
   /// Guard to ensure we only run the startup sequence once per app lifecycle session.
@@ -27,6 +28,25 @@ class AppPermissionService {
       MethodChannel('bhaktidhara/location_permission');
   static Future<LocationPermission>? _inFlightLocationPermission;
 
+  /// Records that the contextual onboarding notification prompt was presented
+  /// (so startup does not double-prompt immediately afterward).
+  static Future<void> markContextualNotificationPrompted() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_keyContextualNotifPrompted, true);
+    } catch (_) {}
+  }
+
+  /// Whether the user has already seen the contextual onboarding notification prompt.
+  static Future<bool> wasContextualNotificationPrompted() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_keyContextualNotifPrompted) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Requests location permission safely, serializing concurrent callers and
   /// bypassing `geolocator_android`'s `PermissionManager` (which leaves its
   /// `resultCallback` non-null and crashes with `Reply already submitted`).
@@ -34,7 +54,9 @@ class AppPermissionService {
     final existing = _inFlightLocationPermission;
     if (existing != null) return existing;
 
-    final future = _requestLocationPermissionInternal();
+    final future = AppOpenAdService.instance.runSuppressingResume(
+      _requestLocationPermissionInternal,
+    );
     _inFlightLocationPermission = future;
     future.whenComplete(() {
       if (identical(_inFlightLocationPermission, future)) {
@@ -66,25 +88,26 @@ class AppPermissionService {
     return Geolocator.requestPermission();
   }
 
-  /// Runs the sequential, collision-free startup permission flow.
-  ///
-  /// Flow:
-  /// 1. Waits for the home screen layout & animations to settle (~700ms).
-  /// 2. Notification Permission: Prompts if not granted and prompted < 2 times.
-  /// 3. Pauses ~600ms so the OS window clears completely.
-  /// 4. Location Permission: Prompts if not granted and prompted < 2 times.
-  /// 5. If Location is granted, auto-updates the Panchang city via GPS.
+  /// Runs the non-intrusive startup notification check for returning users who
+  /// bypassed contextual onboarding prompts. Never prompts blindly for location.
   static Future<void> checkAndRequestStartupPermissions(WidgetRef ref) async {
-    if (kIsWeb || _hasRunThisSession) return;
+    if (kIsWeb ||
+        _hasRunThisSession ||
+        AppOpenAdService.instance.isOnboardingPending) {
+      return;
+    }
     _hasRunThisSession = true;
 
     try {
-      // 1. Give the UI breathing room on launch so initial render is smooth
+      // Give the UI breathing room on launch so initial render is smooth
       await Future<void>.delayed(const Duration(milliseconds: 700));
 
       final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_keyContextualNotifPrompted) ?? false) {
+        return;
+      }
 
-      // ── Step 1: Notifications ──────────────────────────────────────────
+      // ── Notifications only (no blind GPS popup) ─────────────────────────
       final notifGranted = await PushNotificationService.checkPermissionGranted();
       final notifPromptCount = prefs.getInt(_keyNotificationPromptCount) ?? 0;
 
@@ -95,39 +118,6 @@ class AppPermissionService {
         );
         await prefs.setInt(_keyNotificationPromptCount, notifPromptCount + 1);
         await PushNotificationService.requestNotificationPermission();
-
-        // Pause to let Android OS Activity window dismiss cleanly
-        await Future<void>.delayed(const Duration(milliseconds: 600));
-      }
-
-      // ── Step 2: Location (Vedic Panchang Sunrise/Sunset) ────────────────
-      if (Platform.isAndroid || Platform.isIOS) {
-        var locPermission = await Geolocator.checkPermission();
-        final isLocGranted = locPermission == LocationPermission.whileInUse ||
-            locPermission == LocationPermission.always;
-        final locPromptCount = prefs.getInt(_keyLocationPromptCount) ?? 0;
-
-        if (!isLocGranted &&
-            locPermission != LocationPermission.deniedForever &&
-            _mayPrompt(locPromptCount)) {
-          debugPrint(
-            '[AppPermissionService] Prompting location permission '
-            '(Attempt ${locPromptCount + 1}/$maxPromptAttempts)...',
-          );
-          await prefs.setInt(_keyLocationPromptCount, locPromptCount + 1);
-          locPermission = await requestLocationPermissionSafely();
-
-          if (locPermission == LocationPermission.whileInUse ||
-              locPermission == LocationPermission.always) {
-            debugPrint('[AppPermissionService] Location granted! Refreshing Panchang city via GPS...');
-            final locationService = ref.read(locationServiceProvider);
-            final detectedCity = await locationService.detectCurrentCity(
-              forceGps: true,
-              requestPermission: false,
-            );
-            ref.read(selectedPanchangCityProvider.notifier).state = detectedCity;
-          }
-        }
       }
     } catch (e) {
       debugPrint('[AppPermissionService] Error during permission sequence: $e');
@@ -138,13 +128,13 @@ class AppPermissionService {
   /// and Auto Backup restores this app's prefs on reinstall, so a stored count would
   /// block the prompt on a fresh install. The count is only enforced on iOS.
   static bool _mayPrompt(int promptCount) =>
-      Platform.isAndroid || promptCount < maxPromptAttempts;
+      (!kIsWeb && Platform.isAndroid) || promptCount < maxPromptAttempts;
 
   /// Resets prompt counts (useful for testing or debugging).
   static Future<void> resetPromptCounts() async {
     _hasRunThisSession = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyNotificationPromptCount);
-    await prefs.remove(_keyLocationPromptCount);
+    await prefs.remove(_keyContextualNotifPrompted);
   }
 }

@@ -37,12 +37,14 @@ import '../widgets/premium_blurred_gate.dart';
 import '../widgets/remote_notices.dart';
 import '../widgets/remove_ads_card.dart';
 import '../widgets/request_deity_section.dart';
+import 'bhandar_screen.dart';
 import 'deity_aarti_list_screen.dart';
 import 'horoscope_screen.dart';
 import 'more_screen.dart';
-import 'panchang_screen.dart';
+import 'puja_book_screen.dart';
 import 'request_deity_aarti_screen.dart';
 import '../../services/ad_units.dart';
+import '../../services/backend_service.dart';
 import '../../services/app_permission_service.dart';
 import '../../services/rewarded_interstitial_ad_service.dart';
 import '../providers/granth_providers.dart';
@@ -52,11 +54,16 @@ import '../../features/voice_agent/presentation/widgets/bhakti_voice_modal.dart'
 
 /// Order must match the [IndexedStack] children in the dashboard.
 /// [mandir] never becomes the current tab: tapping it opens the Garbhagriha.
-enum _DashTab { home, mandir, horoscope, panchang, more }
+enum _DashTab { home, mandir, horoscope, bhandar, more }
 
 /// Screen 1 — BhaktiDhara Dashboard (pixel-perfect match to UI mockup)
 class MandirDashboardScreen extends ConsumerStatefulWidget {
-  const MandirDashboardScreen({super.key});
+  const MandirDashboardScreen({
+    super.key,
+    this.deferStartupPermissions = false,
+  });
+
+  final bool deferStartupPermissions;
 
   @override
   ConsumerState<MandirDashboardScreen> createState() =>
@@ -102,10 +109,12 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
 
   // Search and voice recognition controllers
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   final ScrollController _homeScrollController = ScrollController();
   final stt.SpeechToText _speechToText = stt.SpeechToText();
   bool _speechEnabled = false;
   bool _isListening = false;
+  bool _isSearchFocused = false;
   bool _showScrollToTop = false;
   DateTime? _lastBackPressTime;
 
@@ -114,6 +123,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   Timer? _festivePopupTimer;
   late final AppLifecycleListener _lifecycleListener;
   Timer? _searchDebounce;
+  Timer? _searchLogDebounce;
+  String _lastLoggedSearchQuery = '';
   Timer? _deityWarmupTimer;
   bool _deityImagesWarmed = false;
 
@@ -127,10 +138,12 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
       onResume: () => ref.read(deityAffinityProvider.notifier).refreshTop(),
     );
     _homeScrollController.addListener(_onHomeScroll);
+    _searchFocusNode.addListener(_onSearchFocusChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Speech is initialized on the first mic tap: initializing here shows the
       // microphone prompt at launch, and Android then drops the notification prompt.
-      if (kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST')) {
+      if (!widget.deferStartupPermissions &&
+          (kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST'))) {
         AppPermissionService.checkAndRequestStartupPermissions(ref);
       }
       // Record the session now so first-launch paywall gating is accurate
@@ -198,6 +211,24 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     });
   }
 
+  void _onSearchFocusChanged() {
+    final focused = _searchFocusNode.hasFocus;
+    if (focused != _isSearchFocused) {
+      setState(() => _isSearchFocused = focused);
+    }
+    if (focused && _homeScrollController.hasClients) {
+      // Jump the scroll view back to the top after pre-search banners collapse
+      // so the search bar sits at the top and results show above the keyboard.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            _homeScrollController.hasClients &&
+            _homeScrollController.offset > 0) {
+          _homeScrollController.jumpTo(0);
+        }
+      });
+    }
+  }
+
   void _onHomeScroll() {
     final show =
         _homeScrollController.hasClients && _homeScrollController.offset > 320;
@@ -224,9 +255,12 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     }
     _lifecycleListener.dispose();
     _searchDebounce?.cancel();
+    _searchLogDebounce?.cancel();
     _deityWarmupTimer?.cancel();
     _festivePopupTimer?.cancel();
     _homeScrollController.removeListener(_onHomeScroll);
+    _searchFocusNode.removeListener(_onSearchFocusChanged);
+    _searchFocusNode.dispose();
     _searchController.dispose();
     _homeScrollController.dispose();
     _speechToText.stop();
@@ -328,11 +362,17 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 ),
           () {
             _searchDebounce?.cancel();
+            _searchLogDebounce?.cancel();
             _searchController.value = TextEditingValue(
               text: query,
               selection: TextSelection.collapsed(offset: query.length),
             );
             ref.read(searchQueryProvider.notifier).state = query;
+            if (query.trim().isEmpty) {
+              _lastLoggedSearchQuery = '';
+            } else {
+              _logHomeSearch(query, lang, source: 'voice', minLength: 1);
+            }
             _scrollToTop();
           },
         );
@@ -428,6 +468,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   }
 
   void _openBook(GranthBook book) {
+    _flushActiveSearchLog(ref.read(localeProvider).languageCode);
     final route = MaterialPageRoute<void>(
       builder: (_) => GranthChapterListScreen(book: book),
     );
@@ -436,6 +477,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   }
 
   void _openAarti(AartiItem item) {
+    _flushActiveSearchLog(ref.read(localeProvider).languageCode);
     ref.read(recentDeitiesProvider.notifier).recordDeityOpened(item.deity);
     final route = MaterialPageRoute<void>(
       builder: (_) =>
@@ -443,6 +485,209 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     );
     _voiceResultRoute = route;
     Navigator.of(context).push(route);
+  }
+
+  Widget _buildPujaVidhiHomeCard(
+    String localeCode, {
+    bool compact = false,
+  }) {
+    final title = switch (localeCode) {
+      'mr' => 'पूजा विधी, व्रत व आरती',
+      'hi' => 'पूजा विधि, व्रत व आरती',
+      _ => 'Puja Vidhi, Vrat & Aarti',
+    };
+    final subtitle = switch (localeCode) {
+      'mr' => 'साहित्य यादी, टप्प्याटप्प्याने पूजा आणि आरत्या',
+      'hi' => 'सामग्री सूची, क्रमबद्ध पूजा विधि व आरतियाँ',
+      _ => 'Checklists, vrats & classic aartis',
+    };
+    final cta = switch (localeCode) {
+      'mr' => 'पहा →',
+      'hi' => 'खोलें →',
+      _ => 'Open →',
+    };
+
+    void onTap() {
+      HapticFeedback.selectionClick();
+      BackendService.trackEvent('home_puja_book');
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const PujaBookScreen()),
+      );
+    }
+
+    if (compact) {
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const Key('home-puja-vidhi-card'),
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Ink(
+            padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFFFF5DF), Color(0xFFFFE6BE)],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: MandirTheme.primarySaffron.withValues(alpha: 0.4),
+                width: 1.15,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFD84315), Color(0xFF7B1E1E)],
+                        ),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: const Icon(
+                        Icons.auto_stories_rounded,
+                        size: 17,
+                        color: Color(0xFFFFF9EE),
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.mukta(
+                          fontSize: 14.5,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF3E1810),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: MandirTheme.primarySaffron,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    cta,
+                    style: GoogleFonts.mukta(
+                      fontSize: 12,
+                      height: 1.15,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const Key('home-puja-vidhi-card'),
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFFFF5DF), Color(0xFFFFE8C2)],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: MandirTheme.primarySaffron.withValues(alpha: 0.38),
+                width: 1.2,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFD84315), Color(0xFF7B1E1E)],
+                    ),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    Icons.auto_stories_rounded,
+                    size: 24,
+                    color: Color(0xFFFFF9EE),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: GoogleFonts.mukta(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF3E1810),
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: GoogleFonts.mukta(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF5D2D1E),
+                          height: 1.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: MandirTheme.primarySaffron,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -457,7 +702,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
       _DashTab.home,
       _DashTab.mandir,
       if (on(AppRemoteConfig.horoscope)) _DashTab.horoscope,
-      if (on(AppRemoteConfig.panchang)) _DashTab.panchang,
+      _DashTab.bhandar,
       _DashTab.more,
     ];
     final currentTab = tabs.contains(_tab) ? _tab : _DashTab.home;
@@ -477,10 +722,9 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 : const SizedBox.shrink(),
           ),
           (
-            _DashTab.panchang,
-            _visitedTabs.contains(_DashTab.panchang) &&
-                    tabs.contains(_DashTab.panchang)
-                ? const PanchangScreen()
+            _DashTab.bhandar,
+            _visitedTabs.contains(_DashTab.bhandar)
+                ? const BhandarScreen()
                 : const SizedBox.shrink(),
           ),
           (
@@ -498,9 +742,9 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     // Home mounts its banner at the top side beneath the Remove All Ads card;
     // the remaining tabs keep their banners inside Scaffold.bottomNavigationBar
     // above BottomNavigationBar so the FAB never overlaps the AdWidget.
+    // Bhandar intentionally has no banner ad.
     final activeBannerId = switch (currentTab) {
       _DashTab.horoscope => AdUnits.horoscopeBanner,
-      _DashTab.panchang => AdUnits.panchangBanner,
       _DashTab.more => AdUnits.moreTabBanner,
       _ => null,
     };
@@ -522,9 +766,12 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
           return;
         }
 
-        // 2. If search has text, clear search first
-        if (_searchController.text.trim().isNotEmpty) {
+        // 2. If search has text or focus, clear/exit search first
+        if (_searchController.text.trim().isNotEmpty || _searchFocusNode.hasFocus) {
           _searchDebounce?.cancel();
+          _searchLogDebounce?.cancel();
+          _lastLoggedSearchQuery = '';
+          _searchFocusNode.unfocus();
           setState(() {
             _searchController.clear();
           });
@@ -676,14 +923,12 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                           }
                         });
                         if (tapped == _DashTab.home) _maybeShowFestivePopup();
-                        if (tapped == _DashTab.horoscope ||
-                            tapped == _DashTab.panchang) {
+                        if (tapped == _DashTab.horoscope) {
                           RewardedInterstitialAdService.instance.showIfEligible(
                             adsEnabled: ref.read(showAdsProvider),
                             canShow: () =>
                                 mounted &&
-                                (_tab == _DashTab.horoscope ||
-                                    _tab == _DashTab.panchang) &&
+                                _tab == _DashTab.horoscope &&
                                 (ModalRoute.of(context)?.isCurrent ?? false),
                           );
                         }
@@ -720,9 +965,10 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                               icon: const Icon(Icons.auto_awesome),
                               label: l10n.navHoroscope,
                             ),
-                            _DashTab.panchang => BottomNavigationBarItem(
-                              icon: const Icon(Icons.calendar_month_rounded),
-                              label: l10n.navPanchang,
+                            _DashTab.bhandar => BottomNavigationBarItem(
+                              icon: const Icon(Icons.spa_outlined),
+                              activeIcon: const Icon(Icons.spa_rounded),
+                              label: l10n.navBhandar,
                             ),
                             _DashTab.more => BottomNavigationBarItem(
                               icon: const Icon(
@@ -751,6 +997,12 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     AppLocalizations l10n,
     String localeCode,
   ) {
+    final currentSearchQuery = ref.watch(searchQueryProvider);
+    final isSearchActive =
+        _isSearchFocused ||
+        currentSearchQuery.trim().isNotEmpty ||
+        _searchController.text.trim().isNotEmpty;
+
     return SafeArea(
       child: Column(
         children: [
@@ -765,87 +1017,89 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
           Expanded(
             child: CustomScrollView(
               controller: _homeScrollController,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               physics: const BouncingScrollPhysics(
                 parent: AlwaysScrollableScrollPhysics(),
               ),
               slivers: [
-                // ── Remove All Ads compact card (below the sticky top banner) ─
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(16, 4, 16, 2),
-                    child: RemoveAdsCard(
-                      key: Key('home-remove-ads'),
-                      compact: true,
-                    ),
-                  ),
-                ),
-
-                // ── Naam Jaap & Greetings compact row ────────────────────
-                SliverToBoxAdapter(
-                  child: Builder(
-                    builder: (context) {
-                      final showJaap = ref.watch(
-                        featureEnabledProvider(AppRemoteConfig.jaap),
-                      );
-                      final showGreetings = ref.watch(greetingsEnabledProvider);
-                      if (!showJaap && !showGreetings) {
-                        return const SizedBox.shrink();
-                      }
-                      if (showJaap && showGreetings) {
-                        return const Padding(
-                          padding: EdgeInsets.fromLTRB(16, 4, 16, 2),
+                // ── Remove All Ads & Puja Vidhi compact row ──────────────
+                if (!isSearchActive)
+                  SliverToBoxAdapter(
+                    child: Builder(
+                      builder: (context) {
+                        final isPremium = ref.watch(isPremiumProvider);
+                        final paywallEnabled = ref.watch(
+                          featureEnabledProvider(AppRemoteConfig.premiumPaywall),
+                        );
+                        final showRemoveAds = !isPremium && paywallEnabled;
+                        if (!showRemoveAds) {
+                          return _buildPujaVidhiHomeCard(localeCode);
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
                           child: IntrinsicHeight(
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Expanded(
-                                  child: JaapDashboardCard(compact: true),
+                                const Expanded(
+                                  child: RemoveAdsCard(
+                                    key: Key('home-remove-ads'),
+                                    compact: true,
+                                  ),
                                 ),
-                                SizedBox(width: 10),
+                                const SizedBox(width: 10),
                                 Expanded(
-                                  child: GreetingDashboardCard(compact: true),
+                                  child: _buildPujaVidhiHomeCard(
+                                    localeCode,
+                                    compact: true,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                         );
-                      }
-                      return showJaap
-                          ? const JaapDashboardCard()
-                          : const GreetingDashboardCard();
-                    },
-                  ),
-                ),
-
-                /* Temporarily hidden to save vertical space (notifications & language moved to AppBar):
-                // ── Section Title Row ────────────────────────────────────
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l10n.sacredCollection,
-                            style: GoogleFonts.mukta(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: MandirTheme.textDark,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const HomeNotificationsButton(compact: true),
-                        const SizedBox(width: 8),
-                        _buildLanguageDropdown(localeCode, l10n),
-                      ],
+                      },
                     ),
                   ),
-                ),
-                */
+
+                // ── Naam Jaap & Greetings compact row ────────────────────
+                if (!isSearchActive)
+                  SliverToBoxAdapter(
+                    child: Builder(
+                      builder: (context) {
+                        final showJaap = ref.watch(
+                          featureEnabledProvider(AppRemoteConfig.jaap),
+                        );
+                        final showGreetings = ref.watch(greetingsEnabledProvider);
+                        if (!showJaap && !showGreetings) {
+                          return const SizedBox.shrink();
+                        }
+                        if (showJaap && showGreetings) {
+                          return const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 4, 16, 2),
+                            child: IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: JaapDashboardCard(compact: true),
+                                  ),
+                                  SizedBox(width: 10),
+                                  Expanded(
+                                    child: GreetingDashboardCard(compact: true),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+                        return showJaap
+                            ? const JaapDashboardCard()
+                            : const GreetingDashboardCard();
+                      },
+                    ),
+                  ),
+
                 const SliverToBoxAdapter(child: SizedBox(height: 4)),
 
                 // ── Search Bar ───────────────────────────────────────────
@@ -853,6 +1107,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   pinned: true,
                   delegate: _PinnedSearchBarDelegate(
                     hasQuery: _searchController.text.isNotEmpty,
+                    hasFocus: _isSearchFocused,
                     isListening: _isListening,
                     localeCode: localeCode,
                     child: _buildSearchBar(l10n, localeCode),
@@ -860,10 +1115,11 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 ),
 
                 // ── 24-Hour Deity / Aarti Request Quick Banner ───────────
-                SliverToBoxAdapter(child: _buildDeityRequestBanner(localeCode)),
+                if (!isSearchActive)
+                  SliverToBoxAdapter(child: _buildDeityRequestBanner(localeCode)),
 
                 // ── Multi-Category Search: Matching Scriptures ───────────
-                if (ref.watch(searchQueryProvider).trim().isNotEmpty)
+                if (currentSearchQuery.trim().isNotEmpty)
                   ..._buildMatchingGranthsSlivers(context, ref, localeCode),
 
                 // ── State Filter Chips ───────────────────────────────────
@@ -1149,6 +1405,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     DeityRequestKind initialKind = DeityRequestKind.deity,
     String source = 'home_screen',
   }) {
+    _flushActiveSearchLog(ref.read(localeProvider).languageCode);
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => RequestDeityAartiScreen(
@@ -1162,25 +1419,30 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
 
   Widget _buildEmptyCatalog(AppLocalizations l10n, String localeCode) {
     final query = ref.watch(searchQueryProvider).trim();
-    return Center(
+    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return Align(
+      alignment: keyboardUp ? Alignment.topCenter : Alignment.center,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        padding: EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: keyboardUp ? 12 : 32,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(keyboardUp ? 10 : 16),
               decoration: BoxDecoration(
                 color: MandirTheme.primarySaffron.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.temple_hindu_rounded,
-                size: 48,
+                size: keyboardUp ? 32 : 48,
                 color: MandirTheme.secondaryMaroon,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: keyboardUp ? 8 : 16),
             Text(
               query.isNotEmpty
                   ? (switch (localeCode) {
@@ -1258,6 +1520,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
               TextButton.icon(
                 onPressed: () {
                   _searchDebounce?.cancel();
+                  _searchLogDebounce?.cancel();
+                  _lastLoggedSearchQuery = '';
                   _searchController.clear();
                   ref.read(searchQueryProvider.notifier).state = '';
                   setState(() {});
@@ -1448,7 +1712,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              l10n.appTitle,
+              'भक्तिधारा',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.yatraOne(
@@ -2240,6 +2504,71 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   // ═══════════════════════════════════════════════════════════════════════════
   //  SEARCH BAR & VOICE SEARCH
   // ═══════════════════════════════════════════════════════════════════════════
+  void _scheduleSearchLog(String rawQuery, String localeCode) {
+    _searchLogDebounce?.cancel();
+    final trimmed = rawQuery.trim();
+    if (trimmed.isEmpty) {
+      _lastLoggedSearchQuery = '';
+      return;
+    }
+    if (trimmed.length < 2) return;
+    _searchLogDebounce = Timer(const Duration(milliseconds: 1200), () {
+      if (!mounted) return;
+      _logHomeSearch(trimmed, localeCode, source: 'typed');
+    });
+  }
+
+  void _flushActiveSearchLog(String localeCode) {
+    final pending = _searchController.text.trim();
+    if (pending.isEmpty) return;
+    _searchDebounce?.cancel();
+    _searchLogDebounce?.cancel();
+    if (ref.read(searchQueryProvider) != _searchController.text) {
+      ref.read(searchQueryProvider.notifier).state = _searchController.text;
+    }
+    _logHomeSearch(pending, localeCode, source: 'result_tap', minLength: 1);
+  }
+
+  void _submitSearch(String value, String localeCode) {
+    _searchDebounce?.cancel();
+    _searchLogDebounce?.cancel();
+    if (ref.read(searchQueryProvider) != value) {
+      ref.read(searchQueryProvider.notifier).state = value;
+    }
+    _logHomeSearch(value, localeCode, source: 'submit', minLength: 1);
+    if (_homeScrollController.hasClients && _homeScrollController.offset > 0) {
+      _homeScrollController.jumpTo(0);
+    }
+  }
+
+  void _logHomeSearch(
+    String rawQuery,
+    String localeCode, {
+    required String source,
+    int minLength = 2,
+  }) {
+    final trimmed = rawQuery.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (trimmed.length < minLength) return;
+    final normalized = trimmed.toLowerCase();
+    if (normalized == _lastLoggedSearchQuery) return;
+
+    final catalogMatches = ref.read(filteredCatalogProvider).asData?.value;
+    if (catalogMatches == null) return;
+    _lastLoggedSearchQuery = normalized;
+
+    final granthMatches = _matchingBooks(localeCode);
+    final region = ref.read(selectedRegionProvider)?.name ?? '';
+
+    BackendService.trackHomeSearch(
+      trimmed,
+      resultsCount: catalogMatches.length,
+      granthCount: granthMatches.length,
+      locale: localeCode,
+      source: source,
+      region: region,
+    );
+  }
+
   Widget _buildSearchBar(AppLocalizations l10n, String localeCode) {
     final query = ref.watch(searchQueryProvider);
     return Padding(
@@ -2262,18 +2591,28 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
           ],
         ),
         child: TextField(
+          key: const Key('home-search-textfield'),
           controller: _searchController,
+          focusNode: _searchFocusNode,
+          textInputAction: TextInputAction.search,
           textAlignVertical: TextAlignVertical.center,
           style: GoogleFonts.notoSans(
             fontSize: 15,
             fontWeight: FontWeight.w500,
             color: MandirTheme.textDark,
           ),
+          onSubmitted: (value) => _submitSearch(value, localeCode),
           onChanged: (value) {
             _searchDebounce?.cancel();
             _searchDebounce = Timer(const Duration(milliseconds: 250), () {
-              if (mounted) ref.read(searchQueryProvider.notifier).state = value;
+              if (!mounted) return;
+              ref.read(searchQueryProvider.notifier).state = value;
+              if (_homeScrollController.hasClients &&
+                  _homeScrollController.offset > 0) {
+                _homeScrollController.jumpTo(0);
+              }
             });
+            _scheduleSearchLog(value, localeCode);
           },
           decoration: InputDecoration(
             hintText: l10n.searchHint,
@@ -2290,7 +2629,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
             suffixIcon: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (query.isNotEmpty)
+                if (query.isNotEmpty || _searchController.text.isNotEmpty)
                   IconButton(
                     icon: const Icon(
                       Icons.clear,
@@ -2301,6 +2640,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                     splashRadius: 18,
                     onPressed: () {
                       _searchDebounce?.cancel();
+                      _searchLogDebounce?.cancel();
+                      _lastLoggedSearchQuery = '';
                       _searchController.clear();
                       ref.read(searchQueryProvider.notifier).state = '';
                       setState(() {});
@@ -2646,8 +2987,16 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   void _applyVoiceQuery(String query) {
     final clean = query.trim();
     if (clean.isNotEmpty) {
+      _searchDebounce?.cancel();
+      _searchLogDebounce?.cancel();
       _searchController.text = clean;
       ref.read(searchQueryProvider.notifier).state = clean;
+      _logHomeSearch(
+        clean,
+        ref.read(localeProvider).languageCode,
+        source: 'voice',
+        minLength: 1,
+      );
       setState(() {});
     }
   }
@@ -2982,12 +3331,14 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
 class _PinnedSearchBarDelegate extends SliverPersistentHeaderDelegate {
   final Widget child;
   final bool hasQuery;
+  final bool hasFocus;
   final bool isListening;
   final String localeCode;
 
   const _PinnedSearchBarDelegate({
     required this.child,
     required this.hasQuery,
+    required this.hasFocus,
     required this.isListening,
     required this.localeCode,
   });
@@ -3017,6 +3368,7 @@ class _PinnedSearchBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant _PinnedSearchBarDelegate oldDelegate) =>
       hasQuery != oldDelegate.hasQuery ||
+      hasFocus != oldDelegate.hasFocus ||
       isListening != oldDelegate.isListening ||
       localeCode != oldDelegate.localeCode;
 }

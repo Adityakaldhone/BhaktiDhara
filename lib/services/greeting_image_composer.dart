@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:http/http.dart' as http;
 
 /// Where the user's photo circle sits on a greeting image, as fractions of
 /// the image width. Shared by the on-screen preview and the exported file so
@@ -33,6 +34,13 @@ class GreetingImageComposer {
 
   /// The HD file, from the disk cache when the viewer already loaded it.
   static Future<Uint8List> downloadHd(String url) async {
+    if (kIsWeb) {
+      final res = await http.get(Uri.parse(url));
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        throw Exception('Failed to load greeting image: ${res.statusCode}');
+      }
+      return res.bodyBytes;
+    }
     final file = await DefaultCacheManager().getSingleFile(url);
     return file.readAsBytes();
   }

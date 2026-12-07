@@ -9,16 +9,18 @@ import 'ad_units.dart';
 import 'admob_service.dart';
 
 /// Manages the App Open ad (`AdUnits.appOpen`):
-/// - New users: shown once right after Ishta Devta selection on onboarding.
-/// - Existing users: shown at most once every 24 hours on app open.
+/// - Session 1 (first install onboarding): never shown.
+/// - Session 2 onward (cold start or genuine return from background after onboarding):
+///   shown at most once every 12 hours.
 class AppOpenAdService {
   AppOpenAdService._();
   static final AppOpenAdService instance = AppOpenAdService._();
 
   static const _lastShownKey = 'app_open_ad_last_shown_ms';
-  static const _cooldown = Duration(hours: 24);
+  static const Duration cooldown = Duration(hours: 12);
   static const _maxCacheDuration = Duration(hours: 4);
   static const _loadWait = Duration(seconds: 5);
+  static const _internalFlowGrace = Duration(milliseconds: 1500);
 
   AppOpenAd? _ad;
   DateTime? _loadedAt;
@@ -26,12 +28,17 @@ class AppOpenAdService {
   bool _isShowing = false;
   bool _onboardingPending = false;
   bool _checkingExistingShow = false;
+  bool _pausedExternally = false;
+  int _internalFlowDepth = 0;
+  DateTime? _internalFlowEndedAt;
   Completer<void>? _loadCompleter;
+  DateTime Function() _now = DateTime.now;
 
   /// Notifies listeners (e.g. banners) when a full-screen App Open ad is visible.
   final ValueNotifier<bool> isShowingNotifier = ValueNotifier<bool>(false);
 
   bool get isShowing => _isShowing;
+  bool get isOnboardingPending => _onboardingPending;
 
   void _setShowing(bool showing) {
     _isShowing = showing;
@@ -42,6 +49,51 @@ class AppOpenAdService {
 
   void setOnboardingPending(bool pending) {
     _onboardingPending = pending;
+    if (pending) {
+      _pausedExternally = false;
+    }
+  }
+
+  /// Marks an in-app OS overlay/flow (permission dialog, share sheet, picker)
+  /// so returning from it does not count as reopening the app.
+  Future<T> runSuppressingResume<T>(Future<T> Function() action) async {
+    _internalFlowDepth += 1;
+    _pausedExternally = false;
+    try {
+      return await action();
+    } finally {
+      _internalFlowDepth = (_internalFlowDepth - 1).clamp(0, 1 << 20);
+      if (_internalFlowDepth == 0) {
+        _internalFlowEndedAt = _now();
+      }
+    }
+  }
+
+  bool get _isInternalFlowSuppressed {
+    if (_internalFlowDepth > 0) return true;
+    final endedAt = _internalFlowEndedAt;
+    if (endedAt == null) return false;
+    return _now().difference(endedAt) < _internalFlowGrace;
+  }
+
+  /// Records that the user genuinely backgrounded the app (not just an in-app
+  /// permission dialog) so returning can trigger a Session-2+ App Open ad.
+  void onAppPaused() {
+    if (_onboardingPending || _isInternalFlowSuppressed) {
+      _pausedExternally = false;
+      return;
+    }
+    _pausedExternally = true;
+  }
+
+  /// Attempts to show an App Open ad when returning from a genuine background
+  /// pause after Session-1 onboarding has completed.
+  Future<bool> onAppResumed({required bool adsEnabled}) async {
+    final shouldCheck =
+        _pausedExternally && !_onboardingPending && !_isInternalFlowSuppressed;
+    _pausedExternally = false;
+    if (!shouldCheck) return false;
+    return showForExistingUserIfEligible(adsEnabled: adsEnabled);
   }
 
   /// Whether an App Open ad is currently cached and ready to show immediately.
@@ -53,7 +105,7 @@ class AppOpenAdService {
     final ad = _ad;
     final loadedAt = _loadedAt;
     if (ad == null || loadedAt == null) return false;
-    if (DateTime.now().difference(loadedAt) >= _maxCacheDuration) {
+    if (_now().difference(loadedAt) >= _maxCacheDuration) {
       ad.dispose();
       _ad = null;
       _loadedAt = null;
@@ -84,7 +136,7 @@ class AppOpenAdService {
           onAdLoaded: (ad) {
             ad.onPaidEvent = AnalyticsService.onPaidEvent('app_open');
             _ad = ad;
-            _loadedAt = DateTime.now();
+            _loadedAt = _now();
             _isLoading = false;
             _completeLoad();
           },
@@ -110,13 +162,13 @@ class AppOpenAdService {
     _loadCompleter = null;
   }
 
-  Future<bool> _hasShownWithin24Hours() async {
+  Future<bool> _hasShownWithinCooldown() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final lastMs = prefs.getInt(_lastShownKey);
       if (lastMs == null) return false;
       final lastShown = DateTime.fromMillisecondsSinceEpoch(lastMs);
-      return DateTime.now().difference(lastShown) < _cooldown;
+      return _now().difference(lastShown) < cooldown;
     } catch (_) {
       return false;
     }
@@ -125,39 +177,29 @@ class AppOpenAdService {
   Future<void> _markShownNow() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(_lastShownKey, DateTime.now().millisecondsSinceEpoch);
+      await prefs.setInt(_lastShownKey, _now().millisecondsSinceEpoch);
     } catch (_) {
       // Best effort; ignore storage failures.
     }
   }
 
-  /// Shows the preloaded App Open ad after a new user completes Ishta Devta
-  /// selection, and records the 24-hour timestamp so they aren't shown
-  /// another App Open ad on the same day.
-  ///
-  /// Returns immediately if no ad is ready so onboarding is never stalled.
-  Future<void> showForNewUser({required bool adsEnabled}) async {
-    _onboardingPending = false;
-    if (kIsWeb || !adsEnabled || _isShowing) return;
-    if (!_isAdAvailable) {
-      preload(adsEnabled: adsEnabled);
-      return;
-    }
-    await _present(adsEnabled: adsEnabled);
-  }
-
-  /// Shows the App Open ad for an existing user if 24 hours have passed since
-  /// the last App Open ad impression.
-  Future<void> showForExistingUserIfEligible({
+  /// Shows the App Open ad for a Session-2+ user if 12 hours have passed since
+  /// the last App Open ad impression. Returns whether an ad presentation started.
+  Future<bool> showForExistingUserIfEligible({
     required bool adsEnabled,
     bool waitForLoad = false,
   }) async {
-    if (kIsWeb || !adsEnabled || _isShowing || _onboardingPending || _checkingExistingShow) {
-      return;
+    if (kIsWeb ||
+        !adsEnabled ||
+        _isShowing ||
+        _onboardingPending ||
+        _checkingExistingShow ||
+        _isInternalFlowSuppressed) {
+      return false;
     }
     _checkingExistingShow = true;
     try {
-      if (await _hasShownWithin24Hours()) return;
+      if (await _hasShownWithinCooldown()) return false;
 
       if (!_isAdAvailable) {
         final loadFuture = preload(adsEnabled: adsEnabled);
@@ -166,18 +208,45 @@ class AppOpenAdService {
           try {
             await pending.timeout(_loadWait);
           } on TimeoutException {
-            return;
+            return false;
           }
         }
       }
 
-      if (!_isAdAvailable || _isShowing) return;
-      if (await _hasShownWithin24Hours()) return;
+      if (!_isAdAvailable || _isShowing || _onboardingPending) return false;
+      if (await _hasShownWithinCooldown()) return false;
 
       await _present(adsEnabled: adsEnabled);
+      return true;
     } finally {
       _checkingExistingShow = false;
     }
+  }
+
+  @visibleForTesting
+  Future<bool> hasShownWithinCooldownForTest() => _hasShownWithinCooldown();
+
+  @visibleForTesting
+  Future<void> markShownAtForTest(DateTime at) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_lastShownKey, at.millisecondsSinceEpoch);
+  }
+
+  @visibleForTesting
+  void resetForTest({DateTime Function()? now}) {
+    _ad?.dispose();
+    _ad = null;
+    _loadedAt = null;
+    _isLoading = false;
+    _isShowing = false;
+    isShowingNotifier.value = false;
+    _onboardingPending = false;
+    _checkingExistingShow = false;
+    _pausedExternally = false;
+    _internalFlowDepth = 0;
+    _internalFlowEndedAt = null;
+    _loadCompleter = null;
+    _now = now ?? DateTime.now;
   }
 
   Future<void> _present({required bool adsEnabled}) async {

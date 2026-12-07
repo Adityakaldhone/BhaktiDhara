@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:nitya_aarti/l10n/app_localizations.dart';
 import 'package:nitya_aarti/presentation/providers/remote_config_provider.dart';
 import 'package:nitya_aarti/presentation/screens/more_screen.dart';
 
 void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SystemChannels.system.setMessageHandler(null);
+  });
+
   Widget buildMoreScreen({Locale locale = const Locale('en')}) {
     return ProviderScope(
       overrides: [
@@ -70,6 +77,13 @@ void main() {
     expect(find.text('Granth'), findsOneWidget);
     expect(find.text('Gita, Puranas & scriptures'), findsOneWidget);
 
+    expect(find.byKey(const Key('more-puja-book')), findsOneWidget);
+    expect(find.text('Puja Vidhi, Vrat & Aarti'), findsOneWidget);
+    expect(
+      find.text('Step-by-step puja checklists, vrats & aartis'),
+      findsOneWidget,
+    );
+
     // Vedic astrology section
     expect(find.text('Vedic astrology'), findsOneWidget);
     expect(find.byKey(const Key('more-kundali')), findsOneWidget);
@@ -108,6 +122,7 @@ void main() {
     expect(find.text('काकड 6:00 AM'), findsOneWidget);
     expect(find.text('संध्या 6:30 PM'), findsOneWidget);
     expect(find.text('पंचांग कॅलेंडर'), findsOneWidget);
+    expect(find.text('पूजा विधी, व्रत व आरती'), findsOneWidget);
     expect(find.text('वैदिक ज्योतिष'), findsOneWidget);
     expect(find.text('कुंडली'), findsOneWidget);
     expect(find.text('कुंडली मिलन'), findsOneWidget);
@@ -124,6 +139,7 @@ void main() {
     expect(find.text('काकड़ 6:00 AM'), findsOneWidget);
     expect(find.text('संध्या 6:30 PM'), findsOneWidget);
     expect(find.text('पंचांग कैलेंडर'), findsOneWidget);
+    expect(find.text('पूजा विधि, व्रत व आरती'), findsOneWidget);
     expect(find.text('वैदिक ज्योतिष'), findsOneWidget);
     expect(find.text('कुंडली चार्ट'), findsOneWidget);
     expect(find.text('कुंडली मिलान'), findsOneWidget);

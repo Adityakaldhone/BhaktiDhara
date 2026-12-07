@@ -793,6 +793,110 @@ LyricStanza(
     ],
   ),
   AartiItem(
+    id: 'somnath_mahadev_aarti',
+    language: 'gu',
+    title: 'સોમનાથ મહાદેવ આરતી | Somnath Mahadev Aarti',
+    titleHi: 'સોમનાથ મહાદેવ આરતી | सोमनाथ महादेव आरती',
+    titleMr: 'સોમનાથ મહાદેવ આરતી | सोमनाथ महादेव आरती',
+    deity: 'Lord Shiva',
+    deityHi: 'शिव जी',
+    deityMr: 'शिव',
+    singer: 'Traditional',
+    tags: const ['Aarti', 'Shiva', 'Somnath'],
+    youtubeVideoId: 'kXKVfzjDkds',
+    durationText: '5:30',
+    accentColorHex: '#1565C0',
+    deityEmoji: '🔱',
+    aboutMr: 'प्रथम ज्योतिर्लिंग श्री सोमनाथ महादेवाची प्रसिद्ध गुजराती आरती.',
+    aboutHi: 'प्रथम ज्योतिर्लिंग श्री सोमनाथ महादेव की पावन आरती।',
+    about: 'Sacred Gujarati Aarti praising Shri Somnath Mahadev, the first Jyotirlinga.',
+    lyrics: const [
+      LyricStanza(
+        startTimeMs: 0,
+        devanagari:
+            'હો સોમેશ્વર દેવ ભોળિયા, કરુ તમારી સેવ જટામાં વસે માત ગંગેવ, પતિત ને પાવન કરતી\n'
+            'પાર્વતી ના પતિ ખોડલે રમે ગુણ નો પતિ જાપ નીત જપે જતી ને સતી આરતી રોજ ઉતરતી...\n'
+            'આરતી રોજ ઉતરતી, ........',
+        transliteration:
+            'Ho Someshwar dev bhodiya, karu tamari sev\n'
+            'Jataama vase maat gangev, pateet ne pavan karati\n'
+            'Paravati na pati, todale rame gun no pati\n'
+            'Jaap nit jape jati ne sati\n'
+            'Aarti roj utarti, ........',
+      ),
+      LyricStanza(
+        startTimeMs: 50000,
+        devanagari:
+            'કાળ તણા છો કાળ,કંઠ મા ઝૂલી રહ્યા કંકાલ અંગ પર રમે વિખંધર વ્યાળ,મણિધર મનિયલ કાળા\n'
+            'ગરલ ધરલ નીલકન્ઠ ધતુરા, ભાંગ ત્રપ્ત આ કંઠ નિશાચર ભૂત પ્રેત ના ચંદ, ભયંકર ભુરિ લતાડા\n'
+            'આરતી રોજ ઉતરતી, ........',
+        transliteration:
+            'Kad tana cho kad, kanth ma zuli rahya kankal\n'
+            'Ang par rame vikhandhar vyad, manidhar maniyal kada\n'
+            'Garal dharal nilakanth dhatura, Bhang tript aa kanth\n'
+            'Nishachar bhoot pret na chant, Bhayankar bhuril kada\n'
+            'Aarti roj utarti, ........',
+      ),
+      LyricStanza(
+        startTimeMs: 100000,
+        devanagari:
+            'નિર્મલ જલ ની ધાર, ધરે કોઇ બીલીપત્ર ઉપહાર શિવાય ૐ નમઃ કરે ઉચ્ચાર, ધ્યાન શંકર નો ધરે\n'
+            'ધર્મ અર્થ ને કામ મોક્ષ, સહ ચારુ ફળ ને શામ, સદા શિવ હામ દામ ને થામ, સમર્પે સેવક દ્વારે\n'
+            'આરતી રોજ ઉતરતી, ........',
+        transliteration:
+            'Nirmal jal ni dhar, dhare koi bilipatra upahaar\n'
+            'Shivay om Namahh kare ucchar, dhayn shankar no dhare\n'
+            'Dharm arth ne kaam moksh, shah charu fal ne shaam\n'
+            'Shada shiv haam daam ne thaam, samarpe sevak dware\n'
+            'Aarti roj utarti, ........',
+      ),
+      LyricStanza(
+        startTimeMs: 150000,
+        devanagari:
+            'સ્થાન ભૂમિ શમશાન, ધૂર્જટિ ધરે અલખારો ઘ્યાન, દિગમ્બર મહાદેવ ભગવાન, અજણ મા અકળ અનુપમ\n'
+            'દેવ દૈત્ર ને નાગ માનવી, કોઈના પામે તાડ અજરવાર તારા ગુણલા યથાત, સમર્પે શંભુ દમ દમ\n'
+            'આરતી રોજ ઉતરતી, ........',
+        transliteration:
+            'Sthan bhumi shmashan, durjati dhare alkharo dhyan\n'
+            'Digambar mahadev bhagwan, ajan ma akad anupam\n'
+            'Dev daitya ne naag manvi, koina pame taad\n'
+            'Ajarvar tara gunalay thay, samarpe shambhu dam dam\n'
+            'Aarti roj utarti, ........',
+      ),
+      LyricStanza(
+        startTimeMs: 200000,
+        devanagari:
+            'જટા જુટ મે ચંદ્ર, ત્રિલોચન અગન જાળ પર ચંટ, ત્રિશુલ પર ડમરુ ડાક બજંત, વાસ કૈલાશ નિવાસી\n'
+            'ભવ હર ભવરા નાથ, સધરા સાથ વડા સમ્રાટ, અધઉ હર અનાથ હંડા નાથ, તાડ તલ ભવંરી ફાસી\n'
+            'આરતી રોજ ઉતરતી, ........',
+        transliteration:
+            'Jata jut me chandra, trilochan agan jaad par chant\n'
+            'Trishul par damaru daak bajant, vaas kailash nivasi\n'
+            'Bhav har bhavra nath sadhara, sath vada samrat\n'
+            'Adhau har anaath handa nath, taad tal bhavri faasi\n'
+            'Aarti roj utarti, ........',
+      ),
+      LyricStanza(
+        startTimeMs: 250000,
+        devanagari:
+            'ચવે ચૌંદ હી લોક, પુકારત નામ મિટે સબ શોક, ચરિત બમંચાય જગત રે ચોક, કે જય હો પિનાક પાણી,\n'
+            'અલગારી ઉછરંગ ધરી ગુણ ગાય કરી મન ચંટ, રાખીયે નાથ ત્રિલોકી રંગ, વદત નીત વિમલ વાણી\n'
+            'આરતી રોજ ઉતરતી, ........',
+        transliteration:
+            'Chale chaud hi lok, pukarat nam mite sab shok\n'
+            'Charit banchay jagat re chok, ke jai ho pinak pani\n'
+            'Algari ucharang dhari gun gaay kari man chant\n'
+            'Rakhie nath triloki rang, vadat neet vimal vaani\n'
+            'Aarti roj utarti, ........',
+      ),
+      LyricStanza(
+        startTimeMs: 300000,
+        devanagari: 'ૐ નમઃ શિવાય 🙏🏻🔱🙏🏻',
+        transliteration: 'Om Namah Shivaay!',
+      ),
+    ],
+  ),
+  AartiItem(
     id: 'durga_aarti',
     language: 'hi',
     title: 'Durga Aarti',

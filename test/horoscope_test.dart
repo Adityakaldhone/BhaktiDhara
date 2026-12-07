@@ -230,13 +230,16 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Tap Horoscope tab in bottom navigation
+      // Tap Horoscope tab directly in bottom navigation (3rd tab)
       await tester.tap(find.byIcon(Icons.auto_awesome));
       await tester.pumpAndSettle();
 
-      // Verify HoroscopeScreen is visible
+      // Verify HoroscopeScreen is visible inside Dashboard tab
       expect(find.byType(HoroscopeScreen), findsOneWidget);
       expect(find.text('दैनिक राशीभविष्य'), findsOneWidget);
+
+      // Flush HoroscopeScreen's 4s RewardedInterstitialAdService timer cleanly.
+      await tester.pump(const Duration(seconds: 5));
     });
 
     testWidgets('HoroscopeScreen renders cleanly in English (en-US) without RenderFlex overflow',
