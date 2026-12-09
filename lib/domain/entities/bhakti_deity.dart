@@ -1,3 +1,5 @@
+import '../../core/theme/theme.dart';
+
 /// High-level devotional & cultural categories for deities and saints.
 enum BhaktiDeityCategory {
   sadguruMaharaj('sadguru_maharaj'),
@@ -142,7 +144,7 @@ class BhaktiDeity {
       nameHi: (json['nameHi'] as String?)?.trim() ?? nameEn,
       nameMr: (json['nameMr'] as String?)?.trim() ?? nameEn,
       imageAsset: (json['imageAsset'] as String?)?.trim().isNotEmpty == true
-          ? (json['imageAsset'] as String).trim()
+          ? MandirTheme.resolveBundledAssetPath((json['imageAsset'] as String).trim())
           : 'assets/bhakti/durga.webp',
       imageUrl: (json['imageUrl'] as String?)?.trim() ?? '',
       sortOrder: parsedOrder,

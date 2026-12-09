@@ -1,11 +1,8 @@
-import 'dart:convert';
 import 'dart:math';
-import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:intl/intl.dart';
 import '../domain/entities/panchang.dart';
 import '../domain/entities/panchang_city.dart';
 import 'backend_service.dart';
-import 'gemini_horoscope_service.dart';
 import 'tithi_engine_names.dart';
 import 'tithi_engine_service.dart';
 
@@ -58,26 +55,8 @@ class GeminiPanchangService {
       }
     }
 
-    final apiKey = GeminiHoroscopeService.apiKey.trim();
-
-    // 2. Try Gemini AI if API key is present
-    if (apiKey.isNotEmpty) {
-      try {
-        final aiPanchang = await _fetchFromGemini(
-          date: date,
-          city: city,
-          langCode: langCode,
-          apiKey: apiKey,
-        );
-        final verified = _withEngine(aiPanchang, date, city, langCode);
-        _cache[dateKey] = verified;
-        return verified;
-      } catch (_) {
-        // Fallback gracefully on network error or quota/key issues
-      }
-    }
-
-    // 3. High-precision Vedic astronomy computation engine fallback
+    // 2. High-precision Vedic astronomy computation engine fallback
+    // (All remote AI calls run strictly server-side behind BackendService.)
     final fallbackPanchang = _calculateVedicFallback(
       date: date,
       city: city,
@@ -248,101 +227,6 @@ class GeminiPanchangService {
 
   String _t(String langCode, String mr, String hi, String en) =>
       langCode == 'en' ? en : (langCode == 'hi' ? hi : mr);
-
-  Future<PanchangData> _fetchFromGemini({
-    required DateTime date,
-    required PanchangCity city,
-    required String langCode,
-    required String apiKey,
-  }) async {
-    final model = GenerativeModel(
-      model: 'gemini-3.1-flash-lite',
-      apiKey: apiKey,
-      generationConfig: GenerationConfig(
-        responseMimeType: 'application/json',
-        temperature: 0.2, // Low temperature for factual astronomical accuracy
-      ),
-    );
-
-    final langName = langCode == 'hi'
-        ? 'Hindi'
-        : (langCode == 'mr' ? 'Marathi' : 'English');
-
-    final dateStr = DateFormat('yyyy-MM-dd').format(date);
-    final cityName = city.localizedName(langCode);
-
-    final prompt = '''
-You are a renowned Vedic Astrologer & Panchangam Scholar (ज्योतिषाचार्य व पंचांगकर्ता).
-Generate an accurate, authentic daily Vedic Panchang (पंचांग) calculated specifically for:
-- Location / City: $cityName, ${city.stateOrCountry} (${city.nameEn})
-- Geographic Coordinates: Latitude ${city.latitude}° N, Longitude ${city.longitude}° E
-- Timezone: UTC ${city.timezoneOffsetHours >= 0 ? '+' : ''}${city.timezoneOffsetHours} hours
-- Date: $dateStr (Year: ${date.year}, Month: ${date.month}, Day: ${date.day})
-- Language: $langName (All names and values must be in $langName)
-
-CRITICAL INSTRUCTION:
-Calculate the exact local Sunrise (सूर्योदय), Sunset (सूर्यास्त), Moonrise (चंद्रोदय), Moonset (चंद्रास्त), Rahu Kaal (राहु काळ), and Abhijit Muhurat (अभिजीत मुहूर्त) specifically tailored for $cityName at coordinates ${city.latitude}, ${city.longitude}!
-
-Respond ONLY with a valid JSON object matching this schema:
-{
-  "cityName": "$cityName",
-  "formattedDate": "शुक्रवार, २५ सप्टेंबर २०२६",
-  "dayName": "शुक्रवार",
-  "vikramSamvat": "२०८३",
-  "shakaSamvat": "१९४८",
-  "samvatsara": "कालयुक्त",
-  "ayana": "दक्षिणायन",
-  "ritu": "शरद",
-  "maas": "भाद्रपद",
-  "paksha": "शुक्ल पक्ष",
-  "tithi": "चतुर्दशी",
-  "tithiEndTime": "रात्री १०:२४ पर्यंत",
-  "vaar": "शुक्रवार",
-  "vaarGraha": "शुक्र (Venus)",
-  "nakshatra": "पूर्वाभाद्रपदा",
-  "nakshatraEndTime": "दुपारी ०१:१५ पर्यंत",
-  "yoga": "शुभ",
-  "yogaEndTime": "संध्याकाळी ०५:४० पर्यंत",
-  "karana": "वणिज",
-  "karanaEndTime": "सकाळी ११:०२ पर्यंत",
-  "sunrise": "०६:१२ AM",
-  "sunset": "०६:२२ PM",
-  "moonrise": "०५:४० PM",
-  "moonset": "०५:१४ AM",
-  "suryaRashi": "कन्या",
-  "chandraRashi": "कुंभ",
-  "abhijitMuhurat": "११:४८ AM - १२:३६ PM",
-  "amritKaal": "०६:१५ AM - ०७:४५ AM",
-  "brahmaMuhurat": "०४:३५ AM - ०५:२३ AM",
-  "vijayaMuhurat": "०२:१२ PM - ०३:०० PM",
-  "godhuliMuhurat": "०६:१० PM - ०६:३५ PM",
-  "rahuKaal": "१०:३० AM - १२:०० PM",
-  "yamaganda": "०३:०० PM - ०४:३० PM",
-  "gulikaKaal": "०७:३० AM - ०९:०० AM",
-  "durmuhurat": "०८:३५ AM - ०९:२४ AM",
-  "bhadra": "सकाळी ११:०२ पर्यंत",
-  "festivalName": "अनंत चतुर्दशी / गणेश विसर्जन",
-  "vrat": "अनंत व्रत",
-  "festivalDescription": "आज भगवान विष्णूंच्या अनंत रूपाची आराधना केली जाते आणि श्री गणेश विसर्जन केले जाते.",
-  "dailyMantra": "ॐ नमो भगवते वासुदेवाय",
-  "specialGuidance": "आज केलेले दान आणि नामस्मरण अनंत पटीने फलदायी ठरते."
-}
-''';
-
-    final response = await model.generateContent([Content.text(prompt)]);
-    final rawText = response.text;
-    if (rawText == null || rawText.isEmpty) {
-      throw Exception('Empty response from Gemini');
-    }
-
-    final decoded = jsonDecode(rawText) as Map<String, dynamic>;
-    return PanchangData.fromJson(
-      decoded,
-      date: date,
-      cityName: cityName,
-      isAiGenerated: true,
-    );
-  }
 
   /// Authentic Vedic astronomical knowledge engine for offline calculation
   /// that mathematically adjusts Sunrise, Sunset, and Muhurats to the city's coordinates.

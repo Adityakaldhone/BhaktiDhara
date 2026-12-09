@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../jaap/jaap_colors.dart';
 import '../../jaap/jaap_strings.dart';
 import '../../providers/jaap_providers.dart';
 import '../../providers/locale_provider.dart';
-import '../../screens/jaap_counter_screen.dart';
+import '../../screens/deferred_screens.dart';
 import 'diya_lamp.dart';
 import 'jaap_sheets.dart';
 
@@ -45,7 +45,7 @@ class JaapDashboardCard extends ConsumerWidget {
     if (!context.mounted) return;
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const JaapCounterScreen()),
+      MaterialPageRoute(builder: (_) => DeferredScreens.jaapCounter()),
     );
   }
 
@@ -106,7 +106,7 @@ class JaapDashboardCard extends ConsumerWidget {
                         s.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 17.5,
                           height: 1.15,
                           fontWeight: FontWeight.w800,
@@ -119,7 +119,7 @@ class JaapDashboardCard extends ConsumerWidget {
                             : subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13.5,
                           height: 1.15,
                           fontWeight: FontWeight.w600,
@@ -180,7 +180,7 @@ class JaapDashboardCard extends ConsumerWidget {
                       if (onboarded && streak > 0)
                         Text(
                           '$streak',
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 15,
                             height: 1.0,
                             fontWeight: FontWeight.w800,
@@ -200,7 +200,7 @@ class JaapDashboardCard extends ConsumerWidget {
                         s.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 20,
                           height: 1.15,
                           fontWeight: FontWeight.w800,
@@ -211,7 +211,7 @@ class JaapDashboardCard extends ConsumerWidget {
                         subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 15,
                           height: 1.2,
                           fontWeight: FontWeight.w600,
@@ -221,7 +221,7 @@ class JaapDashboardCard extends ConsumerWidget {
                       if (onboarded && streak > 0)
                         Text(
                           s.streakDays(streak),
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 13.5,
                             height: 1.2,
                             fontWeight: FontWeight.w600,
@@ -245,7 +245,7 @@ class JaapDashboardCard extends ConsumerWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 14,
                       height: 1.25,
                       fontWeight: FontWeight.w700,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import '../../core/theme/theme.dart';
 import '../../domain/entities/granth.dart';
 import '../../services/ad_units.dart';
@@ -53,7 +53,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
       appBar: AppBar(
         title: Text(
           bookTitle,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontWeight: FontWeight.bold,
             fontSize: 20,
             color: MandirTheme.textDark,
@@ -72,7 +72,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                 ),
                 label: Text(
                   langCode == 'hi' ? 'प्रीमियम' : (langCode == 'en' ? 'VIP' : 'प्रीमियम'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFFD84315),
                     fontSize: 14,
@@ -191,7 +191,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                     : (langCode == 'en'
                         ? 'Failed to load chapters'
                         : 'अध्याय लोड करताना समस्या आली'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 16,
                   color: MandirTheme.textDark,
                 ),
@@ -201,7 +201,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                 onPressed: () => ref.invalidate(granthChaptersProvider(widget.book.slug)),
                 child: Text(
                   langCode == 'hi' ? 'पुनः प्रयास करें' : (langCode == 'en' ? 'Retry' : 'पुन्हा प्रयत्न करा'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontWeight: FontWeight.bold,
                     color: MandirTheme.primarySaffron,
                   ),
@@ -292,7 +292,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                       ),
                       child: Text(
                         style.deityFor(langCode),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 12,
                           color: const Color(0xFFFFE082),
                           fontWeight: FontWeight.bold,
@@ -302,7 +302,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                     const SizedBox(height: 4),
                     Text(
                       title,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
@@ -313,7 +313,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 12.5,
                           color: const Color(0xFFFFE082),
                           fontWeight: FontWeight.w500,
@@ -340,7 +340,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
             ),
             child: Text(
               style.mantra,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 13,
                 fontStyle: FontStyle.italic,
                 color: const Color(0xFFFFE082),
@@ -367,7 +367,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                     widget.book.slug == 'dasbodh'
                         ? '${widget.book.totalChapters} दशक'
                         : '${widget.book.totalChapters} अध्याय',
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -385,7 +385,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                     hasChapters
                         ? (widget.book.slug == 'dasbodh' ? '${widget.book.totalVerses} ओव्या' : '${widget.book.totalVerses} श्लोक')
                         : '${widget.book.totalVerses} पृष्ठे (सचित्र)',
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -401,7 +401,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                 ),
                 child: Text(
                   langCode == 'hi' ? 'सचित्र मूळ प्रत' : (langCode == 'en' ? 'Original Edition' : 'सचित्र मूळ प्रत'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFFFFD54F),
@@ -444,7 +444,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                       : (langCode == 'en'
                           ? 'Illustrated Pothi Manuscript (638 Pages)'
                           : 'सचित्र हस्तलिखित पोथी वाचन (६३८ पृष्ठे)'),
-                  style: GoogleFonts.mukta(fontWeight: FontWeight.bold, fontSize: 13.5),
+                  style: AppFonts.mukta(fontWeight: FontWeight.bold, fontSize: 13.5),
                 ),
               ),
             ),
@@ -470,13 +470,13 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
             _chapterQuery = val.trim();
           });
         },
-        style: GoogleFonts.mukta(
+        style: AppFonts.mukta(
           fontSize: 14.5,
           color: MandirTheme.textDark,
         ),
         decoration: InputDecoration(
           hintText: langCode == 'hi' ? 'अध्याय शोधा...' : (langCode == 'en' ? 'Search chapter...' : 'अध्याय शोधा...'),
-          hintStyle: GoogleFonts.mukta(
+          hintStyle: AppFonts.mukta(
             fontSize: 13.5,
             color: MandirTheme.textMuted,
           ),
@@ -557,7 +557,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                       langCode == 'hi'
                           ? 'संपूर्ण पावन महापुराण ग्रंथ'
                           : (langCode == 'en' ? 'Complete Sacred Scripture' : 'संपूर्ण पावन महापुराण ग्रंथ'),
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: MandirTheme.textDark,
@@ -565,7 +565,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                     ),
                     Text(
                       style.tagFor(langCode),
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 13,
                         color: MandirTheme.primarySaffron,
                         fontWeight: FontWeight.w600,
@@ -582,7 +582,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
           // Description
           Text(
             description,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 14,
               color: MandirTheme.textDark,
               height: 1.45,
@@ -651,7 +651,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                           : (langCode == 'en'
                               ? 'Begin Sacred Reading'
                               : 'पावन महापुराण वाचन सुरू करा'),
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 16.5,
                         fontWeight: FontWeight.bold,
                       ),
@@ -684,7 +684,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
             children: [
               Text(
                 title,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
                   color: MandirTheme.textDark,
@@ -692,7 +692,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
               ),
               Text(
                 subtitle,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 12,
                   color: MandirTheme.textMuted,
                 ),
@@ -790,7 +790,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                   child: Center(
                     child: Text(
                       '${chapter.chapterNumber}',
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: isUnlocked
@@ -812,7 +812,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                           Expanded(
                             child: Text(
                               chapterName,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 16.5,
                                 fontWeight: FontWeight.bold,
                                 color: MandirTheme.textDark,
@@ -831,7 +831,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                                 chapter.isFree
                                     ? (langCode == 'hi' ? 'निःशुल्क' : (langCode == 'en' ? 'Free' : 'मोफत'))
                                     : 'VIP',
-                                style: GoogleFonts.mukta(
+                                style: AppFonts.mukta(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                   color: chapter.isFree ? Colors.green.shade800 : Colors.amber.shade900,
@@ -856,7 +856,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                                     const SizedBox(width: 4),
                                     Text(
                                       langCode == 'hi' ? 'अनलॉक' : (langCode == 'en' ? 'Unlock' : 'अनलॉक'),
-                                      style: GoogleFonts.mukta(
+                                      style: AppFonts.mukta(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.bold,
                                         color: Colors.white,
@@ -873,7 +873,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                         isDasbodh
                             ? '${chapter.versesCount} ओव्या'
                             : '${chapter.versesCount} श्लोक',
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: MandirTheme.primarySaffron,
@@ -885,7 +885,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                           summary,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 13,
                             color: MandirTheme.textMuted,
                             height: 1.3,
@@ -950,7 +950,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                   langCode == 'hi'
                       ? 'संपूर्ण अध्याय अनलॉक करें'
                       : (langCode == 'en' ? 'Unlock All Chapters' : 'सर्व अध्याय अनलॉक करा'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -963,7 +963,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
                       : (langCode == 'en'
                           ? 'Unlock all chapters and 18 Mahapuranas with Premium'
                           : 'प्रीमियममध्ये सर्व अध्याय व १८ महापुराणे उपलब्ध आहेत'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12,
                     color: const Color(0xFFFFE082),
                   ),
@@ -984,7 +984,7 @@ class _GranthChapterListScreenState extends ConsumerState<GranthChapterListScree
             onPressed: () => showPremiumPaywallSheet(context, ref, langCode),
             child: Text(
               langCode == 'hi' ? 'अनलॉक' : (langCode == 'en' ? 'Join' : 'अनलॉक'),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
               ),

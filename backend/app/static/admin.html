@@ -2977,6 +2977,7 @@
               <option value="retained_30d">30+d Retained</option>
               <option value="never_missed">Never Missed</option>
               <option value="uninstalled">Uninstalled</option>
+              <option value="reinstalled">Reinstalled</option>
               <option value="blocked">Blocked</option>
             </select>
             <select class="inp" id="u-sort">
@@ -2985,6 +2986,7 @@
               <option value="pings">Sort: Most sessions</option>
               <option value="name">Sort: Name</option>
               <option value="uninstalled">Sort: Recently uninstalled</option>
+              <option value="reinstalled">Sort: Recently reinstalled</option>
             </select>
           </div>
           <div class="chip-row" id="u-quick-chips">
@@ -2998,12 +3000,13 @@
             <button type="button" class="f-chip" data-uchip="retained_30d">🏛️ 30+d Retained</button>
             <button type="button" class="f-chip" data-uchip="never_missed">🔥 Never Missed</button>
             <button type="button" class="f-chip" data-uchip="uninstalled">🗑️ Uninstalled</button>
+            <button type="button" class="f-chip" data-uchip="reinstalled">🔄 Reinstalled</button>
           </div>
         </div>
 
         <div class="card" style="margin-bottom:18px;padding:16px 20px">
           <div class="row sp" style="margin-bottom:8px">
-            <b>🗑️ Uninstalls per Day <span style="color:var(--text-dim);font-weight:400">· last 30 days · click a bar
+            <b>🗑️ Uninstalls per Day <span style="color:var(--text-dim);font-weight:400">· last 30 days · the time stays after they install again · click a bar
                 to filter</span></b>
             <div class="row">
               <span id="u-un-summary" style="color:var(--text-muted);font-size:13px"></span>
@@ -3123,6 +3126,13 @@
               </label>
               <label class="f" data-show="route=deity">Deity key
                 <input class="inp" name="deityKey" placeholder="e.g. Lord Shiva">
+              </label>
+              <label class="f">Notification Sound
+                <select class="inp" name="sound">
+                  <option value="">Auto (Temple bell for Mandir)</option>
+                  <option value="default">Default sound (no temple bell)</option>
+                  <option value="mandir_bell">Temple bell (mandir_bell)</option>
+                </select>
               </label>
               <label class="f">Audience
                 <select class="inp" name="audience">
@@ -3910,7 +3920,13 @@
         else if (u.vipGranted) out.push('<span class="pill granted">🎁 Granted</span>');
         else out.push('<span class="pill">Free</span>');
         if (u.blocked) out.push(' <span class="pill blocked">Blocked</span>');
-        if (u.uninstalledAt) out.push(` <span class="pill blocked" title="Detected ${esc(dateIN(u.uninstalledAt))}">Uninstalled ${esc(shortDay(istDay(u.uninstalledAt)))}</span>`);
+        if (u.uninstalledAt) {
+          out.push(` <span class="pill blocked" title="Detected ${esc(dateIN(u.uninstalledAt))}">Uninstalled ${esc(shortDay(istDay(u.uninstalledAt)))}</span>`);
+          if (u.reinstallCount) out.push(` <span class="pill" title="Opened the app again ${fmt(u.reinstallCount)} time(s) before leaving">Came back ${fmt(u.reinstallCount)}×</span>`);
+        } else if (u.lastUninstalledAt) {
+          const back = u.reinstalledAt ? `, back ${esc(dateIN(u.reinstalledAt))}` : '';
+          out.push(` <span class="pill ok" title="Uninstalled ${esc(dateIN(u.lastUninstalledAt))}${back}">Reinstalled</span>`);
+        }
         return out.join('');
       }
 
@@ -3928,7 +3944,7 @@
         plan_select: '🏷️ Plan Selected', subscribe_tap: '💳 Subscribe Tap',
         subscription_purchase_start: '🛒 Checkout Started', subscription_activated: '✅ Sub Activated',
         rewarded_ad_earned: '🎬 Rewarded Ad', festive_popup_view: '🎁 Festive Popup View', festive_popup_click: '🎁 Festive Popup Click',
-        share: '📤 Shared App', app_open: '📱 App Opened', push_open: '🔔 Push Opened',
+        share: '📤 Shared App', app_open: '📱 App Opened', app_reinstall: '🔄 Reinstalled', push_open: '🔔 Push Opened',
         deity_requested: '🙏 Deity Requested', aarti_requested: '📜 Aarti Requested', app_feedback: '💬 Feedback Sent',
         home_search: '🔍 Home Searches',
       };
@@ -4058,6 +4074,7 @@
           kpi('30+d Remaining Active', fmt(k.retained_30d_plus || 0), `of ${fmt(k.eligible_30d_plus || 0)} installed 30d+ ago (${k.retained_30d_plus_pct ?? 0}%) · ≥1 active day`, 'var(--green)', '🏛️', 'retained_30d'),
           kpi('Never Missed App Open', fmt(k.never_missed_since_install || 0), `of ${fmt(k.total_installs)} users (${k.never_missed_pct ?? 0}%) · ${fmt(k.never_missed_multi_day || 0)} for 2d+`, 'var(--violet)', '🔥', 'never_missed'),
           kpi('Uninstalled', fmt(k.uninstalled), `${k.uninstall_rate_pct ?? 0}% rate · ${fmt(k.uninstalled_7d)} last 7d${k.avg_days_before_uninstall != null ? ` · avg ${k.avg_days_before_uninstall}d` : ''}`, 'var(--red)', '🗑️', 'uninstalled'),
+          kpi('Came Back', fmt(k.reinstalled || 0), `${fmt(k.reinstalled_7d || 0)} in the last 7d · uninstall time kept`, 'var(--green)', '🔄', 'reinstalled'),
         ].join('');
 
         $('#ov-kpis').onclick = (e) => {
@@ -4339,7 +4356,7 @@
         const data = await api('/api/v1/admin/uninstalls/daily?days=30');
         const today = data.days[data.days.length - 1] || { count: 0 };
         const last7 = data.days.slice(-7).reduce((s, d) => s + d.count, 0);
-        $('#u-un-summary').textContent = `Today ${fmt(today.count)} · last 7d ${fmt(last7)} · all time ${fmt(data.total)}`;
+        $('#u-un-summary').textContent = `Today ${fmt(today.count)} · last 7d ${fmt(last7)} · still uninstalled ${fmt(data.stillUninstalled || 0)} · came back ${fmt(data.reinstalled || 0)}`;
         $('#u-un-clear').hidden = !uState.uninstalledOn;
 
         const ch = chart('ch-uninstalls', {
@@ -4370,7 +4387,11 @@
       function setUninstallDay(day) {
         uState.uninstalledOn = day;
         uState.page = 1;
-        if (day) { $('#u-status').value = 'uninstalled'; $('#u-sort').value = 'uninstalled'; }
+        if (day) {
+          $('#u-status').value = '';
+          $('#u-sort').value = 'uninstalled';
+          $$('#u-quick-chips .f-chip').forEach(x => x.classList.toggle('active', x.dataset.uchip === 'all'));
+        }
         $('#u-un-clear').hidden = !day;
         loadUninstallDays();
         loadUserRows();
@@ -4420,7 +4441,7 @@
         $$('#u-quick-chips .f-chip').forEach(x => x.classList.toggle('active', x === c));
         const v = c.dataset.uchip;
         $('#u-tier').value = (v === 'paid' || v === 'granted') ? v : '';
-        $('#u-status').value = ['active7d', 'new7d', 'at_risk', 'dormant', 'retained_30d', 'never_missed', 'uninstalled'].includes(v) ? v : '';
+        $('#u-status').value = ['active7d', 'new7d', 'at_risk', 'dormant', 'retained_30d', 'never_missed', 'uninstalled', 'reinstalled'].includes(v) ? v : '';
         uState.uninstalledOn = '';
         uState.page = 1;
         loadUserRows();
@@ -4429,10 +4450,7 @@
       let searchDebounce;
       $('#u-search').addEventListener('input', () => { clearTimeout(searchDebounce); searchDebounce = setTimeout(() => { uState.page = 1; loadUserRows(); }, 300); });
       ['#u-platform', '#u-locale', '#u-tier', '#u-sort'].forEach(s => $(s).addEventListener('change', () => { uState.page = 1; loadUserRows(); }));
-      $('#u-status').addEventListener('change', () => {
-        if ($('#u-status').value !== 'uninstalled' && uState.uninstalledOn) setUninstallDay('');
-        else { uState.page = 1; loadUserRows(); }
-      });
+      $('#u-status').addEventListener('change', () => { uState.page = 1; loadUserRows(); });
       $('#u-prev').addEventListener('click', () => { uState.page--; loadUserRows(); });
       $('#u-next').addEventListener('click', () => { uState.page++; loadUserRows(); });
       $('#u-rows').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) openUser(tr.dataset.id); });
@@ -4516,6 +4534,9 @@
         <div>Installed</div><div>${dateIN(u.firstSeen)}</div>
         <div>Last Active</div><div>${dateIN(u.lastSeen)} (${timeAgo(u.lastSeen)})</div>
         ${u.uninstalledAt ? `<div>Uninstalled</div><div style="color:var(--red)">Detected ${dateIN(u.uninstalledAt)}</div>` : ''}
+        ${!u.uninstalledAt && u.reinstalledAt ? `<div>Reinstalled</div><div style="color:var(--green)">Came back ${dateIN(u.reinstalledAt)}${u.reinstallCount > 1 ? ` · ${fmt(u.reinstallCount)} times` : ''}</div>` : ''}
+        ${!u.uninstalledAt && u.lastUninstalledAt ? `<div>Previously uninstalled</div><div>Detected ${dateIN(u.lastUninstalledAt)}</div>` : ''}
+        ${u.uninstalledAt && u.reinstallCount ? `<div>Came back before</div><div>${fmt(u.reinstallCount)} time${u.reinstallCount === 1 ? '' : 's'}${u.reinstalledAt ? ` · last ${dateIN(u.reinstalledAt)}` : ''}</div>` : ''}
         <div>Total Sessions</div><div>${fmt(u.pingCount)} sessions · ${d.activeDays.length} active days (60d)</div>
       </div>
       <div class="row sp" style="gap:8px;flex-wrap:wrap">
@@ -5079,6 +5100,7 @@
         const b = e.target.closest('[data-tpl]'); if (!b) return;
         const t = PUSH_TEMPLATES[+b.dataset.tpl];
         pe.title.value = t.title; pe.body.value = t.body; pe.route.value = t.route;
+        if (pe.sound) pe.sound.value = t.sound || '';
         pe.audience.value = t.audience || 'all'; pe.when.value = t.when;
         if ((t.audience || 'all') !== 'user') clearPickedDevotee();
         pe.repeatDaily.checked = !!t.daily;
@@ -5194,6 +5216,7 @@
         const payload = {
           ...pushTarget(), title: pe.title.value, body: pe.body.value, imageUrl: pe.imageUrl.value.trim(),
           route: pe.route.value, aartiId: pe.aartiId.value.trim(), deityKey: (pe.deityKey?.value || '').trim(),
+          sound: (pe.sound?.value || '').trim(),
           sendAt: later ? new Date(pe.sendAt.value).toISOString() : null,
           repeat: later && pe.repeatDaily.checked ? 'daily' : 'none',
         };
@@ -5294,8 +5317,11 @@
             c.status === 'cancelled' ? `<button type="button" class="btn ghost sm" data-push-act="resume" data-id="${c.id}">Resume</button>` : '',
             `<button type="button" class="btn danger sm" data-push-act="delete" data-id="${c.id}">✕</button>`,
           ].join(' ');
+          const soundNote = c.sound === 'default' && c.route === 'mandir'
+            ? ' · default sound'
+            : (c.sound === 'mandir_bell' ? ' · 🔔 bell' : '');
           return `<tr>
-        <td style="max-width:260px"><b>${esc(c.title)}</b><div style="color:var(--text-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.body)}</div><small style="color:var(--text-dim)">→ ${esc(ROUTE_LABELS[c.route] || c.route)}</small></td>
+        <td style="max-width:260px"><b>${esc(c.title)}</b><div style="color:var(--text-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.body)}</div><small style="color:var(--text-dim)">→ ${esc(ROUTE_LABELS[c.route] || c.route)}${soundNote}</small></td>
         <td>${esc(aud)}</td><td style="font-size:12px">${sched}</td><td>${pushStatusPill(c)}</td>
         <td style="text-align:right">${fmt(c.success_count)}</td><td style="text-align:right">${fmt(c.total_reach)}</td>
         <td style="text-align:right;color:var(--saffron);font-weight:700">${fmt(c.opens)}</td>

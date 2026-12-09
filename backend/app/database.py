@@ -121,9 +121,15 @@ async def init_db():
             ("app_instance_id", "TEXT DEFAULT ''"),
             ("device_model", "TEXT DEFAULT ''"),
             ("os_version", "TEXT DEFAULT ''"),
-            # Set when FCM reports the device's push token as UNREGISTERED,
-            # cleared when the device pings again (reinstall).
+            # Current uninstall. Set when FCM reports the push token as
+            # UNREGISTERED, cleared on the next open so the device is active again.
             ("uninstalled_at", "TEXT DEFAULT ''"),
+            # Last uninstall we keep forever, including after they reinstall,
+            # so a later open can be recognized as a return.
+            ("last_uninstalled_at", "TEXT DEFAULT ''"),
+            # When this device opened the app again after an uninstall.
+            ("reinstalled_at", "TEXT DEFAULT ''"),
+            ("reinstall_count", "INTEGER DEFAULT 0"),
         ]:
             try:
                 await db.execute(f"ALTER TABLE devices ADD COLUMN {col[0]} {col[1]}")
@@ -158,6 +164,15 @@ async def init_db():
         await db.execute("CREATE INDEX IF NOT EXISTS idx_devices_last_seen ON devices(last_seen)")
         await db.execute("CREATE INDEX IF NOT EXISTS idx_devices_first_seen ON devices(first_seen)")
         await db.execute("CREATE INDEX IF NOT EXISTS idx_devices_uninstalled ON devices(uninstalled_at)")
+        await db.execute("CREATE INDEX IF NOT EXISTS idx_devices_last_uninstalled ON devices(last_uninstalled_at)")
+        # Remember uninstalls that were recorded before the return timestamp existed.
+        await db.execute(
+            """
+            UPDATE devices SET last_uninstalled_at = uninstalled_at
+            WHERE COALESCE(uninstalled_at, '') != ''
+              AND COALESCE(last_uninstalled_at, '') = ''
+            """
+        )
 
         await db.execute("""
             CREATE TABLE IF NOT EXISTS api_stats (
@@ -238,6 +253,7 @@ async def init_db():
                 route TEXT DEFAULT '',
                 aarti_id TEXT DEFAULT '',
                 deity_key TEXT DEFAULT '',
+                sound TEXT DEFAULT '',
                 audience TEXT DEFAULT 'all',
                 locale TEXT DEFAULT '',
                 platform TEXT DEFAULT '',
@@ -260,6 +276,10 @@ async def init_db():
         if "deity_key" not in push_cols:
             await db.execute(
                 "ALTER TABLE push_campaigns ADD COLUMN deity_key TEXT DEFAULT ''"
+            )
+        if "sound" not in push_cols:
+            await db.execute(
+                "ALTER TABLE push_campaigns ADD COLUMN sound TEXT DEFAULT ''"
             )
 
         await db.execute("""
@@ -579,6 +599,15 @@ async def record_device_ping(
     os_ver = (os_version or "").strip()[:40]
 
     async with aiosqlite.connect(DB_PATH) as db:
+        was_uninstalled = ""
+        async with db.execute(
+            "SELECT COALESCE(uninstalled_at, '') FROM devices WHERE device_id = ?",
+            (device_id,),
+        ) as cur:
+            prev = await cur.fetchone()
+            if prev and prev[0]:
+                was_uninstalled = prev[0]
+
         await db.execute(
             """
             INSERT INTO devices (
@@ -599,13 +628,27 @@ async def record_device_ping(
                 state = CASE WHEN excluded.state != '' THEN excluded.state ELSE devices.state END,
                 country = CASE WHEN excluded.country != '' THEN excluded.country ELSE devices.country END,
                 last_seen = ?,
+                -- Keep the uninstall time. Clearing only the current flag is what
+                -- lets the next open count as a reinstall instead of a new user.
+                last_uninstalled_at = CASE
+                    WHEN COALESCE(devices.uninstalled_at, '') != '' THEN devices.uninstalled_at
+                    ELSE COALESCE(devices.last_uninstalled_at, '')
+                END,
+                reinstalled_at = CASE
+                    WHEN COALESCE(devices.uninstalled_at, '') != '' THEN ?
+                    ELSE COALESCE(devices.reinstalled_at, '')
+                END,
+                reinstall_count = COALESCE(devices.reinstall_count, 0) + CASE
+                    WHEN COALESCE(devices.uninstalled_at, '') != '' THEN 1
+                    ELSE 0
+                END,
                 uninstalled_at = '',
                 ping_count = devices.ping_count + 1
             """,
             (
                 device_id, platform, app_version, locale, 1 if is_vip else 0,
                 u_name, c_name, s_name, ctry_name, d_model, os_ver,
-                now, now, now
+                now, now, now, now,
             )
         )
         await db.execute(
@@ -619,6 +662,11 @@ async def record_device_ping(
             "INSERT INTO events (device_id, name, item, props_json, created_at) VALUES (?, 'app_open', '', '{}', ?)",
             (device_id, now),
         )
+        if was_uninstalled:
+            await db.execute(
+                "INSERT INTO events (device_id, name, item, props_json, created_at) VALUES (?, 'app_reinstall', '', ?, ?)",
+                (device_id, json.dumps({"uninstalledAt": was_uninstalled}), now),
+            )
         await db.commit()
 
         async with db.execute(
@@ -682,12 +730,42 @@ async def migrate_device_id(old_id: str, new_id: str) -> bool:
             def pick(col: str) -> str:
                 return new[col] if (new[col] or "") != "" else (old[col] or "")
 
+            def text(row, col: str) -> str:
+                try:
+                    return row[col] or ""
+                except (KeyError, IndexError):
+                    return ""
+
+            def num(row, col: str) -> int:
+                try:
+                    return int(row[col] or 0)
+                except (KeyError, IndexError, TypeError, ValueError):
+                    return 0
+
+            old_uninstalled = text(old, "uninstalled_at")
+            new_uninstalled = text(new, "uninstalled_at")
+            last_uninstalled = max(
+                text(old, "last_uninstalled_at"),
+                text(new, "last_uninstalled_at"),
+                old_uninstalled,
+                new_uninstalled,
+            )
+            reinstall_count = num(old, "reinstall_count") + num(new, "reinstall_count")
+            reinstalled_at = max(text(old, "reinstalled_at"), text(new, "reinstalled_at"))
+            # The kept id is the one the app is opening now. An uninstalled old
+            # id folded into a live id is itself a return.
+            if old_uninstalled and not new_uninstalled:
+                reinstall_count += 1
+                reinstalled_at = max(reinstalled_at, utc_now_iso())
+
             await db.execute(
                 """
                 UPDATE devices SET
                     is_vip = ?, vip_granted = ?, blocked = ?,
                     user_name = ?, city = ?, state = ?, country = ?, notes = ?,
-                    first_seen = ?, ping_count = ?
+                    first_seen = ?, ping_count = ?,
+                    uninstalled_at = ?, last_uninstalled_at = ?,
+                    reinstalled_at = ?, reinstall_count = ?
                 WHERE device_id = ?
                 """,
                 (
@@ -698,6 +776,10 @@ async def migrate_device_id(old_id: str, new_id: str) -> bool:
                     f"{old['notes'] or ''} {new['notes'] or ''}".strip(),
                     min(str(old["first_seen"]), str(new["first_seen"])),
                     (old["ping_count"] or 0) + (new["ping_count"] or 0),
+                    new_uninstalled,
+                    last_uninstalled,
+                    reinstalled_at,
+                    reinstall_count,
                     new_id,
                 ),
             )
@@ -848,6 +930,9 @@ _LAST_ACTIVE_DAY_SQL = (
 )
 _INSTALL_DAY_SQL = f"date(devices.first_seen, '{IST_SQL_MODIFIER}')"
 _NOT_UNINSTALLED_SQL = "COALESCE(devices.uninstalled_at, '') = ''"
+# Latest uninstall we still remember. uninstalled_at is cleared when they come
+# back; last_uninstalled_at is what stays so a return is visible.
+_REMEMBERED_UNINSTALL_SQL = "COALESCE(NULLIF(last_uninstalled_at, ''), NULLIF(uninstalled_at, ''))"
 _RETAINED_30D_SQL = (
     f"({_INSTALL_DAY_SQL} <= ? AND {_NOT_UNINSTALLED_SQL} AND EXISTS ("
     f"SELECT 1 FROM daily_active da WHERE da.device_id = devices.device_id AND da.date_str >= ?))"
@@ -1010,6 +1095,17 @@ async def get_overview(days: int = 30) -> Dict[str, Any]:
             "SELECT COUNT(*) FROM devices WHERE COALESCE(uninstalled_at, '') != '' "
             "AND datetime(uninstalled_at) >= datetime('now', '-7 day')",
         )
+        reinstalled = await _fetch_scalar(
+            db,
+            "SELECT COUNT(*) FROM devices WHERE COALESCE(uninstalled_at, '') = '' "
+            "AND COALESCE(last_uninstalled_at, '') != ''",
+        )
+        reinstalled_7d = await _fetch_scalar(
+            db,
+            "SELECT COUNT(*) FROM devices WHERE COALESCE(uninstalled_at, '') = '' "
+            "AND COALESCE(reinstalled_at, '') != '' "
+            "AND datetime(reinstalled_at) >= datetime('now', '-7 day')",
+        )
         async with db.execute(
             "SELECT AVG(julianday(last_seen) - julianday(first_seen)) FROM devices "
             "WHERE COALESCE(uninstalled_at, '') != ''"
@@ -1060,8 +1156,9 @@ async def get_overview(days: int = 30) -> Dict[str, Any]:
         )
         uninstalls_by_day = await _fetch_map(
             db,
-            f"SELECT date(uninstalled_at, '{IST_SQL_MODIFIER}') AS d, COUNT(*) FROM devices "
-            f"WHERE COALESCE(uninstalled_at, '') != '' AND date(uninstalled_at, '{IST_SQL_MODIFIER}') >= ? GROUP BY d",
+            f"SELECT date({_REMEMBERED_UNINSTALL_SQL}, '{IST_SQL_MODIFIER}') AS d, COUNT(*) FROM devices "
+            f"WHERE {_REMEMBERED_UNINSTALL_SQL} IS NOT NULL "
+            f"AND date({_REMEMBERED_UNINSTALL_SQL}, '{IST_SQL_MODIFIER}') >= ? GROUP BY d",
             (start,),
         )
         installs_before = await _fetch_scalar(
@@ -1181,6 +1278,8 @@ async def get_overview(days: int = 30) -> Dict[str, Any]:
             "uninstalled_7d": uninstalled_7d,
             "uninstall_rate_pct": pct(uninstalled, total),
             "avg_days_before_uninstall": avg_days_before_uninstall,
+            "reinstalled": reinstalled,
+            "reinstalled_7d": reinstalled_7d,
             "vip_paid": vip_paid,
             "vip_granted": vip_granted,
             "vip_conversion_pct": pct(vip_paid, total),
@@ -1327,7 +1426,8 @@ _USER_SORTS = {
     "first_seen": "first_seen DESC",
     "pings": "ping_count DESC",
     "name": "user_name COLLATE NOCASE ASC",
-    "uninstalled": "uninstalled_at DESC",
+    "uninstalled": f"{_REMEMBERED_UNINSTALL_SQL} DESC",
+    "reinstalled": "reinstalled_at DESC",
 }
 
 
@@ -1350,6 +1450,9 @@ def _device_row_to_dict(r) -> Dict[str, Any]:
         "firstSeen": r["first_seen"],
         "lastSeen": r["last_seen"],
         "uninstalledAt": r["uninstalled_at"] or "",
+        "lastUninstalledAt": r["last_uninstalled_at"] or "",
+        "reinstalledAt": r["reinstalled_at"] or "",
+        "reinstallCount": r["reinstall_count"] or 0,
         "pingCount": r["ping_count"],
     }
 
@@ -1412,8 +1515,15 @@ def _build_user_filters(
             where.append("blocked = 1")
         elif status == "uninstalled":
             where.append("COALESCE(uninstalled_at, '') != ''")
+        elif status == "reinstalled":
+            where.append(
+                "COALESCE(uninstalled_at, '') = '' AND COALESCE(last_uninstalled_at, '') != ''"
+            )
     if uninstalled_on:
-        where.append(f"uninstalled_at != '' AND date(uninstalled_at, '{IST_SQL_MODIFIER}') = ?")
+        where.append(
+            f"{_REMEMBERED_UNINSTALL_SQL} IS NOT NULL "
+            f"AND date({_REMEMBERED_UNINSTALL_SQL}, '{IST_SQL_MODIFIER}') = ?"
+        )
         params.append(uninstalled_on)
     clause = ("WHERE " + " AND ".join(where)) if where else ""
     return clause, params
@@ -1467,14 +1577,27 @@ async def get_uninstalls_by_day(days: int = 30) -> Dict[str, Any]:
     async with aiosqlite.connect(DB_PATH) as db:
         counts = await _fetch_map(
             db,
-            f"SELECT date(uninstalled_at, '{IST_SQL_MODIFIER}') AS d, COUNT(*) FROM devices "
-            f"WHERE uninstalled_at != '' AND uninstalled_at >= ? GROUP BY d",
+            f"SELECT date({_REMEMBERED_UNINSTALL_SQL}, '{IST_SQL_MODIFIER}') AS d, COUNT(*) FROM devices "
+            f"WHERE {_REMEMBERED_UNINSTALL_SQL} IS NOT NULL "
+            f"AND {_REMEMBERED_UNINSTALL_SQL} >= ? GROUP BY d",
             (utc_start,),
         )
-        total = await _fetch_scalar(db, "SELECT COUNT(*) FROM devices WHERE uninstalled_at != ''")
+        total = await _fetch_scalar(
+            db, f"SELECT COUNT(*) FROM devices WHERE {_REMEMBERED_UNINSTALL_SQL} IS NOT NULL"
+        )
+        still_uninstalled = await _fetch_scalar(
+            db, "SELECT COUNT(*) FROM devices WHERE COALESCE(uninstalled_at, '') != ''"
+        )
+        reinstalled = await _fetch_scalar(
+            db,
+            "SELECT COUNT(*) FROM devices WHERE COALESCE(uninstalled_at, '') = '' "
+            "AND COALESCE(last_uninstalled_at, '') != ''",
+        )
     return {
         "days": [{"date": d, "count": counts.get(d, 0)} for d in series_days],
         "total": total,
+        "stillUninstalled": still_uninstalled,
+        "reinstalled": reinstalled,
     }
 
 
@@ -2530,15 +2653,19 @@ async def save_push_token(device_id: str, token: str, enabled: bool, platform: s
 
 async def delete_push_tokens(tokens: List[str]):
     """Drops tokens FCM reported as UNREGISTERED and marks their devices as
-    uninstalled, which is the only uninstall signal a server can get."""
+    uninstalled, which is the only uninstall signal a server can get.
+
+    `last_uninstalled_at` keeps that time after the devotee installs again.
+    """
     if not tokens:
         return
     now = utc_now_iso()
     async with aiosqlite.connect(DB_PATH) as db:
         await db.executemany(
-            "UPDATE devices SET uninstalled_at = ? WHERE COALESCE(uninstalled_at, '') = '' "
+            "UPDATE devices SET uninstalled_at = ?, last_uninstalled_at = ? "
+            "WHERE COALESCE(uninstalled_at, '') = '' "
             "AND device_id IN (SELECT device_id FROM push_tokens WHERE token = ?)",
-            [(now, t) for t in tokens],
+            [(now, now, t) for t in tokens],
         )
         await db.executemany("DELETE FROM push_tokens WHERE token = ?", [(t,) for t in tokens])
         await db.commit()
@@ -2601,7 +2728,7 @@ async def estimate_push_reach(
 
 
 _CAMPAIGN_FIELDS = (
-    "title", "body", "image_url", "route", "aarti_id", "deity_key", "audience", "locale",
+    "title", "body", "image_url", "route", "aarti_id", "deity_key", "sound", "audience", "locale",
     "platform", "target_device_id", "dormant_days", "status", "scheduled_at", "repeat",
 )
 

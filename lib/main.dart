@@ -10,14 +10,16 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 
 import 'core/theme/theme.dart';
+import 'domain/entities/panchang_city.dart';
 import 'presentation/providers/ads_provider.dart';
 import 'presentation/providers/locale_provider.dart';
+import 'presentation/providers/panchang_provider.dart';
 import 'presentation/providers/premium_provider.dart';
 import 'presentation/providers/remote_catalog_provider.dart';
 import 'presentation/providers/remote_config_provider.dart';
 import 'presentation/providers/subscription_provider.dart';
 import 'presentation/providers/horoscope_provider.dart';
-import 'presentation/screens/dashboard_screen.dart';
+import 'presentation/screens/deferred_screens.dart';
 import 'presentation/screens/language_selection_screen.dart';
 import 'presentation/widgets/remote_notices.dart';
 import 'services/aarti_reminder_service.dart';
@@ -26,8 +28,9 @@ import 'services/akhand_diya_service.dart';
 import 'services/app_open_ad_service.dart';
 import 'services/app_update_service.dart';
 import 'services/backend_service.dart';
+import 'services/panchang_city_storage.dart';
+import 'services/panchang_reminder_service.dart';
 import 'services/push_notification_service.dart';
-import 'services/rewarded_interstitial_ad_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -87,10 +90,10 @@ class _NityaAartiAppState extends ConsumerState<NityaAartiApp>
           await AdMobService.instance.ensureInitialized();
           if (!mounted) return;
           final adsEnabled = ref.read(showAdsProvider);
-          RewardedInterstitialAdService.instance.preload(adsEnabled: adsEnabled);
-          if (isNewUser) {
-            AppOpenAdService.instance.preload(adsEnabled: adsEnabled);
-          } else {
+          // Load the App Open ad only when it can be shown. A new user's first
+          // session never shows one, and the rewarded interstitial is loaded
+          // later, on the Horoscope or Panchang screen, after its cooldown.
+          if (!isNewUser) {
             AppOpenAdService.instance.showForExistingUserIfEligible(
               adsEnabled: adsEnabled,
               waitForLoad: true,
@@ -110,11 +113,25 @@ class _NityaAartiAppState extends ConsumerState<NityaAartiApp>
 
       // 5. Eagerly initialize subscription & 7-day free trial state
       ref.read(subscriptionProvider);
+      final savedCity = await PanchangCityStorage.load();
+      if (mounted && ref.read(selectedPanchangCityProvider) == kDefaultCity) {
+        ref.read(selectedPanchangCityProvider.notifier).state = savedCity;
+      }
       await PushNotificationService.init();
       if (!mounted) return;
       _syncPushTopics();
-      AartiReminderService.reapply(ref.read(localeProvider).languageCode);
-      AkhandDiyaService.reapply(ref.read(localeProvider).languageCode);
+      final startupLang = ref.read(localeProvider).languageCode;
+      final startupCity = ref.read(selectedPanchangCityProvider);
+      AartiReminderService.reapply(startupLang);
+      AkhandDiyaService.reapply(startupLang);
+      PanchangReminderService.reapply(lang: startupLang, city: startupCity);
+      PushNotificationService.onPermissionGranted = () {
+        if (!mounted) return;
+        PanchangReminderService.reapply(
+          lang: ref.read(localeProvider).languageCode,
+          city: ref.read(selectedPanchangCityProvider),
+        );
+      };
       PushNotificationService.handlePendingTap();
 
       // 6. Google Play in-app update (staggered by 4s to prevent startup GMS Binder lock contention)
@@ -142,6 +159,10 @@ class _NityaAartiAppState extends ConsumerState<NityaAartiApp>
       if (mounted) {
         AppOpenAdService.instance.onAppResumed(
           adsEnabled: ref.read(showAdsProvider),
+        );
+        PanchangReminderService.reapplyIfChanged(
+          lang: ref.read(localeProvider).languageCode,
+          city: ref.read(selectedPanchangCityProvider),
         );
       }
       final now = DateTime.now();
@@ -179,6 +200,18 @@ class _NityaAartiAppState extends ConsumerState<NityaAartiApp>
       // mid-session language switch (e.g. Hindi → English) leaves devices.locale
       // stale until the next cold start.
       BackendService.sendAnonymousPing(locale: next.languageCode);
+      AartiReminderService.reapply(next.languageCode);
+      AkhandDiyaService.reapply(next.languageCode);
+      PanchangReminderService.reapply(
+        lang: next.languageCode,
+        city: ref.read(selectedPanchangCityProvider),
+      );
+    });
+    ref.listen(selectedPanchangCityProvider, (_, next) {
+      PanchangReminderService.reapply(
+        lang: ref.read(localeProvider).languageCode,
+        city: next,
+      );
     });
     ref.listen(isPremiumProvider, (_, _) => _syncPushTopics());
     ref.listen(selectedRashiProvider, (_, _) => _syncPushTopics());
@@ -224,7 +257,13 @@ class _StartupGate extends StatefulWidget {
 }
 
 class _StartupGateState extends State<_StartupGate> {
-  final Future<bool> _showLanguageSelection = shouldShowLanguageSelection();
+  final Future<bool> _showLanguageSelection = () async {
+    final show = await shouldShowLanguageSelection();
+    if (!show) {
+      await DeferredScreens.loadDashboard();
+    }
+    return show;
+  }();
 
   @override
   Widget build(BuildContext context) {
@@ -236,7 +275,7 @@ class _StartupGateState extends State<_StartupGate> {
         }
         return snapshot.data!
             ? const LanguageSelectionScreen()
-            : const MandirDashboardScreen();
+            : DeferredScreens.buildDashboard();
       },
     );
   }

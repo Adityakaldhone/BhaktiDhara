@@ -27,8 +27,28 @@ class CardShareService {
     String mimeType = 'image/png',
     String extension = 'png',
     Rect? origin,
+  }) {
+    return shareImageFile(
+      bytes: bytes,
+      text: '$caption\n${playStoreLink()}',
+      fileStem: 'bhaktidhara_greeting',
+      mimeType: mimeType,
+      extension: extension,
+      origin: origin,
+    );
+  }
+
+  /// Shares [bytes] with [text] exactly as given. The file stays in the app
+  /// temp folder, so this does not ask for gallery or storage access.
+  static Future<ShareResultStatus> shareImageFile({
+    required Uint8List bytes,
+    required String text,
+    required String fileStem,
+    String mimeType = 'image/png',
+    String extension = 'png',
+    Rect? origin,
   }) async {
-    final name = 'bhaktidhara_greeting_${DateTime.now().millisecondsSinceEpoch}.$extension';
+    final name = '${fileStem}_${DateTime.now().millisecondsSinceEpoch}.$extension';
     final XFile file;
     if (kIsWeb) {
       file = XFile.fromData(bytes, mimeType: mimeType, name: name);
@@ -41,12 +61,19 @@ class CardShareService {
       file = XFile(path, mimeType: mimeType, name: name);
     }
 
-    final result = await SharePlus.instance.share(ShareParams(
-      files: [file],
-      text: '$caption\n${playStoreLink()}',
-      sharePositionOrigin: origin,
-    ));
+    final result = await SharePlus.instance.share(
+      ShareParams(
+        files: [file],
+        text: text,
+        sharePositionOrigin: _validOrigin(origin),
+      ),
+    );
     return result.status;
+  }
+
+  static Rect? _validOrigin(Rect? origin) {
+    if (origin == null || origin.width < 1 || origin.height < 1) return null;
+    return origin;
   }
 
   static Future<void> _cleanOldCards(Directory dir) async {

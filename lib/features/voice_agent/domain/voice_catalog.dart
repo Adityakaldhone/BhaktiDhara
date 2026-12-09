@@ -33,6 +33,26 @@ class VoiceCatalog {
     'शनीची आरती': 'shani_aarti',
     'शनिदेवाची आरती': 'shani_aarti',
     'शनि देव की आरती': 'shani_aarti',
+    'ashtavinayak': 'ganesh_ashtavinayak_aarti',
+    'ashtavinayak aarti': 'ganesh_ashtavinayak_aarti',
+    'ashtavinayakachi aarti': 'ganesh_ashtavinayak_aarti',
+    'ashtavinayak ki aarti': 'ganesh_ashtavinayak_aarti',
+    'अष्टविनायक': 'ganesh_ashtavinayak_aarti',
+    'अष्टविनायक aarti': 'ganesh_ashtavinayak_aarti',
+    'अष्टविनायक आरती': 'ganesh_ashtavinayak_aarti',
+    'अष्टविनायकाची आरती': 'ganesh_ashtavinayak_aarti',
+    'अष्टविनायक की आरती': 'ganesh_ashtavinayak_aarti',
+    'aarti ovaloo ya': 'ganesh_ashtavinayak_aarti',
+    'aarti ovalu ya': 'ganesh_ashtavinayak_aarti',
+    'आरती ओंवाळू या': 'ganesh_ashtavinayak_aarti',
+    'आरती ओवाळू या': 'ganesh_ashtavinayak_aarti',
+    'ashtavinayaka tujha mahima': 'ganesha_yt_13',
+    'ashtavinayaka tujha mahima kasa': 'ganesha_yt_13',
+    'ashtavinayak tuza mahima': 'ganesha_yt_13',
+    'ashtavinayak tuza mahima kasa': 'ganesha_yt_13',
+    'ashtvinayaka tujha mahima': 'ganesha_yt_13',
+    'अष्टविनायका तुझा महिमा': 'ganesha_yt_13',
+    'अष्टविनायका तुझा महिमा कसा': 'ganesha_yt_13',
   };
   static const _genericNames = {
     'aarti',
@@ -63,6 +83,7 @@ class VoiceCatalog {
       'ganesha',
       'ganesh',
       'ganpati',
+      'ashtavinayak',
       'hanuman',
       'krishna',
       'rama',
@@ -215,6 +236,7 @@ class VoiceCatalog {
   }
 
   static bool isGenericDeityAarti(String text, BhaktiDeity deity) {
+    if (_aliases.containsKey(_title(text))) return false;
     final spoken = _spoken(text);
     if (!_aartiWord.hasMatch(spoken)) return false;
     var leftover = _title(spoken);
@@ -259,6 +281,7 @@ class VoiceCatalog {
   /// True for generic deity selection queries such as "open shiv aarti" or
   /// speaking a deity name alone (e.g. "बजरंगबली").
   static bool isDeitySelectionQuery(String text, BhaktiDeity deity) {
+    if (_aliases.containsKey(_title(text))) return false;
     if (isGenericDeityAarti(text, deity)) return true;
     var leftover = _title(_spoken(text));
     final names = <String>{

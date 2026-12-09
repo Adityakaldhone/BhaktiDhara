@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import 'akhand_jyot_flame.dart';
 
@@ -123,7 +123,7 @@ class _GheeTimerPillState extends State<GheeTimerPill> with SingleTickerProvider
                     label,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 13,
                       height: 1.2,
                       fontWeight: FontWeight.w700,
@@ -156,7 +156,7 @@ class _GheeTimerPillState extends State<GheeTimerPill> with SingleTickerProvider
                       opacity: (1 - p).clamp(0.0, 1.0),
                       child: Text(
                         '✨ −${widget.bonusSeconds}s ✨',
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
                           color: const Color(0xFFFFB300),
@@ -231,7 +231,7 @@ class _GheeRewardSheet extends StatelessWidget {
               mr: '✨ आजची आरती संपूर्ण!',
             ),
             textAlign: TextAlign.center,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 21,
               fontWeight: FontWeight.w800,
               color: const Color(0xFF7B1E1E),
@@ -246,7 +246,7 @@ class _GheeRewardSheet extends StatelessWidget {
               mr: 'तुम्हाला २४ तासांचे शुद्ध तूप प्राप्त झाले.',
             ),
             textAlign: TextAlign.center,
-            style: GoogleFonts.mukta(fontSize: 15, height: 1.3, color: const Color(0xFF5D3A1A)),
+            style: AppFonts.mukta(fontSize: 15, height: 1.3, color: const Color(0xFF5D3A1A)),
           ),
           if (streak != null) ...[
             const SizedBox(height: 6),
@@ -258,7 +258,7 @@ class _GheeRewardSheet extends StatelessWidget {
                 mr: '🔥 तुमची $streak दिवसांची ज्योत वाचेल',
               ),
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFFBF360C),
@@ -295,7 +295,7 @@ class _GheeRewardSheet extends StatelessWidget {
                     hi: '🪔 अखंड ज्योत में घी डालें',
                     mr: '🪔 अखंड ज्योत रिफिल करा',
                   ),
-                  style: GoogleFonts.mukta(fontSize: 16.5, fontWeight: FontWeight.w800),
+                  style: AppFonts.mukta(fontSize: 16.5, fontWeight: FontWeight.w800),
                 ),
               ),
             ),

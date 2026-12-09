@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/analytics/analytics_service.dart';
@@ -13,6 +13,7 @@ import '../../services/backend_service.dart';
 import '../providers/aarti_favorites_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/nitya_onboarding_providers.dart';
+import '../providers/panchang_provider.dart';
 
 String _t(String lang, {required String en, required String hi, required String mr}) =>
     lang == 'en' ? en : (lang == 'mr' ? mr : hi);
@@ -144,7 +145,7 @@ class _NityaPinSheetBodyState extends ConsumerState<_NityaPinSheetBody> {
               hi: '🙏 इसे अपनी नित्य आरती बनाएं',
               mr: '🙏 हिला तुमची नित्य आरती बनवा'),
           textAlign: TextAlign.center,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 22,
             fontWeight: FontWeight.w800,
             color: MandirTheme.secondaryMaroon,
@@ -155,7 +156,7 @@ class _NityaPinSheetBodyState extends ConsumerState<_NityaPinSheetBody> {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: GoogleFonts.mukta(fontSize: 16, color: MandirTheme.textMuted),
+          style: AppFonts.mukta(fontSize: 16, color: MandirTheme.textMuted),
         ),
         const SizedBox(height: 16),
         _ToggleRow(
@@ -210,7 +211,7 @@ class _NityaPinSheetBodyState extends ConsumerState<_NityaPinSheetBody> {
             ),
             child: Text(
               _t(lang, en: 'Yes, save', hi: 'हाँ, सेव करें', mr: 'होय, सेव्ह करा'),
-              style: GoogleFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700),
+              style: AppFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700),
             ),
           ),
         ),
@@ -219,7 +220,7 @@ class _NityaPinSheetBodyState extends ConsumerState<_NityaPinSheetBody> {
           onPressed: _saving ? null : _dismiss,
           child: Text(
             _t(lang, en: 'Not now', hi: 'अभी नहीं', mr: 'आत्ता नको'),
-            style: GoogleFonts.mukta(fontSize: 16, color: MandirTheme.textMuted),
+            style: AppFonts.mukta(fontSize: 16, color: MandirTheme.textMuted),
           ),
         ),
       ],
@@ -237,9 +238,10 @@ Future<void> showAartiReminderSettingsSheet(BuildContext context) {
   );
 }
 
-/// Contextual devotional reminder prompt shown after the user's first ritual
-/// or on exiting the onboarding Mandir. Requests OS notification permission
-/// only when the devotee taps "Enable Reminders".
+/// Daily-reminder sheet shown when the devotee leaves the Mandir the visit
+/// after onboarding. Notification and location are asked earlier, on the
+/// Ishta screen. Notification permission is requested again only if they tap
+/// "Enable Reminders" and it is still missing.
 Future<void> showMandirOnboardingReminderSheet(
   BuildContext context,
   WidgetRef ref, {
@@ -326,7 +328,7 @@ class _MandirOnboardingReminderBodyState
             mr: '🪔 तुमची $deity अखंड ज्योत तेवत ठेवा',
           ),
           textAlign: TextAlign.center,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 21,
             fontWeight: FontWeight.w800,
             color: MandirTheme.secondaryMaroon,
@@ -342,7 +344,7 @@ class _MandirOnboardingReminderBodyState
             mr: '24 तासांचे तूप संपण्यापूर्वी आणि रोजच्या आरतीच्या वेळी आठवण मिळवा.',
           ),
           textAlign: TextAlign.center,
-          style: GoogleFonts.mukta(fontSize: 14.5, color: MandirTheme.textMuted),
+          style: AppFonts.mukta(fontSize: 14.5, color: MandirTheme.textMuted),
         ),
         const SizedBox(height: 16),
         _ToggleRow(
@@ -396,7 +398,7 @@ class _MandirOnboardingReminderBodyState
                 hi: 'रिमाइंडर चालू करें 🙏',
                 mr: 'आठवण सुरू करा 🙏',
               ),
-              style: GoogleFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700),
+              style: AppFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700),
             ),
           ),
         ),
@@ -405,7 +407,7 @@ class _MandirOnboardingReminderBodyState
           onPressed: _saving ? null : _dismiss,
           child: Text(
             _t(lang, en: 'Not now', hi: 'अभी नहीं', mr: 'आत्ता नको'),
-            style: GoogleFonts.mukta(fontSize: 16, color: MandirTheme.textMuted),
+            style: AppFonts.mukta(fontSize: 16, color: MandirTheme.textMuted),
           ),
         ),
       ],
@@ -420,6 +422,23 @@ class _ReminderSettingsBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = ref.watch(localeProvider).languageCode;
     final settings = ref.watch(aartiRemindersProvider);
+    final panchangOn = ref.watch(panchangReminderEnabledProvider);
+
+    void showPermissionDeniedSnack() {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            _t(lang,
+                en: 'Turn on notifications for BhaktiDhara in phone Settings.',
+                hi: 'फ़ोन सेटिंग्स में भक्तिधारा के नोटिफिकेशन चालू करें।',
+                mr: 'फोन सेटिंग्जमध्ये भक्तिधाराच्या सूचना सुरू करा.'),
+            style: AppFonts.mukta(fontWeight: FontWeight.w600),
+          ),
+        ),
+      );
+    }
 
     Future<void> apply(AartiReminderSettings next) async {
       final firstPin = ref.read(aartiFavoritesProvider).firstOrNull;
@@ -429,20 +448,19 @@ class _ReminderSettingsBody extends ConsumerWidget {
             source: 'more_tab',
             aartiId: firstPin,
           );
-      if (!deliverable && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text(
-              _t(lang,
-                  en: 'Turn on notifications for BhaktiDhara in phone Settings.',
-                  hi: 'फ़ोन सेटिंग्स में भक्तिधारा के नोटिफिकेशन चालू करें।',
-                  mr: 'फोन सेटिंग्जमध्ये भक्तिधाराच्या सूचना सुरू करा.'),
-              style: GoogleFonts.mukta(fontWeight: FontWeight.w600),
-            ),
-          ),
-        );
-      }
+      if (!deliverable) showPermissionDeniedSnack();
+    }
+
+    Future<void> applyPanchang(bool value) async {
+      final deliverable = await ref
+          .read(panchangReminderEnabledProvider.notifier)
+          .setEnabled(
+            value,
+            lang: lang,
+            city: ref.read(selectedPanchangCityProvider),
+            source: 'more_tab',
+          );
+      if (!deliverable) showPermissionDeniedSnack();
     }
 
     return _SheetFrame(
@@ -450,7 +468,7 @@ class _ReminderSettingsBody extends ConsumerWidget {
         Text(
           _t(lang, en: 'Aarti reminders', hi: 'आरती रिमाइंडर', mr: 'आरती आठवण'),
           textAlign: TextAlign.center,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 22,
             fontWeight: FontWeight.w800,
             color: MandirTheme.secondaryMaroon,
@@ -478,6 +496,24 @@ class _ReminderSettingsBody extends ConsumerWidget {
           subtitle: _t(lang, en: 'Every morning', hi: 'रोज़ सुबह', mr: 'रोज सकाळी'),
           value: settings.kakad,
           onChanged: (v) => apply(settings.copyWith(kakad: v)),
+        ),
+        _ToggleRow(
+          key: const Key('reminder-panchang-toggle'),
+          icon: '🌕',
+          title: _t(
+            lang,
+            en: 'Panchang observances · 7:00 PM',
+            hi: 'पंचांग व्रत एवं पर्व · शाम 7:00',
+            mr: 'पंचांग व्रत व सण · संध्याकाळी 7:00',
+          ),
+          subtitle: _t(
+            lang,
+            en: 'Evening before Purnima, Amavasya, Ashtami & festivals',
+            hi: 'पूर्णिमा, अमावस्या, अष्टमी व पर्व से एक शाम पहले',
+            mr: 'पौर्णिमा, अमावास्या, अष्टमी व सणांच्या आदल्या संध्याकाळी',
+          ),
+          value: panchangOn,
+          onChanged: applyPanchang,
         ),
         const SizedBox(height: 8),
       ],
@@ -561,7 +597,7 @@ class _ToggleRow extends StatelessWidget {
           secondary: Text(icon, style: const TextStyle(fontSize: 24)),
           title: Text(
             title,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: MandirTheme.textDark,
@@ -570,7 +606,7 @@ class _ToggleRow extends StatelessWidget {
           ),
           subtitle: Text(
             subtitle,
-            style: GoogleFonts.mukta(fontSize: 13, color: MandirTheme.textMuted),
+            style: AppFonts.mukta(fontSize: 13, color: MandirTheme.textMuted),
           ),
         ),
       ),

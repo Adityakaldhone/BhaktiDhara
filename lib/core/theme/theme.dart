@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 /// Core theme definition for the Digital Mandir application.
 /// 
@@ -49,7 +49,7 @@ class MandirTheme {
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: primarySaffron, size: 28),
-        titleTextStyle: GoogleFonts.mukta(
+        titleTextStyle: AppFonts.mukta(
           color: textDark,
           fontSize: 22,
           fontWeight: FontWeight.w700,
@@ -66,7 +66,7 @@ class MandirTheme {
         ),
       ),
 
-      textTheme: GoogleFonts.muktaTextTheme(const TextTheme(
+      textTheme: AppFonts.muktaTextTheme(const TextTheme(
         // Extremely legible default text styles
         bodyLarge: TextStyle(fontSize: 18, color: textDark, fontWeight: FontWeight.w500),
         bodyMedium: TextStyle(fontSize: 16, color: textDark),
@@ -87,6 +87,27 @@ class MandirTheme {
         ),
       ),
     );
+  }
+
+  /// Normalizes legacy bundled asset extensions (e.g. `.png` -> `.webp`) so
+  /// upgraded caches, DB records, and older remote catalogs still resolve.
+  static String resolveBundledAssetPath(String rawPath) {
+    final trimmed = rawPath.trim();
+    if (trimmed.isEmpty) return trimmed;
+    final lower = trimmed.toLowerCase();
+    if (lower.endsWith('.png') &&
+        (lower.startsWith('assets/bhakti/') ||
+            lower.startsWith('assets/mandir/') ||
+            lower.startsWith('assets/aarti_screen/') ||
+            lower.startsWith('assets/aarti_list/') ||
+            lower.startsWith('assets/decorations/'))) {
+      return '${trimmed.substring(0, trimmed.length - 4)}.webp';
+    }
+    if (lower == 'assets/decorations/corner_mandala.webp' ||
+        lower == 'assets/decorations/corner_mandala.png') {
+      return 'assets/decorations/card_right_design.webp';
+    }
+    return trimmed;
   }
 
   /// Maps a deity name to its own portrait only — never another god's image.
@@ -304,9 +325,16 @@ class MandirTheme {
         return 'assets/bhakti/golu_devta.webp';
       case 'Mahasu Devta':
         return 'assets/bhakti/mahasu_devta.webp';
+      case 'Maa Baglamukhi':
+      case 'Baglamukhi':
+      case 'Goddess Baglamukhi':
+        return 'assets/bhakti/baglamukhi.webp';
       default:
         // Case-insensitive & Devanagari fallback matching
         final clean = deity.trim().toLowerCase();
+        if (clean.contains('baglamukhi') || clean.contains('बगलामुखी')) {
+          return 'assets/bhakti/baglamukhi.webp';
+        }
         if (clean.contains('mahakal') || clean.contains('महाकाल')) return 'assets/bhakti/shiva.webp';
         if (clean.contains('khatu') || clean.contains('खाटू')) return 'assets/bhakti/khatu_shyam.webp';
         if ((clean.contains('ganga') && !clean.contains('gangadhar')) || clean.contains('गंगा')) {

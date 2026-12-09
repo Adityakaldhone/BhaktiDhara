@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -14,6 +15,7 @@ import '../domain/entities/app_remote_config.dart';
 import '../domain/entities/horoscope.dart';
 import '../features/mandir/screens/real_garbhagriha_screen.dart';
 import '../firebase_options.dart';
+import '../presentation/providers/panchang_provider.dart';
 import '../presentation/screens/altar_screen.dart';
 import '../presentation/screens/bhajan_screen.dart';
 import '../presentation/screens/deity_aarti_list_screen.dart';
@@ -74,6 +76,10 @@ class PushNotificationService {
   static String? _token;
   static Map<String, dynamic>? _pendingTap;
 
+  /// Invoked when notification permission is granted so scheduled local
+  /// reminders can populate immediately.
+  static VoidCallback? onPermissionGranted;
+
   static String? get token => _token;
 
   static bool get _supported =>
@@ -107,6 +113,11 @@ class PushNotificationService {
           } catch (_) {}
         },
       );
+      final launchDetails = await _local.getNotificationAppLaunchDetails();
+      final launchPayload = extractLaunchPayload(launchDetails);
+      if (launchPayload != null) {
+        _pendingTap ??= launchPayload;
+      }
       await _local
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
@@ -197,6 +208,9 @@ class PushNotificationService {
             _token!,
             enabled: _permissionGranted,
           );
+        }
+        if (_permissionGranted) {
+          onPermissionGranted?.call();
         }
         return _permissionGranted;
       } catch (e) {
@@ -321,19 +335,68 @@ class PushNotificationService {
       _pendingTap = data;
       return;
     }
+    if (data['route']?.toString() == 'panchang') {
+      final targetDate = parseLocalDate(data['date']?.toString());
+      if (targetDate != null) {
+        try {
+          ProviderScope.containerOf(
+            navigator.context,
+            listen: false,
+          ).read(selectedPanchangDateProvider.notifier).state = targetDate;
+        } catch (_) {}
+      }
+    }
     final screen = _screenFor(data);
     if (screen != null) {
       navigator.push(MaterialPageRoute(builder: (_) => screen));
     }
   }
 
+  /// Extracts JSON payload from a cold-launch [NotificationAppLaunchDetails].
+  @visibleForTesting
+  static Map<String, dynamic>? extractLaunchPayload(
+    NotificationAppLaunchDetails? details,
+  ) {
+    if (details == null || !details.didNotificationLaunchApp) return null;
+    final raw = details.notificationResponse?.payload;
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {}
+    return null;
+  }
+
+  /// Parses an ISO civil date string (`YYYY-MM-DD`) into a local midnight [DateTime].
+  @visibleForTesting
+  static DateTime? parseLocalDate(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    final parts = raw.trim().split('-');
+    if (parts.length != 3) return null;
+    final y = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    final d = int.tryParse(parts[2]);
+    if (y == null || m == null || d == null) return null;
+    final parsed = DateTime(y, m, d);
+    if (parsed.year != y || parsed.month != m || parsed.day != d) return null;
+    return parsed;
+  }
+
+  @visibleForTesting
+  static Widget? screenForData(Map<String, dynamic> data) => _screenFor(data);
+
+  @visibleForTesting
+  static void handleTapForTest(Map<String, dynamic> data) => _handleTap(data);
+
   static Widget? _screenFor(Map<String, dynamic> data) {
     final config = BackendService.remoteConfig;
     switch (data['route']?.toString()) {
       case 'panchang':
-        return config.isEnabled(AppRemoteConfig.panchang)
-            ? const PanchangScreen()
-            : null;
+        if (!config.isEnabled(AppRemoteConfig.panchang)) return null;
+        return PanchangScreen(
+          focusField: data['focus']?.toString(),
+          initialDate: parseLocalDate(data['date']?.toString()),
+        );
       case 'jaap':
         return config.isEnabled(AppRemoteConfig.jaap)
             ? const JaapCounterScreen()

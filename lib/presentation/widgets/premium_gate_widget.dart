@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import '../providers/remote_config_provider.dart';
 import 'premium_blurred_gate.dart';
 
@@ -121,7 +121,7 @@ class _PremiumUnlockCard extends ConsumerWidget {
 
                   Text(
                     '🙏 भक्ती प्रीमियम',
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFFFFE680),
@@ -133,7 +133,7 @@ class _PremiumUnlockCard extends ConsumerWidget {
                   Text(
                     hint ?? 'संपूर्ण ज्ञान अनलॉक करा',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 14,
                       color: Colors.white.withValues(alpha: 0.92),
                       fontWeight: FontWeight.w500,
@@ -161,7 +161,7 @@ class _PremiumUnlockCard extends ConsumerWidget {
                         ),
                         Text(
                           '51 / महिना',
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: const Color(0xFF6B1A15),
@@ -174,7 +174,7 @@ class _PremiumUnlockCard extends ConsumerWidget {
 
                   Text(
                     'खाली टॅप करा • अनलॉक करा',
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 12,
                       color: Colors.white.withValues(alpha: 0.75),
                       letterSpacing: 0.8,

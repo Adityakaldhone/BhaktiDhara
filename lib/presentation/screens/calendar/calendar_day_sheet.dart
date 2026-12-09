@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:tithi_engine/tithi_engine.dart';
 
@@ -62,14 +62,14 @@ class CalendarDaySheet extends ConsumerWidget {
                   error: (e, _) => Center(
                     child: Text(
                       'Error: $e',
-                      style: GoogleFonts.mukta(color: MandirTheme.textMuted),
+                      style: AppFonts.mukta(color: MandirTheme.textMuted),
                     ),
                   ),
                   data: (snap) => snap == null
                       ? Center(
                           child: Text(
                             s.loading,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                                 color: MandirTheme.textMuted),
                           ),
                         )
@@ -124,7 +124,7 @@ class _SheetHeader extends StatelessWidget {
             child: Center(
               child: Text(
                 day,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
@@ -139,7 +139,7 @@ class _SheetHeader extends StatelessWidget {
               children: [
                 Text(
                   dayName,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 14,
                     color: MandirTheme.textMuted,
                     fontWeight: FontWeight.w500,
@@ -147,7 +147,7 @@ class _SheetHeader extends StatelessWidget {
                 ),
                 Text(
                   '$monthName $year',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                     color: MandirTheme.textDark,
@@ -281,7 +281,7 @@ class _SheetBody extends StatelessWidget {
         // Festivals
         Text(
           s.festivals,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 16,
             fontWeight: FontWeight.w700,
             color: MandirTheme.textDark,
@@ -291,7 +291,7 @@ class _SheetBody extends StatelessWidget {
         if (snapshot.observances.isEmpty)
           Text(
             s.noFestivals,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15,
               color: MandirTheme.textMuted,
             ),
@@ -379,7 +379,7 @@ class _InfoRow extends StatelessWidget {
           const SizedBox(width: 10),
           Text(
             label,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15,
               color: MandirTheme.textMuted,
               fontWeight: FontWeight.w500,
@@ -388,7 +388,7 @@ class _InfoRow extends StatelessWidget {
           const Spacer(),
           Text(
             value,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: valueColor ?? MandirTheme.textDark,
@@ -426,7 +426,7 @@ class _FestivalChip extends StatelessWidget {
           Expanded(
             child: Text(
               name,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: MandirTheme.cardTitle,

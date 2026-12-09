@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../data/datasources/balumama_songs_catalog.dart';
@@ -494,7 +494,7 @@ class _DeityCategoryBottomSheetState
                     children: [
                       Text(
                         sheetTitle,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.textDark,
@@ -506,7 +506,7 @@ class _DeityCategoryBottomSheetState
                       const SizedBox(height: 2),
                       Text(
                         sheetSubtitle,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                           color: MandirTheme.primarySaffron,
@@ -554,7 +554,7 @@ class _DeityCategoryBottomSheetState
                 ),
                 child: TextField(
                   controller: _searchController,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 14.5,
                     color: MandirTheme.textDark,
                   ),
@@ -562,7 +562,7 @@ class _DeityCategoryBottomSheetState
                     hintText: localeCode == 'mr'
                         ? 'शोधा...'
                         : (localeCode == 'hi' ? 'खोजें...' : 'Search...'),
-                    hintStyle: GoogleFonts.mukta(
+                    hintStyle: AppFonts.mukta(
                       fontSize: 14,
                       color: const Color(0xFF9E8B76),
                     ),
@@ -614,7 +614,7 @@ class _DeityCategoryBottomSheetState
                               : (localeCode == 'hi'
                                   ? 'कोई परिणाम नहीं मिला'
                                   : 'No results found'),
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 15,
                             color: const Color(0xFF8A5A2B),
                           ),
@@ -712,7 +712,7 @@ class _DeityCategoryBottomSheetState
                   alignment: Alignment.center,
                   child: Text(
                     '${index + 1}',
-                    style: GoogleFonts.cinzel(
+                    style: AppFonts.cinzel(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF8B2500),
@@ -728,7 +728,7 @@ class _DeityCategoryBottomSheetState
                     children: [
                       Text(
                         item.title,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.textDark,
@@ -741,7 +741,7 @@ class _DeityCategoryBottomSheetState
                         const SizedBox(height: 2),
                         Text(
                           item.firstVerse!,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 13,
                             color: const Color(0xFF6B4226),
                             fontStyle: FontStyle.italic,
@@ -753,7 +753,7 @@ class _DeityCategoryBottomSheetState
                         const SizedBox(height: 2),
                         Text(
                           item.subtitle!,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 12.5,
                             color: const Color(0xFF8A5A2B),
                           ),
@@ -813,7 +813,7 @@ class _DeityCategoryBottomSheetState
                                 'mr' => 'ऐका',
                                 _ => 'Listen',
                               },
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: const Color(0xFF8B2500),

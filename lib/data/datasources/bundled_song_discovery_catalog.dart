@@ -18,6 +18,7 @@ class _SongDiscoveryEntry {
     required this.deityHi,
     required this.deityMr,
     required this.titleHi,
+    this.titleEn,
     required this.tags,
     required this.accentColorHex,
     required this.deityEmoji,
@@ -33,6 +34,7 @@ class _SongDiscoveryEntry {
   final String deityHi;
   final String deityMr;
   final String titleHi;
+  final String? titleEn;
   final List<String> tags;
   final String accentColorHex;
   final String deityEmoji;
@@ -40,6 +42,21 @@ class _SongDiscoveryEntry {
 }
 
 const _ganeshEntries = <_SongDiscoveryEntry>[
+  // Language verified: Saregama Marathi recording sbt3XybBr0M
+  // ("अष्टविनायका तुझा महिमा कसा" by Anuradha Paudwal & Jaywant Kulkarni).
+  _SongDiscoveryEntry(
+    songId: 'ganesha_yt_13',
+    sourceCatalog: kGaneshaSongsCatalog,
+    deity: 'Lord Ganesha',
+    deityHi: 'श्री गणेश',
+    deityMr: 'श्री गणेश',
+    titleHi: 'अष्टविनायका तुझा महिमा कसा',
+    titleEn: 'Ashtavinayaka Tujha Mahima Kasa',
+    tags: ['Aarti', 'BhaktiGeet', 'Ganesha', 'Ashtavinayak'],
+    accentColorHex: '#F57C00',
+    deityEmoji: '🐘',
+    recordingLanguage: 'mr',
+  ),
   // Language verified: JioSaavn labels the Shraddha / T-Series track as Hindi
   // (Super Cassettes Industries, 1995); YouTube recording ocU6DlhHuuw matches.
   _SongDiscoveryEntry(
@@ -671,7 +688,7 @@ List<AartiItem> buildBundledSongDiscoveryCatalog(
       AartiItem(
         id: song.id,
         language: verifiedLanguage,
-        title: song.song,
+        title: entry.titleEn ?? song.song,
         titleHi: entry.titleHi,
         titleMr: entry.titleHi,
         deity: entry.deity,

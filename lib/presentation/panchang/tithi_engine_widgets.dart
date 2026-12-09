@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:tithi_engine/tithi_engine.dart';
 
 import '../../core/theme/theme.dart';
@@ -89,7 +89,7 @@ class PanchangEngineStatus extends StatelessWidget {
                 child: Text(
                   s.liveTithi(
                       '${names.pakshaShort(current.paksha)} ${names.tithi(current.tithiNumber)}'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 16.0,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF8D5A00),
@@ -128,7 +128,7 @@ class _Chip extends StatelessWidget {
           Flexible(
             child: Text(
               text,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 13.8,
                 fontWeight: FontWeight.w700,
                 color: color,
@@ -183,7 +183,7 @@ class UpcomingObservancesCard extends ConsumerWidget {
               Expanded(
                 child: Text(
                   s.upcomingTitle,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppFonts.plusJakartaSans(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: const Color(0xFF2C1E14),
@@ -196,7 +196,7 @@ class UpcomingObservancesCard extends ConsumerWidget {
           const SizedBox(height: 3),
           Text(
             s.upcomingHint,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppFonts.plusJakartaSans(
               fontSize: 13.5,
               fontWeight: FontWeight.w500,
               color: const Color(0xFF8C7565),
@@ -286,7 +286,7 @@ class UpcomingObservancesCard extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Text(
                       s.tithiFinder,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppFonts.plusJakartaSans(
                         fontSize: 15.2,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF8D3F1B),
@@ -346,7 +346,7 @@ class _ObservanceRow extends StatelessWidget {
                 children: [
                   Text(
                     _digits('${fd.date.day}', s.lang),
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppFonts.plusJakartaSans(
                       fontSize: 15.2,
                       fontWeight: FontWeight.w800,
                       color: const Color(0xFF6D3214),
@@ -355,7 +355,7 @@ class _ObservanceRow extends StatelessWidget {
                   ),
                   Text(
                     monthStr,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppFonts.plusJakartaSans(
                       fontSize: 11.0,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFF8C5332),
@@ -372,7 +372,7 @@ class _ObservanceRow extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppFonts.plusJakartaSans(
                       fontSize: 16.2,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF2C1E14),
@@ -382,7 +382,7 @@ class _ObservanceRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     fd.recurring ? '$tithi • ${s.monthly}' : tithi,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppFonts.plusJakartaSans(
                       fontSize: 13.2,
                       fontWeight: FontWeight.w500,
                       color: const Color(0xFF8C7565),
@@ -393,7 +393,7 @@ class _ObservanceRow extends StatelessWidget {
                     const SizedBox(height: 1),
                     Text(
                       muhurta!,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppFonts.plusJakartaSans(
                         fontSize: 12.8,
                         fontWeight: FontWeight.w600,
                         color: const Color(0xFFBA471A),
@@ -410,7 +410,7 @@ class _ObservanceRow extends StatelessWidget {
               children: [
                 Text(
                   s.inDays(days),
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppFonts.plusJakartaSans(
                     fontSize: 13.0,
                     fontWeight: FontWeight.w600,
                     color: const Color(0xFF8C7565),
@@ -515,7 +515,7 @@ class _TithiFinderSheetState extends ConsumerState<TithiFinderSheet> {
             const SizedBox(height: 12),
             Text(
               s.tithiFinder,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 23,
                 fontWeight: FontWeight.bold,
                 color: MandirTheme.textDark,
@@ -523,7 +523,7 @@ class _TithiFinderSheetState extends ConsumerState<TithiFinderSheet> {
             ),
             Text(
               '${s.finderHint}\n${s.monthSystemNote(system)} • ${city.localizedName(widget.lang)}',
-              style: GoogleFonts.mukta(fontSize: 14.8, color: MandirTheme.textMuted),
+              style: AppFonts.mukta(fontSize: 14.8, color: MandirTheme.textMuted),
             ),
             const SizedBox(height: 14),
             _label(s.finderMonth),
@@ -604,7 +604,7 @@ class _TithiFinderSheetState extends ConsumerState<TithiFinderSheet> {
                               child: Text(
                                 _digits('$_year', widget.lang),
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.mukta(
+                                style: AppFonts.mukta(
                                     fontSize: 18, fontWeight: FontWeight.bold),
                               ),
                             ),
@@ -628,7 +628,7 @@ class _TithiFinderSheetState extends ConsumerState<TithiFinderSheet> {
               _label(s.finderDates),
               if (found.regular.isEmpty)
                 Text(s.finderNone,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                         fontSize: 15.8, color: MandirTheme.textMuted))
               else
                 for (final d in found.regular)
@@ -664,7 +664,7 @@ class _TithiFinderSheetState extends ConsumerState<TithiFinderSheet> {
         padding: const EdgeInsets.only(bottom: 4),
         child: Text(
           text,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 15.8,
             fontWeight: FontWeight.w800,
             color: MandirTheme.primarySaffron,
@@ -720,7 +720,7 @@ class _ResultTile extends StatelessWidget {
             color: MandirTheme.primarySaffron),
         title: Text(
           engineDateLabel(date, lang, withYear: true),
-          style: GoogleFonts.mukta(fontSize: 17.8, fontWeight: FontWeight.bold),
+          style: AppFonts.mukta(fontSize: 17.8, fontWeight: FontWeight.bold),
         ),
         trailing: const Icon(Icons.chevron_right,
             color: MandirTheme.primarySaffron),

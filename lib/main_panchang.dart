@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/analytics/analytics_service.dart';
 import 'core/analytics/clarity_service.dart';
 import 'core/theme/theme.dart';
+import 'domain/entities/panchang_city.dart';
 import 'l10n/app_localizations.dart';
 import 'presentation/providers/horoscope_provider.dart';
 import 'presentation/providers/locale_provider.dart';
+import 'presentation/providers/panchang_provider.dart';
 import 'presentation/providers/premium_provider.dart';
 import 'presentation/providers/remote_config_provider.dart';
 import 'presentation/providers/subscription_provider.dart';
@@ -18,6 +20,8 @@ import 'presentation/widgets/remote_notices.dart';
 import 'services/admob_service.dart';
 import 'services/app_update_service.dart';
 import 'services/backend_service.dart';
+import 'services/panchang_city_storage.dart';
+import 'services/panchang_reminder_service.dart';
 import 'services/push_notification_service.dart';
 
 /// Entry point for the standalone "Sampurna Panchang & Rashifal" app.
@@ -79,9 +83,24 @@ class _SampurnaPanchangAppState extends ConsumerState<SampurnaPanchangApp>
 
       // 5. Eagerly initialize subscription & 7-day free trial state
       ref.read(subscriptionProvider);
+      final savedCity = await PanchangCityStorage.load();
+      if (mounted && ref.read(selectedPanchangCityProvider) == kDefaultCity) {
+        ref.read(selectedPanchangCityProvider.notifier).state = savedCity;
+      }
       await PushNotificationService.init();
       if (!mounted) return;
       _syncPushTopics();
+      PanchangReminderService.reapply(
+        lang: ref.read(localeProvider).languageCode,
+        city: ref.read(selectedPanchangCityProvider),
+      );
+      PushNotificationService.onPermissionGranted = () {
+        if (!mounted) return;
+        PanchangReminderService.reapply(
+          lang: ref.read(localeProvider).languageCode,
+          city: ref.read(selectedPanchangCityProvider),
+        );
+      };
       PushNotificationService.handlePendingTap();
 
       // 6. Google Play in-app update (staggered by 4s to prevent startup GMS Binder lock contention)
@@ -102,6 +121,12 @@ class _SampurnaPanchangAppState extends ConsumerState<SampurnaPanchangApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      if (mounted) {
+        PanchangReminderService.reapplyIfChanged(
+          lang: ref.read(localeProvider).languageCode,
+          city: ref.read(selectedPanchangCityProvider),
+        );
+      }
       ref.read(remoteConfigProvider.notifier).refresh();
       ref.invalidate(appVersionProvider);
       ref.invalidate(announcementsProvider);
@@ -123,7 +148,19 @@ class _SampurnaPanchangAppState extends ConsumerState<SampurnaPanchangApp>
   @override
   Widget build(BuildContext context) {
     final currentLocale = ref.watch(localeProvider);
-    ref.listen(localeProvider, (_, _) => _syncPushTopics());
+    ref.listen(localeProvider, (_, next) {
+      _syncPushTopics();
+      PanchangReminderService.reapply(
+        lang: next.languageCode,
+        city: ref.read(selectedPanchangCityProvider),
+      );
+    });
+    ref.listen(selectedPanchangCityProvider, (_, next) {
+      PanchangReminderService.reapply(
+        lang: ref.read(localeProvider).languageCode,
+        city: next,
+      );
+    });
     ref.listen(isPremiumProvider, (_, _) => _syncPushTopics());
     ref.listen(selectedRashiProvider, (_, _) => _syncPushTopics());
     ref.listen(morningReminderEnabledProvider, (_, _) => _syncPushTopics());

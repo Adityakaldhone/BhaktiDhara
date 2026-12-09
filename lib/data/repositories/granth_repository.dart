@@ -214,7 +214,15 @@ class GranthRepository {
   }
 
   /// Returns the streamable image URL for a given page number.
-  String getPothiPageUrl(String bookSlug, int pageNumber) {
-    return '$_baseUrl/api/v1/granth/books/$bookSlug/pothi/page/$pageNumber';
+  String getPothiPageUrl(
+    String bookSlug,
+    int pageNumber, {
+    String? pageToken,
+  }) {
+    final base = '$_baseUrl/api/v1/granth/books/$bookSlug/pothi/page/$pageNumber';
+    if (pageToken != null && pageToken.isNotEmpty) {
+      return '$base?token=${Uri.encodeQueryComponent(pageToken)}';
+    }
+    return base;
   }
 }

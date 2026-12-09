@@ -434,3 +434,86 @@ def test_home_search_telemetry_and_admin_analytics():
     html = client.get("/admin").text
     assert "/api/v1/admin/searches" in html
     assert "Unmatched Searches" in html
+
+
+def test_uninstall_timestamp_survives_reinstall():
+    import aiosqlite
+
+    device_id = "dev-reinstall-1"
+
+    def ping():
+        run(database.record_device_ping(
+            device_id=device_id,
+            platform="android",
+            app_version="1.0.4",
+            locale="mr",
+            is_vip=False,
+            user_name="Reinstall Devotee",
+            city="Nashik",
+            state="Maharashtra",
+            country="India",
+        ))
+
+    async def fetch():
+        async with aiosqlite.connect(database.DB_PATH) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute("SELECT * FROM devices WHERE device_id = ?", (device_id,)) as cur:
+                return await cur.fetchone()
+
+    ping()
+    run(database.save_push_token(device_id, "tok-reinstall-1", True, "android"))
+    run(database.delete_push_tokens(["tok-reinstall-1"]))
+
+    gone = run(fetch())
+    assert gone["uninstalled_at"]
+    assert gone["last_uninstalled_at"] == gone["uninstalled_at"]
+    assert (gone["reinstall_count"] or 0) == 0
+    first_stamp = gone["uninstalled_at"]
+
+    ping()
+    back = run(fetch())
+    assert back["uninstalled_at"] == ""
+    assert back["last_uninstalled_at"] == first_stamp
+    assert back["reinstalled_at"]
+    assert back["reinstall_count"] == 1
+
+    ping()
+    again = run(fetch())
+    assert again["reinstall_count"] == 1
+    assert again["last_uninstalled_at"] == first_stamp
+    assert again["reinstalled_at"] == back["reinstalled_at"]
+
+    client = TestClient(main.app)
+    headers = {"X-Admin-Secret": main.ADMIN_SECRET}
+    listed = client.get(
+        "/api/v1/admin/users?status=reinstalled&search=dev-reinstall-1", headers=headers
+    ).json()
+    match = [u for u in listed["users"] if u["deviceId"] == device_id]
+    assert len(match) == 1
+    assert match[0]["lastUninstalledAt"] == first_stamp
+    assert match[0]["uninstalledAt"] == ""
+    assert match[0]["reinstallCount"] == 1
+
+    still = client.get(
+        "/api/v1/admin/users?status=uninstalled&search=dev-reinstall-1", headers=headers
+    ).json()
+    assert all(u["deviceId"] != device_id for u in still["users"])
+
+    detail = client.get(f"/api/v1/admin/users/{device_id}", headers=headers).json()
+    assert any(e["name"] == "app_reinstall" and e["props"]["uninstalledAt"] == first_stamp for e in detail["events"])
+
+    run(database.save_push_token(device_id, "tok-reinstall-2", True, "android"))
+    run(database.delete_push_tokens(["tok-reinstall-2"]))
+    left = run(fetch())
+    assert left["uninstalled_at"]
+    assert left["last_uninstalled_at"] == left["uninstalled_at"]
+    assert left["last_uninstalled_at"] != first_stamp
+    assert left["reinstall_count"] == 1
+    assert left["reinstalled_at"] == back["reinstalled_at"]
+
+    ping()
+    returned = run(fetch())
+    assert returned["uninstalled_at"] == ""
+    assert returned["reinstall_count"] == 2
+    assert returned["last_uninstalled_at"] == left["uninstalled_at"]
+    run(database.delete_user(device_id))

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../jaap/jaap_colors.dart';
@@ -59,7 +59,7 @@ Future<SankalpChoice> showSankalpPurnaDialog(
                 Text(
                   strings.sankalpPurna,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.yatraOne(
+                  style: AppFonts.yatraOne(
                     fontSize: 36,
                     color: MandirTheme.secondaryMaroon,
                   ),
@@ -67,7 +67,7 @@ Future<SankalpChoice> showSankalpPurnaDialog(
                 if (streak > 0)
                   Text(
                     strings.streakDays(streak),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                       color: MandirTheme.primarySaffron,
@@ -79,7 +79,7 @@ Future<SankalpChoice> showSankalpPurnaDialog(
                     child: Text(
                       strings.milestoneReached(strings.compact(milestone)),
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
                         color: JaapColors.counterGold,
@@ -90,7 +90,7 @@ Future<SankalpChoice> showSankalpPurnaDialog(
                 Text(
                   strings.blessing,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 19,
                     fontWeight: FontWeight.w600,
                     color: MandirTheme.textDark,
@@ -107,7 +107,7 @@ Future<SankalpChoice> showSankalpPurnaDialog(
                     ),
                     child: Text(
                       strings.done,
-                      style: GoogleFonts.mukta(fontSize: 20, fontWeight: FontWeight.w800),
+                      style: AppFonts.mukta(fontSize: 20, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),
@@ -125,7 +125,7 @@ Future<SankalpChoice> showSankalpPurnaDialog(
                     ),
                     child: Text(
                       strings.keepChanting,
-                      style: GoogleFonts.mukta(fontSize: 19, fontWeight: FontWeight.w700),
+                      style: AppFonts.mukta(fontSize: 19, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),

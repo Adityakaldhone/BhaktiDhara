@@ -241,6 +241,7 @@ class GranthPothiInfo {
   final int totalPages;
   final int freePages;
   final List<GranthPothiSection> sections;
+  final String? pageToken;
 
   const GranthPothiInfo({
     required this.bookSlug,
@@ -252,6 +253,7 @@ class GranthPothiInfo {
     required this.totalPages,
     required this.freePages,
     required this.sections,
+    this.pageToken,
   });
 
   String titleFor(String lang) =>
@@ -296,6 +298,7 @@ class GranthPothiInfo {
           .whereType<Map<String, dynamic>>()
           .map((s) => GranthPothiSection.fromJson(s))
           .toList(),
+      pageToken: json['pageToken']?.toString(),
     );
   }
 }

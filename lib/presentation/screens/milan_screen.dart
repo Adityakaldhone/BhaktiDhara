@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../domain/entities/birth_profile.dart';
@@ -45,7 +45,7 @@ class _MilanScreenState extends ConsumerState<MilanScreen> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(SnackBar(
-          content: Text(ok ? s.downloaded : s.downloadFailed, style: GoogleFonts.mukta()),
+          content: Text(ok ? s.downloaded : s.downloadFailed, style: AppFonts.mukta()),
           behavior: SnackBarBehavior.floating,
         ));
     } catch (_) {
@@ -53,7 +53,7 @@ class _MilanScreenState extends ConsumerState<MilanScreen> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(SnackBar(
-          content: Text(s.downloadFailed, style: GoogleFonts.mukta()),
+          content: Text(s.downloadFailed, style: AppFonts.mukta()),
           behavior: SnackBarBehavior.floating,
         ));
     } finally {
@@ -129,7 +129,7 @@ class _MilanScreenState extends ConsumerState<MilanScreen> {
                           _girlId = t;
                         }),
                 icon: const Icon(Icons.swap_vert_rounded, size: 20),
-                label: Text(s.swap, style: GoogleFonts.mukta(fontWeight: FontWeight.w600)),
+                label: Text(s.swap, style: AppFonts.mukta(fontWeight: FontWeight.w600)),
                 style: TextButton.styleFrom(foregroundColor: MandirTheme.primarySaffron),
               ),
             ),
@@ -145,7 +145,7 @@ class _MilanScreenState extends ConsumerState<MilanScreen> {
               Text(
                 samePerson ? s.samePerson : s.pickBoth,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 15,
                   color: samePerson ? _red : MandirTheme.textMuted,
                   height: 1.4,
@@ -172,7 +172,7 @@ class _MilanScreenState extends ConsumerState<MilanScreen> {
                                 Text(
                                   s.title,
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.mukta(
+                                  style: AppFonts.mukta(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w800,
                                     color: MandirTheme.textDark,
@@ -182,7 +182,7 @@ class _MilanScreenState extends ConsumerState<MilanScreen> {
                                 Text(
                                   '${groom.name}  •  ${bride.name}',
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.mukta(
+                                  style: AppFonts.mukta(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
                                     color: MandirTheme.primarySaffron,
@@ -203,7 +203,7 @@ class _MilanScreenState extends ConsumerState<MilanScreen> {
                                 Text(
                                   'BhaktiDhara',
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.mukta(
+                                  style: AppFonts.mukta(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
                                     color: MandirTheme.primarySaffron,
@@ -231,7 +231,7 @@ class _MilanScreenState extends ConsumerState<MilanScreen> {
                               : const Icon(Icons.download_rounded),
                           label: Text(
                             s.download,
-                            style: GoogleFonts.mukta(fontSize: 16, fontWeight: FontWeight.w700),
+                            style: AppFonts.mukta(fontSize: 16, fontWeight: FontWeight.w700),
                           ),
                           style: FilledButton.styleFrom(
                             backgroundColor: MandirTheme.primarySaffron,
@@ -246,7 +246,7 @@ class _MilanScreenState extends ConsumerState<MilanScreen> {
                       Text(
                         s.disclaimer,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13,
                           color: MandirTheme.textMuted,
                           height: 1.35,
@@ -274,7 +274,7 @@ class _SectionTitle extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 10, left: 2),
         child: Text(
           text,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 19,
             fontWeight: FontWeight.w700,
             color: MandirTheme.textDark,
@@ -322,7 +322,7 @@ class _PersonSlot extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: MandirTheme.textMuted,
@@ -333,7 +333,7 @@ class _PersonSlot extends StatelessWidget {
                   p?.name ?? s.choose,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 17.5,
                     fontWeight: FontWeight.w700,
                     color: p == null ? MandirTheme.primarySaffron : MandirTheme.cardTitle,
@@ -343,7 +343,7 @@ class _PersonSlot extends StatelessWidget {
                 if (p != null)
                   Text(
                     '${s.fmt.date(p.birthLocal)} • ${s.fmt.time(p.birthLocal)}',
-                    style: GoogleFonts.mukta(fontSize: 13, color: MandirTheme.cardSubtitle),
+                    style: AppFonts.mukta(fontSize: 13, color: MandirTheme.cardSubtitle),
                   ),
               ],
             ),
@@ -393,7 +393,7 @@ class _ScoreCard extends StatelessWidget {
                     children: [
                       Text(
                         s.score(result.total),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
                           color: MandirTheme.textDark,
@@ -402,7 +402,7 @@ class _ScoreCard extends StatelessWidget {
                       ),
                       Text(
                         '/ ${s.fmt.num(36)}',
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: MandirTheme.textMuted,
@@ -422,7 +422,7 @@ class _ScoreCard extends StatelessWidget {
               children: [
                 Text(
                   s.verdict(result.verdict),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
                     color: color,
@@ -431,7 +431,7 @@ class _ScoreCard extends StatelessWidget {
                 ),
                 Text(
                   s.outOf36(result.total),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: MandirTheme.textDark,
@@ -440,7 +440,7 @@ class _ScoreCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   s.verdictNote(result.verdict),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 13.5,
                     color: MandirTheme.cardSubtitle,
                     height: 1.35,
@@ -480,7 +480,7 @@ class _KootaCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     s.gunas,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                       color: MandirTheme.textDark,
@@ -489,7 +489,7 @@ class _KootaCard extends StatelessWidget {
                 ),
                 Text(
                   '${s.score(result.total)} / ${s.fmt.num(36)}',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                     color: _verdictColor(result.verdict),
@@ -531,7 +531,7 @@ class _KootaRow extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: s.kootaName(k.koota),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.cardTitle,
@@ -539,7 +539,7 @@ class _KootaRow extends StatelessWidget {
                       ),
                       TextSpan(
                         text: '  ${s.kootaMeaning(k.koota)}',
-                        style: GoogleFonts.mukta(fontSize: 13, color: MandirTheme.textMuted),
+                        style: AppFonts.mukta(fontSize: 13, color: MandirTheme.textMuted),
                       ),
                     ],
                   ),
@@ -548,7 +548,7 @@ class _KootaRow extends StatelessWidget {
                 Text(
                   '${s.groom}: ${s.kootaValue(k.koota, k.boy)}   •   '
                   '${s.bride}: ${s.kootaValue(k.koota, k.girl)}',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 13.5,
                     color: MandirTheme.cardSubtitle,
                     height: 1.3,
@@ -565,7 +565,7 @@ class _KootaRow extends StatelessWidget {
               children: [
                 Text(
                   '${s.score(k.score)}/${s.fmt.num(k.max)}',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: color,
@@ -617,7 +617,7 @@ class _DoshaCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           e.$1,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 16.5,
                             fontWeight: FontWeight.w700,
                             color: MandirTheme.cardTitle,
@@ -633,7 +633,7 @@ class _DoshaCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     e.$2,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 13.5,
                       color: MandirTheme.cardSubtitle,
                       height: 1.35,
@@ -676,7 +676,7 @@ class _ManglikCard extends StatelessWidget {
                     '$role • ${p.name}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: MandirTheme.cardTitle,
@@ -684,7 +684,7 @@ class _ManglikCard extends StatelessWidget {
                   ),
                   Text(
                     s.marsHouses(m),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 13,
                       color: MandirTheme.textMuted,
                       height: 1.3,
@@ -739,7 +739,7 @@ class _Pill extends StatelessWidget {
         ),
         child: Text(
           text,
-          style: GoogleFonts.mukta(fontSize: 13, fontWeight: FontWeight.w700, color: color),
+          style: AppFonts.mukta(fontSize: 13, fontWeight: FontWeight.w700, color: color),
         ),
       );
 }
@@ -763,7 +763,7 @@ class _StatusLine extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: MandirTheme.textDark,
@@ -813,7 +813,7 @@ class _ProfilePickerSheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(22, 14, 22, 6),
             child: Text(
               '$title — ${s.choose}',
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
                 color: MandirTheme.textDark,
@@ -827,7 +827,7 @@ class _ProfilePickerSheet extends StatelessWidget {
                     child: Text(
                       s.noSaved,
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.mukta(fontSize: 15, color: MandirTheme.textMuted),
+                      style: AppFonts.mukta(fontSize: 15, color: MandirTheme.textMuted),
                     ),
                   )
                 : ListView.separated(
@@ -844,7 +844,7 @@ class _ProfilePickerSheet extends StatelessWidget {
                           backgroundColor: MandirTheme.primarySaffron.withValues(alpha: 0.1),
                           child: Text(
                             p.name.characters.first.toUpperCase(),
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontWeight: FontWeight.w700,
                               color: MandirTheme.primarySaffron,
                             ),
@@ -852,7 +852,7 @@ class _ProfilePickerSheet extends StatelessWidget {
                         ),
                         title: Text(
                           p.name,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 16.5,
                             fontWeight: FontWeight.w700,
                             color: MandirTheme.textDark,
@@ -860,7 +860,7 @@ class _ProfilePickerSheet extends StatelessWidget {
                         ),
                         subtitle: Text(
                           '${s.fmt.date(p.birthLocal)} • ${p.place.name}',
-                          style: GoogleFonts.mukta(fontSize: 13.5, color: MandirTheme.textMuted),
+                          style: AppFonts.mukta(fontSize: 13.5, color: MandirTheme.textMuted),
                         ),
                         trailing: selected
                             ? const Icon(Icons.check_circle_rounded,
@@ -884,7 +884,7 @@ class _ProfilePickerSheet extends StatelessWidget {
                 icon: const Icon(Icons.add_circle_outline_rounded),
                 label: Text(
                   s.fmt.newKundali,
-                  style: GoogleFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700),
+                  style: AppFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
                 style: FilledButton.styleFrom(
                   backgroundColor: MandirTheme.primarySaffron,

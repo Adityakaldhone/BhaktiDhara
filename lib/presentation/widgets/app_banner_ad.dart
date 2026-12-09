@@ -13,9 +13,13 @@ import '../../services/app_open_ad_service.dart';
 import '../../services/rewarded_interstitial_ad_service.dart';
 import '../providers/ads_provider.dart';
 
-/// Banner ad widget that waits for AdMob SDK initialization, avoids loading
-/// underneath a full-screen App Open ad, retries transient load failures, and
+/// Banner ad widget that waits for AdMob SDK initialization, loads only while
+/// this placement is actually on screen, retries transient load failures, and
 /// collapses to zero size for VIP users or while loading.
+///
+/// Hidden banners are disposed. AdMob refreshes a live banner about once a
+/// minute, and a refresh behind the Mandir or another tab is a request that
+/// never becomes an impression.
 class AppBannerAd extends ConsumerStatefulWidget {
   const AppBannerAd({
     super.key,
@@ -54,10 +58,21 @@ class _AppBannerAdState extends ConsumerState<AppBannerAd>
   BannerAd? _ad;
   bool _loaded = false;
   bool _loading = false;
+  bool _visibilityArmed = false;
+  bool _routeVisible = true;
+  bool _holdingAd = false;
   int _loadToken = 0;
   int _retryAttempt = 0;
   Timer? _retryTimer;
   Timer? _initialDelayTimer;
+
+  bool _wantsAd() {
+    return _visibilityArmed &&
+        _routeVisible &&
+        ref.read(showAdsProvider) &&
+        !AppOpenAdService.instance.isShowing &&
+        !RewardedInterstitialAdService.instance.isShowing;
+  }
 
   @override
   void initState() {
@@ -69,10 +84,10 @@ class _AppBannerAdState extends ConsumerState<AppBannerAd>
       if (!mounted) return;
       if (widget.initialDelay > Duration.zero && !AdMobService.instance.isInitialized) {
         _initialDelayTimer = Timer(widget.initialDelay, () {
-          if (mounted) _scheduleLoad();
+          if (mounted) setState(() => _visibilityArmed = true);
         });
       } else {
-        _scheduleLoad();
+        setState(() => _visibilityArmed = true);
       }
     });
   }
@@ -84,8 +99,9 @@ class _AppBannerAdState extends ConsumerState<AppBannerAd>
         oldWidget.adaptive != widget.adaptive) {
       _disposeAd();
       _retryAttempt = 0;
+      _holdingAd = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _scheduleLoad();
+        if (mounted) _applyVisibility();
       });
     }
   }
@@ -96,21 +112,34 @@ class _AppBannerAdState extends ConsumerState<AppBannerAd>
         mounted &&
         _ad == null &&
         !_loading &&
-        ref.read(showAdsProvider)) {
+        _wantsAd()) {
       _retryAttempt = 0;
       _scheduleLoad();
     }
   }
 
   void _onFullScreenAdChanged() {
-    if (!AppOpenAdService.instance.isShowing &&
-        !RewardedInterstitialAdService.instance.isShowing &&
-        mounted &&
-        _ad == null &&
-        !_loading &&
-        ref.read(showAdsProvider)) {
-      _scheduleLoad();
+    if (mounted) _applyVisibility();
+  }
+
+  /// Loads while this banner is the visible route and tab, and drops the ad
+  /// as soon as another screen covers it so AdMob stops refreshing it.
+  void _applyVisibility() {
+    if (!mounted || !_visibilityArmed) return;
+    final wants = _wantsAd();
+    if (wants == _holdingAd) {
+      if (wants && _ad == null && !_loading) _scheduleLoad();
+      return;
     }
+    _holdingAd = wants;
+    if (wants) {
+      _retryAttempt = 0;
+      _scheduleLoad();
+      return;
+    }
+    final hadAd = _loaded;
+    _disposeAd();
+    if (hadAd && mounted) setState(() {});
   }
 
   void _scheduleLoad() {
@@ -217,7 +246,7 @@ class _AppBannerAdState extends ConsumerState<AppBannerAd>
   void _scheduleRetry() {
     if (!mounted ||
         _retryAttempt >= _retryDelays.length ||
-        !ref.read(showAdsProvider)) {
+        !_wantsAd()) {
       return;
     }
     final delay = _retryDelays[_retryAttempt++];
@@ -250,17 +279,28 @@ class _AppBannerAdState extends ConsumerState<AppBannerAd>
 
   @override
   Widget build(BuildContext context) {
+    final showAds = ref.watch(showAdsProvider);
     ref.listen<bool>(showAdsProvider, (prev, next) {
-      if (!next) {
-        if (mounted) setState(_disposeAd);
-      } else if (_ad == null && !_loading) {
-        _retryAttempt = 0;
-        _scheduleLoad();
-      }
+      if (prev == next) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _applyVisibility();
+      });
     });
 
+    _routeVisible = TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    final wants = _visibilityArmed &&
+        _routeVisible &&
+        showAds &&
+        !AppOpenAdService.instance.isShowing &&
+        !RewardedInterstitialAdService.instance.isShowing;
+    if (_visibilityArmed && wants != _holdingAd) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _applyVisibility();
+      });
+    }
+
     final ad = _ad;
-    final showAds = ref.watch(showAdsProvider);
     if (!_loaded || ad == null || !showAds) {
       return const SizedBox.shrink();
     }

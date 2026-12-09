@@ -104,6 +104,7 @@ class _JaapBackgroundState extends State<JaapBackground>
                 child: Image.asset(
                   MandirTheme.getDeityImageAsset(widget.deity),
                   height: size.height * 0.38,
+                  cacheHeight: 420,
                   fit: BoxFit.contain,
                   opacity: const AlwaysStoppedAnimation(0.11),
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../../core/theme/motion.dart';
 import '../../../core/theme/theme.dart';
@@ -182,7 +182,7 @@ class _DeityPickerSheetState extends ConsumerState<_DeityPickerSheet> {
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 20,
                               height: 1.15,
                               fontWeight: FontWeight.w800,
@@ -198,7 +198,7 @@ class _DeityPickerSheetState extends ConsumerState<_DeityPickerSheet> {
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
                               color: MandirTheme.textMuted,
@@ -278,7 +278,7 @@ class _DeityPickerSheetState extends ConsumerState<_DeityPickerSheet> {
                       Expanded(
                         child: TextField(
                           controller: _searchController,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: MandirTheme.textDark,
@@ -291,7 +291,7 @@ class _DeityPickerSheetState extends ConsumerState<_DeityPickerSheet> {
                               hi: 'देवता खोजें...',
                               mr: 'दैवत शोधा...',
                             ),
-                            hintStyle: GoogleFonts.mukta(
+                            hintStyle: AppFonts.mukta(
                               fontSize: 14.5,
                               color: MandirTheme.textMuted,
                             ),
@@ -448,7 +448,7 @@ class _DeityPickerSheetState extends ConsumerState<_DeityPickerSheet> {
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                                 color: MandirTheme.secondaryMaroon,
@@ -515,7 +515,7 @@ class _EmptySearch extends StatelessWidget {
                 mr: '"$query" साठी कोणतेही दैवत आढळले नाही',
               ),
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 16.5,
                 fontWeight: FontWeight.w700,
                 color: MandirTheme.secondaryMaroon,
@@ -544,7 +544,7 @@ class _EmptySearch extends StatelessWidget {
                   hi: '"$query" जोड़ने का अनुरोध करें 🙏',
                   mr: '"$query" जोडण्याची विनंती करा 🙏',
                 ),
-                style: GoogleFonts.mukta(fontWeight: FontWeight.w700),
+                style: AppFonts.mukta(fontWeight: FontWeight.w700),
               ),
             ),
           ],
@@ -648,7 +648,7 @@ class _DeityCard extends StatelessWidget {
                       maxLines: 2,
                       textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 13,
                         height: 1.12,
                         fontWeight: selected
@@ -679,7 +679,7 @@ class _DeityCard extends StatelessWidget {
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 9.5,
                             height: 1.15,
                             fontWeight: FontWeight.w800,

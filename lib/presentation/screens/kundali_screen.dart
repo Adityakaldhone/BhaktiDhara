@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../domain/entities/birth_profile.dart';
@@ -40,7 +40,7 @@ class KundaliScreen extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       s.newKundali,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -54,7 +54,7 @@ class KundaliScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             Text(
               s.savedKundalis,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
                 color: MandirTheme.textDark,
@@ -71,7 +71,7 @@ class KundaliScreen extends ConsumerWidget {
             else if (profiles.isEmpty)
               Text(
                 s.emptySaved,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 15,
                   color: MandirTheme.textMuted,
                   height: 1.4,
@@ -98,17 +98,17 @@ Future<bool> confirmDeleteKundali(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: MandirTheme.surfaceWhite,
-      content: Text(s.deleteConfirm(name), style: GoogleFonts.mukta(fontSize: 16)),
+      content: Text(s.deleteConfirm(name), style: AppFonts.mukta(fontSize: 16)),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: Text(s.cancel, style: GoogleFonts.mukta(color: MandirTheme.textMuted)),
+          child: Text(s.cancel, style: AppFonts.mukta(color: MandirTheme.textMuted)),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(
             s.delete,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               color: MandirTheme.primarySaffron,
               fontWeight: FontWeight.w700,
             ),
@@ -180,7 +180,7 @@ class _ProfileCard extends ConsumerWidget {
                       ),
                       child: Text(
                         profile.name.characters.first.toUpperCase(),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.primarySaffron,
@@ -195,7 +195,7 @@ class _ProfileCard extends ConsumerWidget {
                         children: [
                           Text(
                             profile.name,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
                               color: MandirTheme.cardTitle,
@@ -204,7 +204,7 @@ class _ProfileCard extends ConsumerWidget {
                           ),
                           Text(
                             '${s.date(profile.birthLocal)} • ${s.time(profile.birthLocal)}',
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 13.5,
                               color: MandirTheme.cardSubtitle,
                             ),
@@ -213,7 +213,7 @@ class _ProfileCard extends ConsumerWidget {
                             profile.place.label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 13.5,
                               color: MandirTheme.textMuted,
                             ),
@@ -266,7 +266,7 @@ class KundaliHeader extends StatelessWidget {
           ),
         Text(
           title,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 30,
             fontWeight: FontWeight.w800,
             color: MandirTheme.textDark,
@@ -276,7 +276,7 @@ class KundaliHeader extends StatelessWidget {
         if (subtitle != null)
           Text(
             subtitle!,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15,
               fontWeight: FontWeight.w500,
               color: MandirTheme.textMuted,

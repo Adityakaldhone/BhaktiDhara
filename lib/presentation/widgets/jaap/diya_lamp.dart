@@ -71,6 +71,7 @@ class _DiyaLampState extends State<DiyaLamp>
       _diyaAsset,
       width: widget.size,
       height: widget.size,
+      cacheWidth: (widget.size * 3).round().clamp(64, 256),
       fit: BoxFit.contain,
       errorBuilder: (_, _, _) => Text(
         '🪔',

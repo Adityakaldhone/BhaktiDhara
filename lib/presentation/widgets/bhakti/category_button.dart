@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../../domain/entities/bhakti_deity.dart';
 
@@ -39,7 +39,7 @@ class _BhaktiCategoryButtonState extends State<BhaktiCategoryButton> {
     if (widget.category == BhaktiCategory.mantra) {
       return Text(
         'ॐ',
-        style: GoogleFonts.notoSansDevanagari(
+        style: AppFonts.notoSansDevanagari(
           fontSize: iconSize * 0.95,
           height: 1.0,
           fontWeight: FontWeight.w700,
@@ -116,7 +116,7 @@ class _BhaktiCategoryButtonState extends State<BhaktiCategoryButton> {
                     child: Text(
                       widget.category.label(widget.localeCode),
                       maxLines: 1,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: size * 0.2,
                         height: 1.1,
                         fontWeight: FontWeight.w700,

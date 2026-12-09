@@ -175,7 +175,7 @@ void main() {
 
   group('2. Sacred Collection (filteredCatalogProvider) Ishta-first ordering', () {
     test(
-      'keeps an admin pin ahead of Ishta and moves an unpinned Ishta to the front of the rest',
+      'on Tuesday leads with Hanuman, then Ishta, Ganesh, and the unpromoted rest',
       () async {
         final catalog = [
           _aartiItem(id: 'ganesh_a1', deity: 'Lord Ganesha'),
@@ -198,6 +198,10 @@ void main() {
             ),
             aartiCatalogProvider.overrideWith((ref) async => catalog),
             sacredTopDeitiesProvider.overrideWithValue(const ['Lord Vitthal']),
+            // Tuesday 8 Dec 2026, 8:00 AM.
+            deityAffinityClockProvider.overrideWithValue(
+              () => DateTime(2026, 12, 8, 8),
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -205,20 +209,20 @@ void main() {
         // Wait for catalog load.
         await container.read(aartiCatalogProvider.future);
 
-        // No saved Ishta: admin pin (Shiva) -> affinity (Vitthal) -> rest (Ganesh, Hanuman).
+        // No saved Ishta: Tuesday Hanuman, then Ganesh, then pin (Shiva), then affinity (Vitthal).
         expect(
           container
               .read(filteredCatalogProvider)
               .requireValue
               .map((i) => i.deity)
               .toList(),
-          ['Lord Shiva', 'Lord Vitthal', 'Lord Ganesha', 'Lord Hanuman'],
+          ['Lord Hanuman', 'Lord Ganesha', 'Lord Shiva', 'Lord Vitthal'],
         );
         final favsBefore = List<String>.from(
           container.read(aartiFavoritesProvider),
         );
 
-        // Hanuman is not admin-pinned, so it leads the rest and Shiva's pin stays first.
+        // Hanuman is already the Tuesday lead, so a Hanuman Ishta is not repeated.
         await container
             .read(ishtaDevtaProvider.notifier)
             .select('Lord Hanuman', source: 'test');
@@ -228,10 +232,10 @@ void main() {
               .requireValue
               .map((i) => i.deity)
               .toList(),
-          ['Lord Shiva', 'Lord Hanuman', 'Lord Vitthal', 'Lord Ganesha'],
+          ['Lord Hanuman', 'Lord Ganesha', 'Lord Shiva', 'Lord Vitthal'],
         );
 
-        // An Ishta that is itself the admin pin stays where the catalog placed it.
+        // Shiva Ishta sits after Tuesday's Hanuman and ahead of Ganesh.
         await container
             .read(ishtaDevtaProvider.notifier)
             .select('Lord Shiva', source: 'test');
@@ -241,7 +245,7 @@ void main() {
               .requireValue
               .map((i) => i.deity)
               .toList(),
-          ['Lord Shiva', 'Lord Vitthal', 'Lord Ganesha', 'Lord Hanuman'],
+          ['Lord Hanuman', 'Lord Shiva', 'Lord Ganesha', 'Lord Vitthal'],
         );
 
         // Does not alter Nitya pins or admin sort map.
@@ -270,6 +274,10 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             aartiCatalogProvider.overrideWith((ref) async => catalog),
+            // Sunday: the day's deities are not in this catalog, so Ishta leads.
+            deityAffinityClockProvider.overrideWithValue(
+              () => DateTime(2026, 12, 6, 12),
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -374,6 +382,9 @@ void main() {
             ),
             aartiCatalogProvider.overrideWith(
               (ref) async => [baselineAarti, remoteAarti],
+            ),
+            deityAffinityClockProvider.overrideWithValue(
+              () => DateTime(2026, 12, 6, 12),
             ),
           ],
         );

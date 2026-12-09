@@ -4,7 +4,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
@@ -577,7 +577,7 @@ class _BhaktiVoiceModalState extends ConsumerState<BhaktiVoiceModal>
                               ),
                               child: Text(
                                 'भक्ती AI',
-                                style: GoogleFonts.mukta(
+                                style: AppFonts.mukta(
                                   color: const Color(0xFFFFB74D),
                                   fontWeight: FontWeight.w700,
                                   fontSize: 14,
@@ -587,7 +587,7 @@ class _BhaktiVoiceModalState extends ConsumerState<BhaktiVoiceModal>
                             const SizedBox(width: 8),
                             Text(
                               'Voice Assistant',
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 color: Colors.white70,
                                 fontSize: 14,
                               ),
@@ -727,7 +727,7 @@ class _BhaktiVoiceModalState extends ConsumerState<BhaktiVoiceModal>
                     // Status Caption
                     Text(
                       caption,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         color: const Color(0xFFFFB74D),
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -750,7 +750,7 @@ class _BhaktiVoiceModalState extends ConsumerState<BhaktiVoiceModal>
                             ? _recognizedTranscript
                             : _activeMessage,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           color: Colors.white.withValues(alpha: 0.95),
                           fontSize: 18,
                           fontWeight: FontWeight.w500,
@@ -765,7 +765,7 @@ class _BhaktiVoiceModalState extends ConsumerState<BhaktiVoiceModal>
                     Text(
                       'टॅप करा आणि बोला: "कुंभ राशीचे भविष्य", "आजचा राहुकाळ", "सुखकर्ता आरती"',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         color: Colors.white38,
                         fontSize: 12,
                       ),

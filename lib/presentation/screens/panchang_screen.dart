@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/theme.dart';
@@ -12,6 +12,7 @@ import '../../domain/entities/panchang.dart';
 import '../../domain/entities/panchang_city.dart';
 import '../../domain/logic/panchang_timing.dart';
 import '../../services/backend_service.dart';
+import '../../services/panchang_city_storage.dart';
 import '../../services/rewarded_interstitial_ad_service.dart';
 import '../../services/tithi_engine_names.dart';
 import '../../services/tithi_engine_service.dart';
@@ -21,6 +22,7 @@ import '../providers/ads_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/panchang_provider.dart';
 import '../widgets/language_dropdown.dart';
+import '../widgets/nitya_pin_sheet.dart';
 
 /// Redesigned Daily Vedic Panchang Screen
 /// Matches the reference UI mockup with:
@@ -35,7 +37,10 @@ class PanchangScreen extends ConsumerStatefulWidget {
   /// Optional voice deep-link: tithi, nakshatra, rahu_kaal, muhurat, sunrise, sunset.
   final String? focusField;
 
-  const PanchangScreen({super.key, this.focusField});
+  /// Optional explicit date (e.g. from a Panchang observance notification tap).
+  final DateTime? initialDate;
+
+  const PanchangScreen({super.key, this.focusField, this.initialDate});
 
   @override
   ConsumerState<PanchangScreen> createState() => _PanchangScreenState();
@@ -49,6 +54,15 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
     super.initState();
     BackendService.trackEvent('panchang_open');
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final d = widget.initialDate;
+      if (d != null) {
+        ref.read(selectedPanchangDateProvider.notifier).state = DateTime(
+          d.year,
+          d.month,
+          d.day,
+        );
+      }
       ref.read(autoDetectLocationProvider);
       if (mounted) {
         RewardedInterstitialAdService.instance.showIfEligible(
@@ -59,6 +73,27 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
     _minuteTicker = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant PanchangScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = widget.initialDate;
+    final prev = oldWidget.initialDate;
+    if (next != null &&
+        (prev == null ||
+            next.year != prev.year ||
+            next.month != prev.month ||
+            next.day != prev.day)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(selectedPanchangDateProvider.notifier).state = DateTime(
+          next.year,
+          next.month,
+          next.day,
+        );
+      });
+    }
   }
 
   @override
@@ -157,7 +192,7 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
               Expanded(
                 child: Text(
                   hint,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppFonts.plusJakartaSans(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                     color: const Color(0xFF6D3214),
@@ -228,7 +263,7 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
           Text(
             s.loading,
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppFonts.plusJakartaSans(
               fontSize: 16,
               color: const Color(0xFF6D3214),
             ),
@@ -254,7 +289,7 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
             Text(
               s.loadError,
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppFonts.plusJakartaSans(
                 fontSize: 17,
                 color: const Color(0xFF2C1E14),
               ),
@@ -322,7 +357,7 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
           Center(
             child: Text(
               '॥ शुभं भवतु • सर्वं श्रीकृष्णार्पणमस्तु ॥',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppFonts.plusJakartaSans(
                 fontSize: 15.5,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF9E7B5A),
@@ -373,7 +408,7 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
               alignment: Alignment.centerLeft,
               child: Text(
                 s.title,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppFonts.plusJakartaSans(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF2C1E14),
@@ -384,7 +419,37 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
           ),
           const SizedBox(width: 8),
           const LanguageDropdown(),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
+          Consumer(
+            builder: (context, ref, _) {
+              final reminderOn = ref.watch(panchangReminderEnabledProvider);
+              return InkWell(
+                key: const Key('panchang-reminder-button'),
+                onTap: () => showAartiReminderSettingsSheet(context),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF7EFE4),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFEADBCE),
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Icon(
+                    reminderOn
+                        ? Icons.notifications_active_outlined
+                        : Icons.notifications_off_outlined,
+                    size: 19,
+                    color: const Color(0xFF6D3214),
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(width: 6),
           InkWell(
             onTap: () {
               _refresh();
@@ -398,8 +463,8 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
             },
             borderRadius: BorderRadius.circular(12),
             child: Container(
-              width: 38,
-              height: 38,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                 color: const Color(0xFFF7EFE4),
                 borderRadius: BorderRadius.circular(12),
@@ -467,7 +532,7 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
                     children: [
                       Text(
                         s.location,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppFonts.plusJakartaSans(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: const Color(0xFF8C7565),
@@ -475,7 +540,7 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
                       ),
                       Text(
                         '${currentCity.localizedName(langCode)} (${currentCity.stateOrCountry})',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppFonts.plusJakartaSans(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF2C1E14),
@@ -551,7 +616,7 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
                                 s.prev,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppFonts.plusJakartaSans(
                                   fontSize: 14.0,
                                   fontWeight: FontWeight.w700,
                                   color: const Color(0xFF5A3E2B),
@@ -589,7 +654,7 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
                             isToday
                                 ? s.today
                                 : DateFormat('dd MMM').format(selectedDate),
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppFonts.plusJakartaSans(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
@@ -621,7 +686,7 @@ class _PanchangScreenState extends ConsumerState<PanchangScreen> {
                                 s.next,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppFonts.plusJakartaSans(
                                   fontSize: 14.0,
                                   fontWeight: FontWeight.w700,
                                   color: const Color(0xFF5A3E2B),
@@ -704,7 +769,7 @@ class _SectionHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppFonts.plusJakartaSans(
               fontSize: 20,
               fontWeight: FontWeight.w800,
               color: const Color(0xFF2C1E14),
@@ -769,7 +834,7 @@ class _TodayCard extends StatelessWidget {
                     children: [
                       Text(
                         panchang.formattedDate,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppFonts.plusJakartaSans(
                           fontSize: 14.0,
                           fontWeight: FontWeight.w600,
                           color: const Color(0xFF8C6546),
@@ -778,7 +843,7 @@ class _TodayCard extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         '${panchang.maas} ${panchang.paksha}\n${panchang.tithi}',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppFonts.plusJakartaSans(
                           fontSize: 23,
                           fontWeight: FontWeight.w800,
                           color: const Color(0xFF2C1E14),
@@ -794,7 +859,7 @@ class _TodayCard extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 panchang.festivalName,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppFonts.plusJakartaSans(
                                   fontSize: 15.2,
                                   fontWeight: FontWeight.w700,
                                   color: const Color(0xFFBA471A),
@@ -841,7 +906,7 @@ class _TodayCard extends StatelessWidget {
                           : (s.lang == 'hi'
                               ? 'वर्तमान तिथि'
                               : 'Tithi right now'),
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppFonts.plusJakartaSans(
                         fontSize: 14.0,
                         fontWeight: FontWeight.w600,
                         color: const Color(0xFF8C6546),
@@ -858,7 +923,7 @@ class _TodayCard extends StatelessWidget {
                     textAlign: TextAlign.right,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppFonts.plusJakartaSans(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
                       color: const Color(0xFFBA471A),
@@ -876,7 +941,7 @@ class _TodayCard extends StatelessWidget {
                   : (s.lang == 'hi'
                       ? 'खगोलीय गणना: अयनांश: लाहिड़ी • निर्देशांक: ${panchang.cityName}'
                       : 'Astronomical calculation: Ayanamsha: Lahiri, Coordinates: ${panchang.cityName}'),
-              style: GoogleFonts.plusJakartaSans(
+              style: AppFonts.plusJakartaSans(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
                 color: const Color(0xFFA08875),
@@ -1076,7 +1141,7 @@ class _FullPanchangCard extends StatelessWidget {
   Widget _subHeader(String text) {
     return Text(
       text,
-      style: GoogleFonts.plusJakartaSans(
+      style: AppFonts.plusJakartaSans(
         fontSize: 16.2,
         fontWeight: FontWeight.w800,
         color: const Color(0xFF8D3F1B),
@@ -1109,7 +1174,7 @@ class _FullPanchangCard extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppFonts.plusJakartaSans(
                     fontSize: 16.0,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF2C1E14),
@@ -1120,7 +1185,7 @@ class _FullPanchangCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     meaning,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppFonts.plusJakartaSans(
                       fontSize: 13.0,
                       fontWeight: FontWeight.w500,
                       color: const Color(0xFF8C7565),
@@ -1140,7 +1205,7 @@ class _FullPanchangCard extends StatelessWidget {
                 Text(
                   value,
                   textAlign: TextAlign.end,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppFonts.plusJakartaSans(
                     fontSize: 16.0,
                     fontWeight: FontWeight.w800,
                     color: const Color(0xFF2C1E14),
@@ -1152,7 +1217,7 @@ class _FullPanchangCard extends StatelessWidget {
                   Text(
                     ends,
                     textAlign: TextAlign.end,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppFonts.plusJakartaSans(
                       fontSize: 13.0,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFFBA471A),
@@ -1220,7 +1285,7 @@ class _SunMoonCard extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppFonts.plusJakartaSans(
                         fontSize: 13.0,
                         fontWeight: FontWeight.w600,
                         color: const Color(0xFF8C7565),
@@ -1233,7 +1298,7 @@ class _SunMoonCard extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         value,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppFonts.plusJakartaSans(
                           fontSize: 17.0,
                           fontWeight: FontWeight.w800,
                           color: const Color(0xFF2C1E14),
@@ -1375,6 +1440,8 @@ class _PanchangCitySheetState extends ConsumerState<PanchangCitySheet> {
         requestPermission: true,
         forceGps: true,
       );
+      await PanchangCityStorage.clearManual();
+      await PanchangCityStorage.saveAuto(detected);
       ref.read(selectedPanchangCityProvider.notifier).state = detected;
       if (mounted) {
         Navigator.pop(context);
@@ -1445,7 +1512,7 @@ class _PanchangCitySheetState extends ConsumerState<PanchangCitySheet> {
                   Expanded(
                     child: Text(
                       s.selectCity,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: MandirTheme.textDark,
@@ -1494,7 +1561,7 @@ class _PanchangCitySheetState extends ConsumerState<PanchangCitySheet> {
                           children: [
                             Text(
                               s.useGps,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 17.0,
                                 fontWeight: FontWeight.bold,
                                 color: const Color(0xFF1B5E20),
@@ -1502,7 +1569,7 @@ class _PanchangCitySheetState extends ConsumerState<PanchangCitySheet> {
                             ),
                             Text(
                               s.useGpsHint,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 14.0,
                                 color: const Color(0xFF2E7D32),
                               ),
@@ -1594,7 +1661,7 @@ class _PanchangCitySheetState extends ConsumerState<PanchangCitySheet> {
                     ),
                     title: Text(
                       city.localizedName(widget.langCode),
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 18.5,
                         fontWeight:
                             isSelected ? FontWeight.bold : FontWeight.w600,
@@ -1605,7 +1672,7 @@ class _PanchangCitySheetState extends ConsumerState<PanchangCitySheet> {
                     ),
                     subtitle: Text(
                       '${city.stateOrCountry} • ${city.latitude.toStringAsFixed(2)}°N, ${city.longitude.toStringAsFixed(2)}°E',
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 14.5,
                         color: MandirTheme.textMuted,
                       ),
@@ -1618,6 +1685,7 @@ class _PanchangCitySheetState extends ConsumerState<PanchangCitySheet> {
                           )
                         : null,
                     onTap: () {
+                      PanchangCityStorage.saveManual(city);
                       ref.read(selectedPanchangCityProvider.notifier).state =
                           city;
                       Navigator.pop(context);

@@ -2,7 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/analytics/analytics_service.dart';
 import '../../core/theme/motion.dart';
@@ -66,7 +66,7 @@ class _GreetingsScreenState extends ConsumerState<GreetingsScreen> {
         titleSpacing: 4,
         title: Text(
           s.title,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 30,
             height: 1.1,
             fontWeight: FontWeight.w800,
@@ -85,7 +85,7 @@ class _GreetingsScreenState extends ConsumerState<GreetingsScreen> {
               padding: const EdgeInsets.fromLTRB(_gutter, 8, _gutter, 10),
               child: Text(
                 s.popularCategories,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 19,
                   height: 1.2,
                   fontWeight: FontWeight.w700,
@@ -221,7 +221,7 @@ class _CategoryChip extends StatelessWidget {
               AnimatedDefaultTextStyle(
                 duration: AppMotion.state,
                 curve: AppMotion.ease,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 13,
                   height: 1.2,
                   letterSpacing: 0.1,
@@ -480,7 +480,7 @@ class _Message extends StatelessWidget {
             Text(
               text,
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 16,
                 height: 1.45,
                 fontWeight: FontWeight.w500,
@@ -498,7 +498,7 @@ class _Message extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
                   elevation: 0,
                 ),
-                child: Text(action!, style: GoogleFonts.mukta(fontSize: 16, height: 1.2, fontWeight: FontWeight.w700)),
+                child: Text(action!, style: AppFonts.mukta(fontSize: 16, height: 1.2, fontWeight: FontWeight.w700)),
               ),
             ],
           ],

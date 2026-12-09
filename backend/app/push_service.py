@@ -16,6 +16,7 @@ ANDROID_CHANNEL_ID = "bhaktidhara_general"
 # Created by the app with the `mandir_bell` sound; Mandir pushes ring the temple bell.
 MANDIR_CHANNEL_ID = "akhand_jyot"
 MANDIR_SOUND = "mandir_bell"
+PUSH_SOUNDS = {"", "default", "mandir_bell"}
 MAX_CONCURRENT_SENDS = 20
 
 _credentials = None
@@ -96,6 +97,16 @@ def build_topic_target(audience: str, locale: str, platform: str) -> Dict[str, s
     return {"condition": " && ".join(f"'{t}' in topics" for t in topics)}
 
 
+def campaign_uses_mandir_bell(campaign: Dict[str, Any]) -> bool:
+    """Rings the temple bell for `mandir` campaigns unless `sound='default'` opts out."""
+    sound = (campaign.get("sound") or "").strip().lower()
+    if sound == "default":
+        return False
+    if sound == "mandir_bell":
+        return True
+    return campaign.get("route") == "mandir"
+
+
 def _build_message(campaign: Dict[str, Any], target: Dict[str, str]) -> Dict[str, Any]:
     data = {"campaignId": str(campaign["id"])}
     if campaign.get("route"):
@@ -114,7 +125,7 @@ def _build_message(campaign: Dict[str, Any], target: Dict[str, str]) -> Dict[str
     if image:
         notification["image"] = image
 
-    mandir = campaign.get("route") == "mandir"
+    mandir_bell = campaign_uses_mandir_bell(campaign)
     message: Dict[str, Any] = {
         **target,
         "notification": notification,
@@ -122,9 +133,9 @@ def _build_message(campaign: Dict[str, Any], target: Dict[str, str]) -> Dict[str
         "android": {
             "priority": "HIGH",
             "notification": {
-                "channel_id": MANDIR_CHANNEL_ID if mandir else ANDROID_CHANNEL_ID,
+                "channel_id": MANDIR_CHANNEL_ID if mandir_bell else ANDROID_CHANNEL_ID,
                 "color": "#FF9933",
-                "sound": MANDIR_SOUND if mandir else "default",
+                "sound": MANDIR_SOUND if mandir_bell else "default",
             },
         },
         "apns": {

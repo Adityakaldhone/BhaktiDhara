@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import 'package:url_launcher/url_launcher.dart';
@@ -36,21 +36,14 @@ import '../widgets/jaap/jaap_dashboard_card.dart';
 import '../widgets/premium_blurred_gate.dart';
 import '../widgets/remote_notices.dart';
 import '../widgets/remove_ads_card.dart';
+import '../widgets/nav_tab_icon.dart';
 import '../widgets/request_deity_section.dart';
-import 'bhandar_screen.dart';
-import 'deity_aarti_list_screen.dart';
-import 'horoscope_screen.dart';
-import 'more_screen.dart';
-import 'puja_book_screen.dart';
-import 'request_deity_aarti_screen.dart';
+import 'deferred_screens.dart';
 import '../../services/ad_units.dart';
 import '../../services/backend_service.dart';
 import '../../services/app_permission_service.dart';
 import '../../services/rewarded_interstitial_ad_service.dart';
 import '../providers/granth_providers.dart';
-import 'granth_chapter_list_screen.dart';
-import '../../features/voice_agent/presentation/widgets/floating_bhakti_orb.dart';
-import '../../features/voice_agent/presentation/widgets/bhakti_voice_modal.dart';
 
 /// Order must match the [IndexedStack] children in the dashboard.
 /// [mandir] never becomes the current tab: tapping it opens the Garbhagriha.
@@ -71,30 +64,30 @@ class MandirDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
-  static final _cardTitleStyle = GoogleFonts.notoSansDevanagari(
+  static final _cardTitleStyle = AppFonts.notoSansDevanagari(
     fontSize: 12.5,
     fontWeight: FontWeight.w700,
     color: MandirTheme.cardTitle,
     height: 1.12,
   );
-  static final _cardSubtitleStyle = GoogleFonts.notoSans(
+  static final _cardSubtitleStyle = AppFonts.notoSans(
     fontSize: 10.5,
     fontWeight: FontWeight.w500,
     color: MandirTheme.cardSubtitle,
     height: 1.12,
   );
   // Temporarily unused while the Read · Listen button is commented out in the 3-column grid.
-  // static final _cardButtonStyle = GoogleFonts.notoSans(
+  // static final _cardButtonStyle = AppFonts.notoSans(
   //   color: MandirTheme.cardButtonText,
   //   fontSize: 11.5,
   //   fontWeight: FontWeight.w600,
   // );
-  static final _chipSelectedStyle = GoogleFonts.mukta(
+  static final _chipSelectedStyle = AppFonts.mukta(
     fontSize: 14.5,
     fontWeight: FontWeight.w600,
     color: Colors.white,
   );
-  static final _chipUnselectedStyle = GoogleFonts.mukta(
+  static final _chipUnselectedStyle = AppFonts.mukta(
     fontSize: 14.5,
     fontWeight: FontWeight.w600,
     color: MandirTheme.textDark,
@@ -470,7 +463,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   void _openBook(GranthBook book) {
     _flushActiveSearchLog(ref.read(localeProvider).languageCode);
     final route = MaterialPageRoute<void>(
-      builder: (_) => GranthChapterListScreen(book: book),
+      builder: (_) => DeferredScreens.granthChapters(book),
     );
     _voiceResultRoute = route;
     Navigator.of(context).push(route);
@@ -480,8 +473,10 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     _flushActiveSearchLog(ref.read(localeProvider).languageCode);
     ref.read(recentDeitiesProvider.notifier).recordDeityOpened(item.deity);
     final route = MaterialPageRoute<void>(
-      builder: (_) =>
-          DeityAartiListScreen(deity: item.deity, initialItem: item),
+      builder: (_) => DeferredScreens.deityAartiList(
+        deity: item.deity,
+        initialItem: item,
+      ),
     );
     _voiceResultRoute = route;
     Navigator.of(context).push(route);
@@ -512,7 +507,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
       BackendService.trackEvent('home_puja_book');
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const PujaBookScreen()),
+        MaterialPageRoute(builder: (_) => DeferredScreens.pujaBook()),
       );
     }
 
@@ -564,7 +559,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 14.5,
                           height: 1.15,
                           fontWeight: FontWeight.w700,
@@ -586,7 +581,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   ),
                   child: Text(
                     cta,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 12,
                       height: 1.15,
                       fontWeight: FontWeight.w700,
@@ -647,7 +642,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                     children: [
                       Text(
                         title,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF3E1810),
@@ -657,7 +652,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: const Color(0xFF5D2D1E),
@@ -718,19 +713,19 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
             _DashTab.horoscope,
             _visitedTabs.contains(_DashTab.horoscope) &&
                     tabs.contains(_DashTab.horoscope)
-                ? const HoroscopeScreen()
+                ? DeferredScreens.horoscope()
                 : const SizedBox.shrink(),
           ),
           (
             _DashTab.bhandar,
             _visitedTabs.contains(_DashTab.bhandar)
-                ? const BhandarScreen()
+                ? DeferredScreens.bhandar()
                 : const SizedBox.shrink(),
           ),
           (
             _DashTab.more,
             _visitedTabs.contains(_DashTab.more)
-                ? const MoreScreen()
+                ? DeferredScreens.more()
                 : const SizedBox.shrink(),
           ),
         ])
@@ -796,7 +791,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
               content: Text(
                 msg,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
@@ -857,8 +852,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                     if (kEnableBhaktiAi) const SizedBox(height: 12),
                   ],
                   if (kEnableBhaktiAi)
-                    FloatingBhaktiOrb(
-                      onTap: () => BhaktiVoiceModal.show(context, ref),
+                    DeferredScreens.floatingVoiceOrb(
+                      () => DeferredScreens.showVoiceModal(context, ref),
                     ),
                 ],
               )
@@ -938,46 +933,91 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                       selectedItemColor: MandirTheme.primarySaffron,
                       unselectedItemColor: MandirTheme.textMuted,
                       iconSize: 26,
-                      selectedFontSize: 15,
-                      unselectedFontSize: 13.5,
-                      selectedLabelStyle: GoogleFonts.mukta(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                        height: 1.2,
-                      ),
-                      unselectedLabelStyle: GoogleFonts.mukta(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13.5,
-                        height: 1.2,
-                      ),
+                      // Labels are drawn inside [NavTabIcon] so a long word
+                      // can scale down instead of being cut off.
+                      showSelectedLabels: false,
+                      showUnselectedLabels: false,
+                      selectedFontSize: 0,
+                      unselectedFontSize: 0,
+                      selectedLabelStyle: const TextStyle(fontSize: 0, height: 1),
+                      unselectedLabelStyle: const TextStyle(fontSize: 0, height: 1),
                       items: [
                         for (final tab in tabs)
                           switch (tab) {
                             _DashTab.home => BottomNavigationBarItem(
-                              icon: const Icon(Icons.home_filled),
-                              label: l10n.navHome,
+                              icon: NavTabIcon(
+                                NavTabIcon.home,
+                                label: l10n.navHome,
+                                key: const Key('nav-tab-home'),
+                              ),
+                              activeIcon: NavTabIcon(
+                                NavTabIcon.home,
+                                label: l10n.navHome,
+                                active: true,
+                                key: const Key('nav-tab-home'),
+                              ),
+                              label: '',
+                              tooltip: l10n.navHome,
                             ),
                             _DashTab.mandir => BottomNavigationBarItem(
-                              icon: const Icon(Icons.temple_hindu_rounded),
-                              label: l10n.navMandir,
+                              icon: NavTabIcon(
+                                NavTabIcon.mandir,
+                                label: l10n.navMandir,
+                                key: const Key('nav-tab-mandir'),
+                              ),
+                              activeIcon: NavTabIcon(
+                                NavTabIcon.mandir,
+                                label: l10n.navMandir,
+                                active: true,
+                                key: const Key('nav-tab-mandir'),
+                              ),
+                              label: '',
+                              tooltip: l10n.navMandir,
                             ),
                             _DashTab.horoscope => BottomNavigationBarItem(
-                              icon: const Icon(Icons.auto_awesome),
-                              label: l10n.navHoroscope,
+                              icon: NavTabIcon(
+                                NavTabIcon.horoscope,
+                                label: l10n.navHoroscope,
+                                key: const Key('nav-tab-horoscope'),
+                              ),
+                              activeIcon: NavTabIcon(
+                                NavTabIcon.horoscope,
+                                label: l10n.navHoroscope,
+                                active: true,
+                                key: const Key('nav-tab-horoscope'),
+                              ),
+                              label: '',
+                              tooltip: l10n.navHoroscope,
                             ),
                             _DashTab.bhandar => BottomNavigationBarItem(
-                              icon: const Icon(Icons.spa_outlined),
-                              activeIcon: const Icon(Icons.spa_rounded),
-                              label: l10n.navBhandar,
+                              icon: NavTabIcon(
+                                NavTabIcon.bhandar,
+                                label: l10n.navBhandar,
+                                key: const Key('nav-tab-bhandar'),
+                              ),
+                              activeIcon: NavTabIcon(
+                                NavTabIcon.bhandar,
+                                label: l10n.navBhandar,
+                                active: true,
+                                key: const Key('nav-tab-bhandar'),
+                              ),
+                              label: '',
+                              tooltip: l10n.navBhandar,
                             ),
                             _DashTab.more => BottomNavigationBarItem(
-                              icon: const Icon(
-                                Icons.dashboard_customize_outlined,
+                              icon: NavTabIcon(
+                                NavTabIcon.more,
+                                label: l10n.navMore,
+                                key: const Key('nav-tab-more'),
                               ),
-                              activeIcon: const Icon(
-                                Icons.dashboard_customize_rounded,
+                              activeIcon: NavTabIcon(
+                                NavTabIcon.more,
+                                label: l10n.navMore,
+                                active: true,
+                                key: const Key('nav-tab-more'),
                               ),
-                              label: l10n.navMore,
+                              label: '',
+                              tooltip: l10n.navMore,
                             ),
                           },
                       ],
@@ -1341,7 +1381,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                           'mr' => 'नवीन देव किंवा आरती जोडा',
                           _ => 'Add Your Deity or Aarti',
                         },
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.secondaryMaroon,
@@ -1356,7 +1396,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                           'mr' => 'नाव पाठवा · २४ तासांत जोडून देऊ 🙏',
                           _ => 'Write name — added within 24 hours 🙏',
                         },
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                           color: MandirTheme.textDark,
@@ -1384,7 +1424,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                       'mr' => 'नाव लिहा',
                       _ => 'Write Name',
                     },
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -1408,7 +1448,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     _flushActiveSearchLog(ref.read(localeProvider).languageCode);
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => RequestDeityAartiScreen(
+        builder: (_) => DeferredScreens.requestDeityAarti(
           initialText: initialText,
           initialKind: initialKind,
           source: source,
@@ -1452,7 +1492,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                     })
                   : l10n.noAartiFound,
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
                 color: MandirTheme.textDark,
@@ -1467,7 +1507,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 _ => 'Don’t worry! We will add this aarti within 24 hours.',
               },
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14,
                 color: MandirTheme.textMuted,
               ),
@@ -1564,7 +1604,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                         : (localeCode == 'en'
                               ? 'Scriptures (${matches.length})'
                               : 'पवित्र ग्रंथ (${matches.length})'),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
                       color: MandirTheme.textDark,
@@ -1640,7 +1680,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                                       b.titleFor(localeCode),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.mukta(
+                                      style: AppFonts.mukta(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.bold,
                                         color: MandirTheme.textDark,
@@ -1651,7 +1691,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                                       b.subtitleFor(localeCode),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.mukta(
+                                      style: AppFonts.mukta(
                                         fontSize: 11,
                                         color: MandirTheme.primarySaffron,
                                         fontWeight: FontWeight.w600,
@@ -1715,7 +1755,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
               'भक्तिधारा',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.yatraOne(
+              style: AppFonts.yatraOne(
                 fontSize: 20.5,
                 color: MandirTheme.secondaryMaroon,
                 height: 1.0,
@@ -1765,7 +1805,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
               const SizedBox(width: 4),
               Text(
                 sub.isTrial ? 'TRIAL' : 'VIP',
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF5D120B),
@@ -1794,7 +1834,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
             const SizedBox(width: 4),
             Text(
               localeCode == 'en' ? 'VIP' : 'प्रीमियम',
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF8B1D18),
@@ -1850,7 +1890,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                         : (localeCode == 'hi'
                               ? 'भक्तिधारा वीआईपी सदस्य'
                               : 'भक्तिधारा व्हीआयपी सदस्य'),
-                    style: GoogleFonts.yatraOne(
+                    style: AppFonts.yatraOne(
                       fontSize: 20,
                       color: const Color(0xFF5D120B),
                     ),
@@ -1885,7 +1925,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                               : (localeCode == 'en'
                                     ? 'Annual VIP Plan'
                                     : 'वार्षिक व्हीआयपी योजना'),
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: const Color(0xFFFFD54F),
@@ -1902,7 +1942,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                           ),
                           child: Text(
                             localeCode == 'en' ? 'ACTIVE' : 'सक्रिय',
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
@@ -1916,7 +1956,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                       localeCode == 'en'
                           ? 'Valid until: $expiryFormatted'
                           : 'वैधता: $expiryFormatted',
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 13,
                         color: Colors.white.withValues(alpha: 0.9),
                       ),
@@ -1976,7 +2016,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                         : (localeCode == 'hi'
                               ? 'Google Play पर सदस्यता प्रबंधित / रद्द करें'
                               : 'Google Play वर सदस्यता व्यवस्थापित / रद्द करा'),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                     ),
@@ -1995,7 +2035,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                             ? 'ℹ️ ऑटो-पे रद्द करने या भुगतान बदलने के लिए Google Play में सदस्यता प्रबंधित करें। बिलिंग चक्र समाप्त होने तक आपकी वीआईपी सुविधाएं सक्रिय रहेंगी।'
                             : 'ℹ️ ऑटो-पे रद्द करण्यासाठी Google Play मध्ये सदस्यता व्यवस्थापित करा. बिलिंग सायकल संपेपर्यंत तुमचे व्हीआयपी सदस्यत्व सुरू राहील.'),
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 11.5,
                     color: MandirTheme.textMuted,
                     height: 1.3,
@@ -2022,7 +2062,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   ),
                   child: Text(
                     localeCode == 'en' ? 'View All Plans' : 'सर्व योजना पहा',
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                     ),
@@ -2043,7 +2083,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                       : (localeCode == 'hi'
                             ? 'सदस्यता नियम व नीतियां'
                             : 'सदस्यता नियम व धोरण'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12.5,
                     color: MandirTheme.textMuted,
                     decoration: TextDecoration.underline,
@@ -2067,7 +2107,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
           Expanded(
             child: Text(
               text,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF2C2416),
@@ -2125,7 +2165,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                         : (localeCode == 'hi'
                               ? 'सेटिंग्स व प्राथमिकताएं'
                               : 'सेटिंग्ज व प्राधान्ये'),
-                    style: GoogleFonts.yatraOne(
+                    style: AppFonts.yatraOne(
                       fontSize: 19,
                       color: const Color(0xFF5D120B),
                     ),
@@ -2178,7 +2218,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                                   : (localeCode == 'en'
                                         ? 'Upgrade to BhaktiDhara VIP'
                                         : 'भक्तिधारा व्हीआयपी व्हा'),
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: isPremium
@@ -2194,7 +2234,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                                   : (localeCode == 'en'
                                         ? 'View plans & offer terms • Cancel anytime'
                                         : 'प्लान व ऑफर अटी पहा • कधीही रद्द करा'),
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 12,
                                 color: isPremium
                                     ? Colors.white.withValues(alpha: 0.85)
@@ -2236,7 +2276,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   localeCode == 'en'
                       ? 'Restore Purchases'
                       : 'खरेदी पुनर्संचयित करा',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF2C2416),
@@ -2246,7 +2286,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   localeCode == 'en'
                       ? 'Sync Play Store or previous subscription'
                       : 'प्ले स्टोअर सदस्यता सिंक करा',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12,
                     color: MandirTheme.textMuted,
                   ),
@@ -2273,7 +2313,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                               : (localeCode == 'en'
                                     ? 'No active subscription found.'
                                     : 'कोणतीही सक्रिय सदस्यता आढळली नाही.'),
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
@@ -2307,7 +2347,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                       : (localeCode == 'hi'
                             ? 'सदस्यता प्रबंधित / रद्द करें'
                             : 'सदस्यता व्यवस्थापित / रद्द करा'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF2C2416),
@@ -2319,7 +2359,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                       : (localeCode == 'hi'
                             ? 'Google Play ऑटो-पे व रद्दीकरण'
                             : 'Google Play ऑटो-पे व रद्द करणे'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12,
                     color: MandirTheme.textMuted,
                   ),
@@ -2362,7 +2402,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                       : (localeCode == 'hi'
                             ? 'भक्तिधारा को रेटिंग दें'
                             : 'भक्तिधारा ला रेटिंग द्या'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF2C2416),
@@ -2374,7 +2414,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                       : (localeCode == 'hi'
                             ? 'Play Store पर अपना आशीर्वाद दें'
                             : 'Play Store वर तुमचा आशीर्वाद द्या'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12,
                     color: MandirTheme.textMuted,
                   ),
@@ -2412,7 +2452,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                       : (localeCode == 'hi'
                             ? 'नियम व शर्तें एवं सदस्यता नीति'
                             : 'वापर नियम व सदस्यता धोरण'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF2C2416),
@@ -2424,7 +2464,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                       : (localeCode == 'hi'
                             ? 'ट्रायल, स्वतः नवीनीकरण एवं रद्दीकरण नियम'
                             : 'ट्रायल, स्वयं-नूतनीकरण व रद्द करण्याचे नियम'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12,
                     color: MandirTheme.textMuted,
                   ),
@@ -2454,7 +2494,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 ),
                 title: Text(
                   localeCode == 'en' ? 'Privacy Policy' : 'गोपनीयता धोरण',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF2C2416),
@@ -2462,7 +2502,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 ),
                 subtitle: Text(
                   'Privacy-first • Zero tracking',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12,
                     color: MandirTheme.textMuted,
                   ),
@@ -2487,7 +2527,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 child: Text(
                   'BhaktiDhara Aarti Sangrah v1.2.3\nHetzner Mandir Cloud • Powered by Gemini AI',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 11,
                     color: MandirTheme.textMuted,
                     height: 1.3,
@@ -2596,7 +2636,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
           focusNode: _searchFocusNode,
           textInputAction: TextInputAction.search,
           textAlignVertical: TextAlignVertical.center,
-          style: GoogleFonts.notoSans(
+          style: AppFonts.notoSans(
             fontSize: 15,
             fontWeight: FontWeight.w500,
             color: MandirTheme.textDark,
@@ -2616,7 +2656,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
           },
           decoration: InputDecoration(
             hintText: l10n.searchHint,
-            hintStyle: GoogleFonts.notoSans(
+            hintStyle: AppFonts.notoSans(
               color: MandirTheme.textMuted,
               fontSize: 14,
               fontWeight: FontWeight.w400,
@@ -2659,9 +2699,13 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                   ),
                   tooltip: l10n.voiceSearch,
                   splashRadius: 18,
-                  onPressed: () => kEnableBhaktiAi
-                      ? BhaktiVoiceModal.show(context, ref)
-                      : _handleVoiceSearch(l10n, localeCode),
+                  onPressed: () {
+                    if (kEnableBhaktiAi) {
+                      DeferredScreens.showVoiceModal(context, ref);
+                    } else {
+                      _handleVoiceSearch(l10n, localeCode);
+                    }
+                  },
                 ),
                 const SizedBox(width: 4),
               ],
@@ -2815,7 +2859,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                     const SizedBox(height: 18),
                     Text(
                       l10n.voiceSearch,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         color: MandirTheme.textDark,
@@ -2824,7 +2868,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                     const SizedBox(height: 6),
                     Text(
                       isListeningNow ? l10n.listening : l10n.speakNow,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 16,
                         color: MandirTheme.primarySaffron,
                         fontWeight: FontWeight.w600,
@@ -2890,7 +2934,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                             ? recognizedQuery
                             : l10n.speakNow,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 19,
                           fontWeight: recognizedQuery.isNotEmpty
                               ? FontWeight.bold
@@ -3265,7 +3309,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
             SizedBox(width: compact ? 4 : 6),
             Text(
               '$labelPrefix: $currentLangName',
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: compact ? 13 : 15,
                 fontWeight: FontWeight.bold,
                 color: MandirTheme.secondaryMaroon,
@@ -3303,7 +3347,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
           const SizedBox(width: 10),
           Text(
             label,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 16,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
               color: isSelected

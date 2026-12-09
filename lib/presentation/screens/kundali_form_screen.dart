@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../domain/entities/birth_profile.dart';
@@ -104,7 +104,7 @@ class _KundaliFormScreenState extends ConsumerState<KundaliFormScreen> {
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(SnackBar(
-          content: Text(s.fillAll, style: GoogleFonts.mukta()),
+          content: Text(s.fillAll, style: AppFonts.mukta()),
           behavior: SnackBarBehavior.floating,
         ));
       return;
@@ -150,10 +150,10 @@ class _KundaliFormScreenState extends ConsumerState<KundaliFormScreen> {
             TextField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              style: GoogleFonts.mukta(fontSize: 17, color: MandirTheme.textDark),
+              style: AppFonts.mukta(fontSize: 17, color: MandirTheme.textDark),
               decoration: InputDecoration(
                 hintText: s.nameHint,
-                hintStyle: GoogleFonts.mukta(color: MandirTheme.textMuted),
+                hintStyle: AppFonts.mukta(color: MandirTheme.textMuted),
                 filled: true,
                 fillColor: MandirTheme.cardBackground,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -181,7 +181,7 @@ class _KundaliFormScreenState extends ConsumerState<KundaliFormScreen> {
             const SizedBox(height: 6),
             Text(
               s.timeTip,
-              style: GoogleFonts.mukta(fontSize: 13, color: MandirTheme.textMuted, height: 1.3),
+              style: AppFonts.mukta(fontSize: 13, color: MandirTheme.textMuted, height: 1.3),
             ),
             const SizedBox(height: 16),
             _Label(s.birthPlace),
@@ -203,7 +203,7 @@ class _KundaliFormScreenState extends ConsumerState<KundaliFormScreen> {
                 ),
                 child: Text(
                   widget.initial == null ? s.showKundali : s.saveChanges,
-                  style: GoogleFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700),
+                  style: AppFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -229,7 +229,7 @@ class _Label extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 6, left: 2),
         child: Text(
           text,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: MandirTheme.cardSubtitle,
@@ -263,7 +263,7 @@ class _PickerField extends StatelessWidget {
           Expanded(
             child: Text(
               value ?? placeholder,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 17,
                 fontWeight: value == null ? FontWeight.w500 : FontWeight.w600,
                 color: value == null ? MandirTheme.textMuted : MandirTheme.textDark,
@@ -361,10 +361,10 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
                 controller: _controller,
                 autofocus: true,
                 onChanged: _onChanged,
-                style: GoogleFonts.mukta(fontSize: 17),
+                style: AppFonts.mukta(fontSize: 17),
                 decoration: InputDecoration(
                   hintText: s.searchPlaceHint,
-                  hintStyle: GoogleFonts.mukta(color: MandirTheme.textMuted),
+                  hintStyle: AppFonts.mukta(color: MandirTheme.textMuted),
                   prefixIcon: const Icon(Icons.search_rounded, color: MandirTheme.textMuted),
                   filled: true,
                   fillColor: MandirTheme.cardBackground,
@@ -390,7 +390,7 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
                 children: [
                   Text(
                     searching ? s.searchResults : s.popularPlaces,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: MandirTheme.textMuted,
@@ -416,7 +416,7 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
                       child: Text(
                         s.noPlaceFound,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.mukta(fontSize: 15, color: MandirTheme.textMuted),
+                        style: AppFonts.mukta(fontSize: 15, color: MandirTheme.textMuted),
                       ),
                     )
                   : ListView.separated(
@@ -433,7 +433,7 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
                           ),
                           title: Text(
                             place.name,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 16.5,
                               fontWeight: FontWeight.w600,
                               color: MandirTheme.textDark,
@@ -443,7 +443,7 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
                               ? null
                               : Text(
                                   place.region,
-                                  style: GoogleFonts.mukta(
+                                  style: AppFonts.mukta(
                                     fontSize: 13.5,
                                     color: MandirTheme.textMuted,
                                   ),

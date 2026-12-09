@@ -10,13 +10,23 @@ import 'app_open_ad_service.dart';
 import 'push_notification_service.dart';
 
 /// Coordinates application permissions cleanly:
+/// - Notification and location are asked once, on the onboarding Ishta screen.
 /// - Never prompts blindly for GPS location at startup (Panchang uses IP fallback
 ///   or explicit user-triggered GPS).
 /// - Prompts for notifications at most once on startup only for returning users
-///   who have not yet seen the contextual onboarding Mandir reminder sheet.
+///   who have not yet seen the onboarding permission prompts.
 class AppPermissionService {
   static const String _keyNotificationPromptCount = 'pref_notification_permission_ask_count';
   static const String _keyContextualNotifPrompted = 'pref_contextual_notif_prompted';
+
+  /// Set after the devotee leaves the onboarding Mandir the first time.
+  /// The next Mandir exit offers the daily-reminder sheet.
+  static const String firstMandirExitKey = 'mandir_first_exit_permissions_done';
+
+  static Future<void>? _onboardingPermissionFlight;
+
+  /// Set after the daily-reminder sheet has been offered on a later Mandir exit.
+  static const String returnReminderSheetKey = 'mandir_return_reminder_shown';
 
   /// Maximum number of times the app will automatically prompt for notifications.
   static const int maxPromptAttempts = 2;
@@ -82,7 +92,9 @@ class AppPermissionService {
             return LocationPermission.denied;
         }
       } on MissingPluginException {
-        // Widget/unit tests without the Android host channel fall through.
+        // The Android host channel is absent in widget tests. Don't fall
+        // through to Geolocator, which waits on a plugin that never answers.
+        return LocationPermission.denied;
       }
     }
     return Geolocator.requestPermission();
@@ -130,11 +142,75 @@ class AppPermissionService {
   static bool _mayPrompt(int promptCount) =>
       (!kIsWeb && Platform.isAndroid) || promptCount < maxPromptAttempts;
 
+  /// Onboarding Ishta screen: notification prompt, then location prompt.
+  /// Does not record the Mandir visit; that happens when they leave the Mandir.
+  static Future<void> requestOnboardingPermissions() {
+    final existing = _onboardingPermissionFlight;
+    if (existing != null) return existing;
+    final future = _requestOnboardingPermissions();
+    _onboardingPermissionFlight = future;
+    return future;
+  }
+
+  static Future<void> _requestOnboardingPermissions() async {
+    if (await wasContextualNotificationPrompted()) return;
+    try {
+      await PushNotificationService.requestNotificationPermission();
+    } catch (e) {
+      debugPrint('[AppPermissionService] Notification prompt failed: $e');
+    }
+    try {
+      await requestLocationPermissionSafely().timeout(
+        const Duration(seconds: 8),
+        onTimeout: () => LocationPermission.denied,
+      );
+    } catch (e) {
+      debugPrint('[AppPermissionService] Location prompt failed: $e');
+    }
+    await markContextualNotificationPrompted();
+  }
+
+  /// Records that the devotee has left the onboarding Mandir once.
+  static Future<void> markFirstMandirExit() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(firstMandirExitKey, true);
+    } catch (_) {}
+  }
+
+  static Future<bool> wasFirstMandirExitDone() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(firstMandirExitKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> wasReturnReminderSheetShown() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(returnReminderSheetKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> markReturnReminderSheetShown() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(returnReminderSheetKey, true);
+    } catch (_) {}
+  }
+
   /// Resets prompt counts (useful for testing or debugging).
   static Future<void> resetPromptCounts() async {
     _hasRunThisSession = false;
+    _onboardingPermissionFlight = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyNotificationPromptCount);
     await prefs.remove(_keyContextualNotifPrompted);
+    await prefs.remove(firstMandirExitKey);
+    await prefs.remove(returnReminderSheetKey);
   }
 }

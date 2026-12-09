@@ -97,6 +97,7 @@ class _PetalShowerState extends State<PetalShower>
             'assets/aarti_screen/pushpa.webp',
             width: petal.size,
             height: petal.size,
+            cacheWidth: 96,
             errorBuilder: (_, _, _) => Text(
               '🌸',
               style: TextStyle(fontSize: petal.size),

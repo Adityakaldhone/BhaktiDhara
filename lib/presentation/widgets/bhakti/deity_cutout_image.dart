@@ -69,12 +69,13 @@ class DeityPortraitImage extends StatelessWidget {
     this.errorBuilder,
   });
 
-  Widget _assetImage() {
+  Widget _assetImage([int? fallbackHeight]) {
+    final resolvedAsset = MandirTheme.resolveBundledAssetPath(imageAsset);
     final effectiveHeight = (cacheHeight == null && cacheWidth == null)
-        ? 720
+        ? (fallbackHeight ?? 720)
         : cacheHeight;
     return Image.asset(
-      imageAsset,
+      resolvedAsset,
       fit: fit,
       alignment: alignment,
       height: height,
@@ -89,9 +90,13 @@ class DeityPortraitImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = imageUrl.trim();
-    if (url.isEmpty) return _assetImage();
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
+    final sizedFallback = (cacheHeight == null && cacheWidth == null && height != null)
+        ? (height! * dpr).round().clamp(144, 720)
+        : 720;
+    if (url.isEmpty) return _assetImage(sizedFallback);
     final effectiveHeight = (cacheHeight == null && cacheWidth == null)
-        ? 720
+        ? sizedFallback
         : cacheHeight;
 
     final testProvider = testRemoteImageProvider;
@@ -114,8 +119,8 @@ class DeityPortraitImage extends StatelessWidget {
       width: width,
       memCacheHeight: effectiveHeight,
       memCacheWidth: cacheWidth,
-      placeholder: (context, _) => _assetImage(),
-      errorWidget: (context, _, _) => _assetImage(),
+      placeholder: (context, _) => _assetImage(sizedFallback),
+      errorWidget: (context, _, _) => _assetImage(sizedFallback),
     );
   }
 }

@@ -1,13 +1,13 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../greeting/greeting_strings.dart';
 import '../../providers/greeting_providers.dart';
 import '../../providers/locale_provider.dart';
-import '../../screens/greetings_screen.dart';
+import '../../screens/deferred_screens.dart';
 import 'greeting_tile.dart';
 
 /// Home-screen entry: the Good Morning cover image; tapping anywhere opens
@@ -19,7 +19,7 @@ class GreetingDashboardCard extends ConsumerWidget {
 
   static void _open(BuildContext context) => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const GreetingsScreen()),
+        MaterialPageRoute(builder: (_) => DeferredScreens.greetings()),
       );
 
   @override
@@ -76,7 +76,7 @@ class NightGreetingDashboardCard extends ConsumerWidget {
     ref.read(selectedGreetingCategoryProvider.notifier).state = 'night';
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const GreetingsScreen()),
+      MaterialPageRoute(builder: (_) => DeferredScreens.greetings()),
     );
   }
 
@@ -221,7 +221,7 @@ class _CompactCard extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 17.5,
                         height: 1.15,
                         fontWeight: FontWeight.w800,
@@ -232,7 +232,7 @@ class _CompactCard extends StatelessWidget {
                       hint,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 13.5,
                         height: 1.15,
                         fontWeight: FontWeight.w600,
@@ -344,7 +344,7 @@ class _FullCard extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 19,
                           height: 1.2,
                           fontWeight: FontWeight.w800,
@@ -355,7 +355,7 @@ class _FullCard extends StatelessWidget {
                         hint,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 15,
                           height: 1.2,
                           fontWeight: FontWeight.w600,
@@ -376,7 +376,7 @@ class _FullCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
                   ),
-                  child: Text(viewLabel, style: GoogleFonts.mukta(fontSize: 16, fontWeight: FontWeight.w800)),
+                  child: Text(viewLabel, style: AppFonts.mukta(fontSize: 16, fontWeight: FontWeight.w800)),
                 ),
               ],
             ),

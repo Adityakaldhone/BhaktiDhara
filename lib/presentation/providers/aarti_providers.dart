@@ -5,7 +5,7 @@ import '../../domain/entities/aarti_item.dart';
 import '../../domain/entities/bhakti_deity.dart';
 import '../../domain/entities/remote_devotional_catalog.dart';
 import '../../domain/logic/deity_affinity_ranker.dart';
-import '../../domain/logic/ishta_devta.dart';
+import '../../domain/logic/sacred_collection_order.dart';
 import '../../domain/repositories/aarti_repository.dart';
 import 'bhakti_darshan_providers.dart';
 import 'content_rights_provider.dart';
@@ -95,12 +95,35 @@ bool matchAartiSearch(AartiItem item, String rawQuery) {
 
   // Popular spiritual synonyms, colloquial names, and phonetic variations
   for (final syn in _searchSynonyms(item)) {
-    if (syn.contains(query) || query.contains(syn)) {
+    if (syn.contains(query) || _containsWholeToken(query, syn)) {
       return true;
     }
   }
 
   return false;
+}
+
+bool _isTokenChar(int codeUnit) =>
+    (codeUnit >= 0x30 && codeUnit <= 0x39) ||
+    (codeUnit >= 0x41 && codeUnit <= 0x5A) ||
+    (codeUnit >= 0x61 && codeUnit <= 0x7A) ||
+    codeUnit == 0x5F ||
+    (codeUnit >= 0x0900 && codeUnit <= 0x097F);
+
+/// True when [token] appears in [text] bounded by non-word characters,
+/// preventing substrings like "vinayak" from matching "ashtavinayak".
+bool _containsWholeToken(String text, String token) {
+  if (token.isEmpty || text.length < token.length) return false;
+  var start = 0;
+  while (true) {
+    final idx = text.indexOf(token, start);
+    if (idx < 0) return false;
+    final leftOk = idx == 0 || !_isTokenChar(text.codeUnitAt(idx - 1));
+    final end = idx + token.length;
+    final rightOk = end == text.length || !_isTokenChar(text.codeUnitAt(end));
+    if (leftOk && rightOk) return true;
+    start = idx + 1;
+  }
 }
 
 final _searchTextCache = Expando<String>();
@@ -138,6 +161,73 @@ List<String> _searchSynonyms(AartiItem item) {
 }
 
 List<String> _getSpiritualSynonyms(String aartiId) {
+  if (aartiId == 'ganesh_ashtavinayak_aarti' || aartiId == 'ganesha_yt_13') {
+    return const [
+      'ashtavinayak',
+      'ashtvinayak',
+      'ashtavinayaka',
+      'ashtavinayak aarti',
+      'ashtavinayakachi aarti',
+      'ashtavinayak tuza mahima',
+      'ashtavinayaka tujha mahima',
+      'अष्टविनायक',
+      'अष्टविनायका',
+      'अष्टविनायक आरती',
+      'अष्टविनायकाची आरती',
+      'अष्टविनायका तुझा महिमा',
+      'मोरगाव',
+      'मोरेश्वर',
+      'मयुरेश्वर',
+      'सिद्धटेक',
+      'सिद्धिविनायक',
+      'पाली',
+      'बल्लाळेश्वर',
+      'महड',
+      'महाड',
+      'वरदविनायक',
+      'थेऊर',
+      'चिंतामणी',
+      'लेण्याद्री',
+      'गिरिजात्मज',
+      'ओझर',
+      'विघ्नेश्वर',
+      'विघ्नहर',
+      'रांजणगाव',
+      'महागणपती',
+      'morgaon',
+      'moreshwar',
+      'mayureshwar',
+      'siddhatek',
+      'siddhivinayak',
+      'pali',
+      'ballaleshwar',
+      'mahad',
+      'varadvinayak',
+      'theur',
+      'chintamani',
+      'lenyadri',
+      'girijatmaj',
+      'ozar',
+      'vighneshwar',
+      'vighnahar',
+      'ranjangaon',
+      'mahaganapati',
+      'ganesh',
+      'ganesha',
+      'ganpati',
+      'ganapati',
+      'vinayak',
+      'vighnaharta',
+      'bappa',
+      'morya',
+      'गणेश',
+      'गणपति',
+      'गणपती',
+      'विनायक',
+      'बाप्पा',
+      'मोरया',
+    ];
+  }
   if (aartiId.startsWith('ganesh') ||
       aartiId.startsWith('marathi_ganesh') ||
       aartiId == 'chalisa_ganesh' ||
@@ -552,8 +642,9 @@ final filteredCatalogProvider = Provider<AsyncValue<List<AartiItem>>>((ref) {
       return regionFiltered.where((item) => item.deity == filter).toList();
     }
 
-    // Sacred Collection browse (Aarti screen): explicitly filter to aartis and pick one
-    // distinct card per canonical deity, with admin pins leading and affinity top-band on rest.
+    // Sacred Collection browse (Aarti screen): one card per deity. The day's
+    // worshipped deities lead, then Ishta, Ganesh, Hanuman, Kartikeya, and
+    // the Ashtavinayak. Admin pins and the affinity band order everyone else.
     final aartisOnly = regionFiltered.where((item) => item.isAarti).toList();
     final seenDeities = <String>{};
     final distinct = aartisOnly
@@ -567,20 +658,24 @@ final filteredCatalogProvider = Provider<AsyncValue<List<AartiItem>>>((ref) {
       deitySort,
       (item) => _canonicalKeyInPool(item.deity, allDeities),
     );
+    String keyOf(AartiItem item) =>
+        _canonicalKeyInPool(item.deity, allDeities);
     final rankedRest = DeityAffinityRanker.applyTopBand(
       split.rest,
       ref.watch(sacredTopDeitiesProvider),
-      (item) => _canonicalKeyInPool(item.deity, allDeities),
+      keyOf,
     );
-    // Remote-catalog pins lead the Sacred Collection. A saved Ishta leads
-    // only the unpinned deities, so it cannot jump ahead of an admin pin.
     final trimmedIshta = ishtaKey?.trim() ?? '';
-    if (trimmedIshta.isEmpty) return [...split.pinned, ...rankedRest];
-
-    final targetKey = _canonicalKeyInPool(trimmedIshta, allDeities);
-    bool isTarget(AartiItem item) =>
-        _canonicalKeyInPool(item.deity, allDeities) == targetKey;
-    if (split.pinned.any(isTarget)) return [...split.pinned, ...rankedRest];
-    return [...split.pinned, ...moveMatchingFirst(rankedRest, isTarget)];
+    final order = SacredCollectionOrder(
+      weekday: ref.watch(deityAffinityClockProvider)().weekday,
+      ishtaKey: trimmedIshta.isEmpty
+          ? ''
+          : _canonicalKeyInPool(trimmedIshta, allDeities),
+    );
+    return SacredCollectionOrder.arrange(
+      [...split.pinned, ...rankedRest],
+      order,
+      keyOf,
+    );
   });
 });

@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from app.database import (
     save_cached_horoscope,
     get_cached_panchang,
@@ -307,5 +307,64 @@ async def send_daily_morning_horoscope_push():
     except Exception as e:
         logger.error(f"Failed to send 6 AM morning horoscope push: {e}")
         return {"success": 0, "error": str(e)}
+
+
+# Copy for the one-time Ganesh aarti push. Already scheduled on the live
+# server as campaigns 328 (mr), 329 (hi), and 330 (en) for 8 Dec 2026 01:30 UTC
+# (7:00 AM IST). Do not send these again.
+GANESHA_TUESDAY_PUSH_DATE = date(2026, 12, 8)
+GANESHA_DEITY_KEY = "Lord Ganesha"
+
+GANESHA_TUESDAY_MESSAGES = [
+    {
+        "locale": "mr",
+        "title": "🐘 मंगळवारची आरती — श्री गणेश",
+        "body": "बाप्पांच्या आरतीने दिवस सुरू करा. टॅप करा, गणेशाच्या आरतींची यादी उघडेल.",
+    },
+    {
+        "locale": "hi",
+        "title": "🐘 मंगलवार की आरती — श्री गणेश",
+        "body": "बप्पा की आरती से दिन शुरू करें। टैप करें, गणेश जी की आरती सूची खुल जाएगी।",
+    },
+    {
+        "locale": "en",
+        "title": "🐘 Tuesday aarti — Shri Ganesh",
+        "body": "Begin the day with Bappa’s aarti. Tap to open the Ganesh aarti list.",
+    },
+]
+
+
+def ganesha_tuesday_due(ist_now: datetime) -> bool:
+    return ist_now.date() == GANESHA_TUESDAY_PUSH_DATE
+
+
+# Copy for the one-time Wednesday Ganesh Mandir push on 9 Dec 2026 01:30 UTC
+# (7:00 AM IST), opening Mandir without the temple bell sound.
+GANESHA_WEDNESDAY_PUSH_DATE = date(2026, 12, 9)
+GANESHA_WEDNESDAY_PUSH_AT_UTC = "2026-12-09T01:30:00+00:00"
+GANESHA_WEDNESDAY_ROUTE = "mandir"
+GANESHA_WEDNESDAY_SOUND = "default"
+
+GANESHA_WEDNESDAY_MESSAGES = [
+    {
+        "locale": "mr",
+        "title": "🐘 बुधवारची गणेश पूजा — श्री गणेश दर्शन",
+        "body": "बुधवारी श्री गणेशाच्या दर्शनाने दिवसाची शुभ सुरुवात करा. थेट मंदिरात प्रवेश करण्यासाठी टॅप करा 🙏",
+    },
+    {
+        "locale": "hi",
+        "title": "🐘 बुधवार विशेष — श्री गणेश दर्शन",
+        "body": "बुधवार को बप्पा के दर्शन व आरती से दिन की शुभ शुरुआत करें। सीधे मंदिर खोलने के लिए टैप करें 🙏",
+    },
+    {
+        "locale": "en",
+        "title": "🐘 Wednesday Darshan — Shri Ganesh",
+        "body": "Begin your Wednesday with Bappa’s darshan and aarti. Tap to enter the Mandir directly 🙏",
+    },
+]
+
+
+def ganesha_wednesday_due(ist_now: datetime) -> bool:
+    return ist_now.date() == GANESHA_WEDNESDAY_PUSH_DATE
 
 

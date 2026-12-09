@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../providers/locale_provider.dart';
@@ -42,7 +42,7 @@ class RequestDeityAartiScreen extends ConsumerWidget {
             hi: 'देवता या आरती जोड़ें',
             mr: 'देव किंवा आरती जोडा',
           ),
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 22,
             fontWeight: FontWeight.w700,
             color: MandirTheme.secondaryMaroon,
@@ -83,7 +83,7 @@ class RequestDeityAartiScreen extends ConsumerWidget {
                         hi: 'बस ३ आसान काम:',
                         mr: 'फक्त ३ सोप्या पायऱ्या:',
                       ),
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
                         color: MandirTheme.secondaryMaroon,
@@ -151,7 +151,7 @@ class _SimpleStep extends StatelessWidget {
           ),
           child: Text(
             number,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
               color: Colors.white,
@@ -162,7 +162,7 @@ class _SimpleStep extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15.5,
               fontWeight: FontWeight.w700,
               color: MandirTheme.textDark,

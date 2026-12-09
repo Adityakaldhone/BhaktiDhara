@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/theme.dart';
@@ -221,7 +221,7 @@ class _DevotionalReviewCardState extends State<_DevotionalReviewCard>
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           content: Text(
             _thankYou,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: Colors.white,
@@ -276,7 +276,7 @@ class _DevotionalReviewCardState extends State<_DevotionalReviewCard>
             Text(
               _titleText,
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: MandirTheme.secondaryMaroon,
@@ -287,7 +287,7 @@ class _DevotionalReviewCardState extends State<_DevotionalReviewCard>
             Text(
               _subtitleText,
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 color: MandirTheme.textMuted,
@@ -359,7 +359,7 @@ class _DevotionalReviewCardState extends State<_DevotionalReviewCard>
                     child: Text(
                       _laterText,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: MandirTheme.textMuted,
@@ -374,7 +374,7 @@ class _DevotionalReviewCardState extends State<_DevotionalReviewCard>
                     child: Text(
                       _alreadyRated,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: MandirTheme.textMuted,
@@ -412,7 +412,7 @@ class _DevotionalReviewCardState extends State<_DevotionalReviewCard>
               Expanded(
                 child: Text(
                   _positiveHeading,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: MandirTheme.textDark,
@@ -443,7 +443,7 @@ class _DevotionalReviewCardState extends State<_DevotionalReviewCard>
                 : const Icon(Icons.star_rounded, size: 22),
             label: Text(
               _rateOnPlayStore,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
               ),
@@ -484,7 +484,7 @@ class _DevotionalReviewCardState extends State<_DevotionalReviewCard>
               Expanded(
                 child: Text(
                   _negativeHeading,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: MandirTheme.textDark,
@@ -504,7 +504,7 @@ class _DevotionalReviewCardState extends State<_DevotionalReviewCard>
             icon: const Icon(Icons.feedback_outlined, size: 20),
             label: Text(
               _sendFeedback,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
@@ -543,13 +543,13 @@ class _DevotionalReviewCardState extends State<_DevotionalReviewCard>
             maxLines: 4,
             minLines: 3,
             textCapitalization: TextCapitalization.sentences,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15,
               color: MandirTheme.textDark,
             ),
             decoration: InputDecoration(
               hintText: _feedbackHint,
-              hintStyle: GoogleFonts.mukta(
+              hintStyle: AppFonts.mukta(
                 fontSize: 14,
                 color: MandirTheme.textMuted,
               ),
@@ -576,7 +576,7 @@ class _DevotionalReviewCardState extends State<_DevotionalReviewCard>
                 : const Icon(Icons.send_rounded, size: 20),
             label: Text(
               _sendFeedback,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
               ),

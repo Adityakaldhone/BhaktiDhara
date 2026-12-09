@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/theme/theme.dart';
@@ -184,7 +184,7 @@ class _PanchangMoreScreen extends ConsumerWidget {
         elevation: 0,
         title: Text(
           title,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: MandirTheme.textDark,
@@ -234,7 +234,7 @@ class _PanchangMoreScreen extends ConsumerWidget {
                     children: [
                       Text(
                         appName,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -243,7 +243,7 @@ class _PanchangMoreScreen extends ConsumerWidget {
                       ),
                       Text(
                         '100% Authentic Vedic Astrology',
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 12,
                           color: Colors.white.withValues(alpha: 0.9),
                         ),
@@ -263,7 +263,7 @@ class _PanchangMoreScreen extends ConsumerWidget {
                 : (langCode == 'mr'
                     ? 'अतिरिक्त ज्योतिष साधने'
                     : 'Additional Astro Tools'),
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 16,
               fontWeight: FontWeight.bold,
               color: MandirTheme.primarySaffron,
@@ -306,7 +306,7 @@ class _PanchangMoreScreen extends ConsumerWidget {
             langCode == 'hi'
                 ? 'प्राथमिकताएं'
                 : (langCode == 'mr' ? 'प्राधान्ये' : 'Preferences'),
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 16,
               fontWeight: FontWeight.bold,
               color: MandirTheme.primarySaffron,
@@ -365,7 +365,7 @@ class _PanchangMoreScreen extends ConsumerWidget {
           Center(
             child: Text(
               '॥ ॐ श्री गणेशाय नमः • ॐ नमः शिवाय ॥',
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14,
                 color: MandirTheme.textMuted,
                 fontWeight: FontWeight.w600,
@@ -385,7 +385,7 @@ class _PanchangMoreScreen extends ConsumerWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text(
           'Select Language / भाषा निवडा',
-          style: GoogleFonts.mukta(fontSize: 18, fontWeight: FontWeight.bold),
+          style: AppFonts.mukta(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -475,7 +475,7 @@ class _SettingsTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: MandirTheme.textDark,
@@ -484,7 +484,7 @@ class _SettingsTile extends StatelessWidget {
                       ),
                       Text(
                         subtitle,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 12,
                           color: MandirTheme.textMuted,
                           height: 1.2,

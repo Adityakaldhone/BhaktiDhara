@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -16,13 +16,11 @@ import '../../../domain/entities/bhakti_deity.dart';
 import '../widgets/mandir_murti.dart';
 import '../../../presentation/providers/akhand_diya_provider.dart';
 import '../../../presentation/providers/locale_provider.dart';
-import '../../../presentation/providers/nitya_onboarding_providers.dart';
 import '../../../presentation/widgets/nitya_pin_sheet.dart';
 import '../../../services/app_open_ad_service.dart';
 import '../../../services/app_permission_service.dart';
 import '../../../services/audio_service.dart';
 import '../../../services/backend_service.dart';
-import '../../../services/push_notification_service.dart';
 import '../controllers/akhand_diya_controller.dart';
 import '../physics/sanctum_fluid_field.dart';
 import '../../../presentation/screens/ishta_devta_screen.dart';
@@ -33,6 +31,10 @@ import '../widgets/cymatic_mandala_painter.dart';
 import '../widgets/mandir_aarti_session.dart';
 import '../widgets/mandir_deity_picker.dart';
 import '../widgets/mandir_painters.dart';
+import '../share/bhakti_dhara_share_link.dart';
+import '../share/pooja_share_copy.dart';
+import '../share/pooja_share_preview.dart';
+import '../share/pooja_share_renderer.dart';
 import '../widgets/mandir_stage.dart';
 import '../widgets/sanctum_astronomy.dart';
 import '../widgets/sanctum_lighting_engine.dart';
@@ -80,7 +82,8 @@ final mandirLightRenderingProvider = FutureProvider<bool>((ref) async {
 });
 
 const double _ritualLabelSize = 14;
-const double _pickerHeight = 48;
+const double _trayNameSize = 19;
+const double _trayActionSize = 18;
 
 /// Where every sanctum element sits on screen, proportioned so the photoreal
 /// stone temple pillars, corner floor diyas, and raised chowki stay visible even
@@ -214,6 +217,8 @@ class _SanctumLayout {
   }
 }
 
+enum _PoojaShareResult { opened, failed, unavailable }
+
 /// The Garbhagriha: the devotee's Ishta Devta seated inside a real stone-and-gold
 /// sanctum behind carved teakwood doors, with living lamps, daily seva memory,
 /// water and milk abhishek, Charan Sparsh, and synchronized Aarti.
@@ -258,9 +263,14 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
 
   Timer? _completeTimer;
   Timer? _whisperTimer;
-  Timer? _onboardingReminderTimer;
-  bool _onboardingReminderShown = false;
-  bool _onboardingReminderInFlight = false;
+
+  /// The first onboarding exit only records the visit. A later Mandir exit
+  /// offers the daily-reminder sheet. [_exitGate] resolves which one.
+  late final Future<void> _exitGate = _loadExitGate();
+  bool _exitPrefsLoaded = false;
+  bool _needsMarkFirstExit = false;
+  bool _needsReturnSheet = false;
+  bool _exitInFlight = false;
   double _ratioBeforePour = 1;
   bool _streamHapticFired = false;
   int _abhishekHapticStage = 0;
@@ -277,6 +287,11 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
   Offset _jalOffset = Offset.zero;
   bool _charanBlessingRich = false;
   bool _pureDarshan = false;
+  bool _shareOpen = false;
+  bool _sharePreparing = false;
+  bool _deityArtReady = false;
+  String _artworkDeityKey = '';
+  final _shrineCaptureKey = GlobalKey(debugLabel: 'pooja-shrine');
   double _bellLeftAmp = 0;
   double _bellRightAmp = 0;
   int _aartiRounds = 0;
@@ -289,12 +304,12 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     _pour,
     ref.read(akhandDiyaControllerProvider.notifier),
   ]);
-  static final _dhyanaPromptStyle = GoogleFonts.mukta(
+  static final _dhyanaPromptStyle = AppFonts.mukta(
     fontSize: 15,
     fontWeight: FontWeight.w700,
     color: const Color(0xFFFFE9B0),
   );
-  static final _dhyanaEndStyle = GoogleFonts.mukta(
+  static final _dhyanaEndStyle = AppFonts.mukta(
     fontSize: 12,
     fontWeight: FontWeight.w700,
     color: const Color(0xCCFFE9B0),
@@ -320,6 +335,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     _shrineClock.addListener(_onShrineClockTick);
     _enableWakelock();
     _loadPrefs();
+    unawaited(_exitGate);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(akhandDiyaControllerProvider.notifier).ensureLit();
@@ -409,7 +425,6 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     _thaliLightPos.dispose();
     _completeTimer?.cancel();
     _whisperTimer?.cancel();
-    _onboardingReminderTimer?.cancel();
     if (widget.fromOnboarding) {
       AppOpenAdService.instance.setOnboardingPending(false);
     }
@@ -493,6 +508,115 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
 
   void _track(String ritual) =>
       BackendService.trackEvent('mandir_ritual', item: ref.read(jyotDeityProvider).key, props: {'ritual': ritual});
+
+  void _markDeityArtworkReady(String deityKey) {
+    if (!mounted || _artworkDeityKey != deityKey) return;
+    _deityArtReady = true;
+  }
+
+  Future<void> _ensureDeityArtwork() async {
+    if (!mounted) throw const PoojaShareException('shrine-not-ready');
+    final deity = ref.read(jyotDeityProvider);
+    final assets = <String>[
+      deity.imageAsset,
+      MandirAssets.trilokSanctum,
+      MandirAssets.prabhavaliArch,
+      MandirAssets.akhandDiya,
+      MandirAssets.gheeKalash,
+      MandirAssets.templeBell,
+      if (_naivedyaPlaced) MandirAssets.naivedyaThaliForDay(),
+    ];
+    await Future.wait(
+      assets.map((asset) async {
+        try {
+          await precacheImage(AssetImage(asset), context).timeout(const Duration(seconds: 2));
+        } catch (_) {}
+      }),
+    );
+    for (var i = 0; i < 90 && mounted && !_deityArtReady; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 32));
+    }
+    if (!mounted || !_deityArtReady) {
+      throw const PoojaShareException('artwork-not-ready');
+    }
+    await WidgetsBinding.instance.endOfFrame;
+  }
+
+  Future<void> _openPoojaShare() async {
+    if (_shareOpen) return;
+    _shareOpen = true;
+    try {
+      while (mounted) {
+        final result = await _presentPoojaShare();
+        if (result != _PoojaShareResult.failed || !mounted) break;
+        final retry = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) {
+            final copy = PoojaShareCopy(ref.read(localeProvider).languageCode);
+            return AlertDialog(
+              backgroundColor: const Color(0xFFFCF6E8),
+              content: Text(
+                copy.captureFailed,
+                style: AppFonts.mukta(fontSize: 17, height: 1.35, color: const Color(0xFF3E2723)),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(copy.close)),
+                FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(copy.retry)),
+              ],
+            );
+          },
+        );
+        if (retry != true) break;
+      }
+    } finally {
+      _shareOpen = false;
+      if (mounted) setState(() => _sharePreparing = false);
+    }
+  }
+
+  Future<_PoojaShareResult> _presentPoojaShare() async {
+    final lang = ref.read(localeProvider).languageCode;
+    final deity = ref.read(jyotDeityProvider);
+    final name = PoojaShareCopy.resolve(deity, lang).displayName;
+    if (name == null) {
+      _showWhisper(PoojaShareCopy(lang).nameUnavailable);
+      return _PoojaShareResult.unavailable;
+    }
+    if (mounted) setState(() => _sharePreparing = true);
+    Uint8List shrine;
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      shrine = await PoojaShareRenderer.captureShrine(
+        _shrineCaptureKey,
+        ensureReady: _ensureDeityArtwork,
+      );
+    } catch (error, stack) {
+      debugPrint('[PoojaShare] capture failed: $error\n$stack');
+      if (mounted) setState(() => _sharePreparing = false);
+      return _PoojaShareResult.failed;
+    }
+    if (!mounted) return _PoojaShareResult.unavailable;
+    setState(() => _sharePreparing = false);
+    final copy = PoojaShareCopy(lang);
+    final link = BhaktiDharaShareLink.downloadUrl;
+    await Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierDismissible: false,
+        transitionDuration: const Duration(milliseconds: 180),
+        reverseTransitionDuration: const Duration(milliseconds: 140),
+        pageBuilder: (_, _, _) => PoojaSharePreviewPage(
+          copy: copy,
+          deityName: name,
+          deityKey: deity.key,
+          caption: copy.caption(name, link),
+          shrinePng: shrine,
+        ),
+        transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
+      ),
+    );
+    return _PoojaShareResult.opened;
+  }
 
   void _onShrineClockTick() {
     final t = _shrineClock.value;
@@ -625,59 +749,80 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     _strikeBell(left: true);
     await Future<void>.delayed(const Duration(milliseconds: 220));
     if (mounted) _strikeBell(left: false, direction: -1);
-    if (widget.fromOnboarding && !_onboardingReminderShown && mounted) {
-      _onboardingReminderTimer?.cancel();
-      _onboardingReminderTimer = Timer(
-        const Duration(milliseconds: 1400),
-        () => unawaited(_offerOnboardingReminderSheet()),
-      );
-    }
   }
 
-  Future<void> _offerOnboardingReminderSheet() async {
-    if (!widget.fromOnboarding ||
-        _onboardingReminderShown ||
-        _onboardingReminderInFlight ||
-        !mounted) {
+  Future<void> _loadExitGate() async {
+    if (widget.fromOnboarding) {
+      _needsMarkFirstExit = true;
+      _exitPrefsLoaded = true;
       return;
     }
-    _onboardingReminderInFlight = true;
+    final firstDone = await AppPermissionService.wasFirstMandirExitDone();
+    final sheetShown = await AppPermissionService.wasReturnReminderSheetShown();
+    _needsReturnSheet = firstDone && !sheetShown;
+    _exitPrefsLoaded = true;
+    if (mounted) setState(() {});
+  }
+
+  bool get _blocksBack =>
+      !_exitPrefsLoaded || _needsMarkFirstExit || _needsReturnSheet;
+
+  /// First back from the onboarding Mandir only records the visit.
+  /// The next time the devotee leaves the Mandir, the daily-reminder sheet opens.
+  Future<void> _handleMandirExit() async {
+    if (_exitInFlight) return;
+    _exitInFlight = true;
     try {
-      final alreadyPrompted =
-          await AppPermissionService.wasContextualNotificationPrompted();
-      final notifGranted = await PushNotificationService.checkPermissionGranted();
-      final hasReminders = ref.read(aartiRemindersProvider).any;
-      _onboardingReminderShown = true;
-      if ((alreadyPrompted || notifGranted) && hasReminders) {
-        await AppPermissionService.markContextualNotificationPrompted();
-        return;
-      }
+      await _exitGate;
       if (!mounted) return;
-      final deity = ref.read(jyotDeityProvider);
-      await showMandirOnboardingReminderSheet(
-        context,
-        ref,
-        deityName: deity.localizedName(_lang),
-        aartiId: ref.read(jyotAartiProvider)?.id,
-      );
+      if (_needsMarkFirstExit) {
+        await AppPermissionService.markFirstMandirExit();
+        _needsMarkFirstExit = false;
+      } else if (_needsReturnSheet) {
+        _needsReturnSheet = false;
+        if (mounted) setState(() {});
+        final deity = ref.read(jyotDeityProvider);
+        await showMandirOnboardingReminderSheet(
+          context,
+          ref,
+          deityName: deity.localizedName(_lang),
+          aartiId: ref.read(jyotAartiProvider)?.id,
+        );
+        await AppPermissionService.markReturnReminderSheetShown();
+      }
     } finally {
-      _onboardingReminderInFlight = false;
       if (widget.fromOnboarding) {
         AppOpenAdService.instance.setOnboardingPending(false);
       }
+      if (!mounted) {
+        _exitInFlight = false;
+        return;
+      }
+      setState(() {
+        _exitPrefsLoaded = true;
+        _needsMarkFirstExit = false;
+        _needsReturnSheet = false;
+      });
+      final blocked =
+          ModalRoute.of(context)?.popDisposition ==
+          RoutePopDisposition.doNotPop;
+      if (!blocked) {
+        _popMandir();
+        return;
+      }
+      // PopScope still has canPop false until the next build. Wait for that
+      // frame, then leave. Popping in this frame is ignored.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _popMandir());
+      });
     }
   }
 
-  Future<void> _handleOnboardingExit() async {
-    _onboardingReminderTimer?.cancel();
-    if (!_onboardingReminderShown) {
-      await _offerOnboardingReminderSheet();
-    } else {
-      AppOpenAdService.instance.setOnboardingPending(false);
-    }
-    if (mounted) {
-      Navigator.of(context).pop();
-    }
+  void _popMandir() {
+    _exitInFlight = false;
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) navigator.pop();
   }
 
   void _pushpanjali() {
@@ -1203,6 +1348,9 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (sheetCtx) => Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.84,
+        ),
         decoration: BoxDecoration(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           gradient: const LinearGradient(
@@ -1212,7 +1360,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
           ),
           border: Border(top: BorderSide(color: Brass.gold.withValues(alpha: 0.8), width: 1.2)),
         ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
@@ -1233,7 +1381,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                         children: [
                           Text(
                             _t(lang, en: 'Nitya Pooja Sankalp', hi: 'नित्य पूजा संकल्प', mr: 'नित्य पूजा संकल्प'),
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 19,
                               fontWeight: FontWeight.w800,
                               color: const Color(0xFFFFE08A),
@@ -1246,12 +1394,12 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                               hi: 'आज $_completedSankalpCount / 5 सेवा पूर्ण · अखंड ज्योत दिन $streak',
                               mr: 'आज $_completedSankalpCount / 5 सेवा पूर्ण · अखंड ज्योत दिवस $streak',
                             ),
-                            style: GoogleFonts.mukta(fontSize: 12.5, color: const Color(0xCCFFE9B0)),
+                            style: AppFonts.mukta(fontSize: 12.5, color: const Color(0xCCFFE9B0)),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             '✨ ${_astronomy.localizedSkyPhase(lang)}',
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                               color: Brass.gold.withValues(alpha: 0.9),
@@ -1303,7 +1451,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                               children: [
                                 Text(
                                   item.title,
-                                  style: GoogleFonts.mukta(
+                                  style: AppFonts.mukta(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                     color: const Color(0xFFFFE9B0),
@@ -1311,7 +1459,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                                 ),
                                 Text(
                                   item.sub,
-                                  style: GoogleFonts.mukta(fontSize: 11.5, color: const Color(0xAAFFE9B0)),
+                                  style: AppFonts.mukta(fontSize: 11.5, color: const Color(0xAAFFE9B0)),
                                 ),
                               ],
                             ),
@@ -1319,7 +1467,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                           if (!item.done)
                             Text(
                               _t(lang, en: 'Offer →', hi: 'अर्पण →', mr: 'अर्पण →'),
-                              style: GoogleFonts.mukta(fontSize: 12, fontWeight: FontWeight.w800, color: Brass.gold),
+                              style: AppFonts.mukta(fontSize: 12, fontWeight: FontWeight.w800, color: Brass.gold),
                             ),
                         ],
                       ),
@@ -1397,10 +1545,10 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     ];
 
     return PopScope(
-      canPop: !widget.fromOnboarding || _onboardingReminderShown,
+      canPop: !_blocksBack,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && widget.fromOnboarding) {
-          unawaited(_handleOnboardingExit());
+        if (!didPop && _blocksBack) {
+          unawaited(_handleMandirExit());
         }
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -1409,8 +1557,17 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
         backgroundColor: const Color(0xFF140604),
         body: LayoutBuilder(
           builder: (context, constraints) {
-            final labelHeight = MediaQuery.textScalerOf(context).scale(_ritualLabelSize) * 1.15;
-            final trayHeight = _pickerHeight + 2 * math.max(66.0, 32 + 2 * labelHeight);
+            final textScaler = MediaQuery.textScalerOf(context);
+            final labelHeight = textScaler.scale(_ritualLabelSize) * 1.15;
+            final headerHeight =
+                textScaler.scale(_trayNameSize) * 1.35 +
+                8 +
+                math.max(52.0, textScaler.scale(_trayActionSize) + 32);
+            final trayHeight = headerHeight + 2 * math.max(66.0, 32 + 2 * labelHeight) + 2;
+            if (_artworkDeityKey != deity.key) {
+              _artworkDeityKey = deity.key;
+              _deityArtReady = false;
+            }
             final hideChrome = _pureDarshan || _dhyanaMode;
             final trayInset = hideChrome ? 0.0 : trayHeight + padding.bottom;
             final available = constraints.maxHeight - trayInset;
@@ -1458,7 +1615,9 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                     child: MandirStage(
                       clock: _shrineClock,
                       lightRendering: light,
-                      child: Stack(
+                      child: RepaintBoundary(
+                        key: _shrineCaptureKey,
+                        child: Stack(
                         fit: StackFit.expand,
                         children: [
                           _background(l, dpr, prahar, light),
@@ -1522,6 +1681,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                               ),
                             ),
                         ],
+                        ),
                       ),
                     ),
                   ),
@@ -1549,6 +1709,22 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                     ),
                   ),
                 ),
+                if (hideChrome)
+                  Positioned(
+                    left: 12,
+                    top: padding.top + 12,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: (constraints.maxWidth - 168).clamp(148.0, 280.0),
+                      ),
+                      child: _ShareMyPoojaButton(
+                        label: PoojaShareCopy(lang).shareMyPooja,
+                        busy: _sharePreparing,
+                        expand: false,
+                        onPressed: _shareOpen ? null : _openPoojaShare,
+                      ),
+                    ),
+                  ),
                 if (_pureDarshan)
                   Positioned(
                     right: 14,
@@ -1569,7 +1745,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                             const SizedBox(width: 6),
                             Text(
                               _t(lang, en: 'Show Seva', hi: 'सेवा दिखाएं', mr: 'सेवा दाखवा'),
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: const Color(0xFFFFE9B0),
@@ -1658,7 +1834,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                               hi: 'ऐसे उंगली से थाली घुमाएं',
                               mr: 'असे बोटाने ताट फिरवा',
                             ),
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFFFFE9B0),
@@ -1677,9 +1853,13 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                     child: _RitualTray(
                       actions: actions,
                       height: trayHeight,
+                      headerHeight: headerHeight,
                       deityName: deity.localizedName(lang),
                       changeLabel: _t(lang, en: 'Change deity', hi: 'देवता बदलें', mr: 'देवता बदला'),
+                      shareLabel: PoojaShareCopy(lang).shareMyPooja,
+                      shareBusy: _sharePreparing,
                       onChangeDeity: _changeDeity,
+                      onShare: _shareOpen ? null : _openPoojaShare,
                     ),
                   ),
                 if (_aarti)
@@ -1717,7 +1897,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                               hi: '🪔 आरती परिक्रमा ${_aartiRounds.clamp(1, 3)}/3',
                               mr: '🪔 आरती परिक्रमा ${_aartiRounds.clamp(1, 3)}/3',
                             ),
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFFFFE08A),
@@ -1749,7 +1929,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                                 child: Text(
                                   _whisperText!,
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.mukta(
+                                  style: AppFonts.mukta(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
                                     color: const Color(0xFFFFE9B0),
@@ -1761,6 +1941,34 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                         : const SizedBox.shrink(),
                   ),
                 ),
+                if (_sharePreparing)
+                  Positioned.fill(
+                    child: ColoredBox(
+                      key: const Key('pooja-share-preparing'),
+                      color: const Color(0x99140604),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const CircularProgressIndicator(color: Color(0xFFFFE08A)),
+                              const SizedBox(height: 14),
+                              Text(
+                                PoojaShareCopy(lang).preparing,
+                                textAlign: TextAlign.center,
+                                style: AppFonts.mukta(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFFFFE9B0),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             );
           },
@@ -1964,6 +2172,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                 liquid: _liquid,
                 lightRendering: light,
                 progress: _abhishek,
+                onArtworkReady: () => _markDeityArtworkReady(deity.key),
               ),
             ),
           ),
@@ -2090,6 +2299,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                 child: Image.asset(
                   MandirAssets.charanSparshHands,
                   fit: BoxFit.contain,
+                  cacheWidth: (w * 2.5).round().clamp(160, 512),
                   filterQuality: FilterQuality.medium,
                   gaplessPlayback: true,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -2872,7 +3082,7 @@ class _DarshanHeader extends StatelessWidget {
                               prahar.localizedLabel(lang),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 color: Brass.gold,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -2889,7 +3099,7 @@ class _DarshanHeader extends StatelessWidget {
                               deityName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 color: ink,
                                 fontSize: 22,
                                 height: 1.15,
@@ -2962,7 +3172,7 @@ class _DayBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.mukta(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFFFFE9B0)),
+        style: AppFonts.mukta(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFFFFE9B0)),
       ),
     );
   }
@@ -2990,7 +3200,7 @@ class _GoldPill extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: GoogleFonts.mukta(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
+            style: AppFonts.mukta(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
           ),
         ),
       ),
@@ -3023,7 +3233,7 @@ class _AartiCompleteBanner extends StatelessWidget {
             Flexible(
               child: Text(
                 _t(lang, en: 'Aarti complete • Jai ho', hi: 'आरती संपन्न • जय हो', mr: 'आरती संपन्न • जय हो'),
-                style: GoogleFonts.mukta(fontSize: 13.5, fontWeight: FontWeight.w800, color: const Color(0xFFFFE9B0)),
+                style: AppFonts.mukta(fontSize: 13.5, fontWeight: FontWeight.w800, color: const Color(0xFFFFE9B0)),
               ),
             ),
             const SizedBox(width: 10),
@@ -3051,14 +3261,22 @@ class _RitualTray extends StatelessWidget {
   const _RitualTray({
     required this.actions,
     required this.height,
+    required this.headerHeight,
     required this.deityName,
     required this.changeLabel,
+    required this.shareLabel,
     required this.onChangeDeity,
+    required this.onShare,
+    required this.shareBusy,
   });
   final double height;
+  final double headerHeight;
   final String deityName;
   final String changeLabel;
+  final String shareLabel;
   final VoidCallback onChangeDeity;
+  final VoidCallback? onShare;
+  final bool shareBusy;
   final List<_Seva> actions;
 
   @override
@@ -3097,13 +3315,11 @@ class _RitualTray extends StatelessWidget {
                 ),
               ),
               SizedBox(
-                height: _pickerHeight,
-                child: Semantics(
-                  button: true,
-                  child: InkWell(
-                    onTap: onChangeDeity,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                height: headerHeight,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
                       child: Row(
                         children: [
                           Container(
@@ -3118,7 +3334,7 @@ class _RitualTray extends StatelessWidget {
                               ),
                               border: Border.all(color: Brass.gold.withValues(alpha: 0.55)),
                             ),
-                            child: const Icon(Icons.temple_hindu_rounded, color: Brass.gold, size: 18),
+                            child: const Icon(Icons.temple_hindu_rounded, color: Brass.gold, size: 20),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -3126,27 +3342,42 @@ class _RitualTray extends StatelessWidget {
                               deityName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.mukta(
-                                fontSize: 15.5,
+                              style: AppFonts.mukta(
+                                fontSize: _trayNameSize,
                                 fontWeight: FontWeight.w800,
                                 color: const Color(0xFFFFE9BF),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              changeLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.mukta(fontSize: 14.5, fontWeight: FontWeight.w700, color: Brass.gold),
-                            ),
-                          ),
-                          const Icon(Icons.chevron_right, size: 18, color: Brass.gold),
                         ],
                       ),
                     ),
-                  ),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _TrayTextButton(
+                              label: changeLabel,
+                              onPressed: onChangeDeity,
+                              trailing: const Icon(Icons.chevron_right, size: 22, color: Brass.gold),
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 22,
+                            color: Brass.gold.withValues(alpha: 0.45),
+                          ),
+                          Expanded(
+                            child: _ShareMyPoojaButton(
+                              label: shareLabel,
+                              busy: shareBusy,
+                              onPressed: onShare,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               for (var row = 0; row < 2; row++)
@@ -3176,6 +3407,114 @@ class _RitualTray extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _TrayTextButton extends StatelessWidget {
+  const _TrayTextButton({
+    required this.label,
+    required this.onPressed,
+    this.leading,
+    this.trailing,
+    this.buttonKey,
+    this.expand = true,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Widget? leading;
+  final Widget? trailing;
+  final Key? buttonKey;
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    final color = enabled ? Brass.gold : Brass.gold.withValues(alpha: 0.45);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: buttonKey,
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: expand
+                  ? Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (leading != null) ...[leading!, const SizedBox(width: 6)],
+                        Flexible(
+                          child: FittedBox(fit: BoxFit.scaleDown, child: _actionLabel(color)),
+                        ),
+                        if (trailing != null) trailing!,
+                      ],
+                    )
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (leading != null) ...[leading!, const SizedBox(width: 6)],
+                          _actionLabel(color),
+                          if (trailing != null) trailing!,
+                        ],
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _actionLabel(Color color) {
+    return Text(
+      label,
+      maxLines: 1,
+      style: AppFonts.mukta(
+        fontSize: _trayActionSize,
+        fontWeight: FontWeight.w800,
+        color: color,
+      ),
+    );
+  }
+}
+
+class _ShareMyPoojaButton extends StatelessWidget {
+  const _ShareMyPoojaButton({
+    required this.label,
+    required this.onPressed,
+    required this.busy,
+    this.expand = true,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool busy;
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !busy;
+    final iconColor = enabled ? Brass.gold : Brass.gold.withValues(alpha: 0.45);
+    return _TrayTextButton(
+      buttonKey: const Key('share-my-pooja-button'),
+      label: label,
+      expand: expand,
+      onPressed: enabled ? onPressed : null,
+      leading: busy
+          ? SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: iconColor),
+            )
+          : Icon(Icons.share_rounded, color: iconColor, size: 20),
     );
   }
 }
@@ -3248,7 +3587,7 @@ class _RitualButton extends StatelessWidget {
                           label,
                           textAlign: TextAlign.center,
                           maxLines: 2,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: _ritualLabelSize,
                             height: 1.08,
                             fontWeight: active || primary ? FontWeight.w800 : FontWeight.w500,

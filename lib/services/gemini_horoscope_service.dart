@@ -1,7 +1,4 @@
-import 'dart:convert';
 import 'dart:math' as math;
-
-import 'package:google_generative_ai/google_generative_ai.dart';
 
 import '../domain/entities/horoscope.dart';
 import 'backend_service.dart';
@@ -27,12 +24,6 @@ class GeminiHoroscopeService {
        _ephemeris = ephemeris ?? const _ApproximateLahiriEphemeris(),
        // ignore: prefer_initializing_formals
        _backendLoader = backendLoader;
-
-  /// Used by the existing consultation flow only.
-  static String apiKey = const String.fromEnvironment(
-    'GEMINI_API_KEY',
-    defaultValue: '',
-  );
 
   final DateTime Function() _clock;
   final HoroscopeEphemeris _ephemeris;
@@ -330,83 +321,13 @@ class GeminiHoroscopeService {
     );
     if (backendResult != null) return backendResult;
 
-    // 2. Direct Gemini call if API key is configured
-    if (apiKey.trim().isNotEmpty) {
-      try {
-        return await _fetchVedicAiConsultation(
-          rashi: rashi,
-          question: question,
-          langCode: langCode,
-          initial: initial,
-        );
-      } catch (_) {
-        // Fall back to local Vedic engine
-      }
-    }
-
-    // 3. Authentic Vedic local fallback
+    // 2. Authentic Vedic local fallback (AI calls run strictly server-side).
     return _generateVedicAiFallback(
       rashi: rashi,
       question: question,
       langCode: langCode,
       initial: initial,
     );
-  }
-
-  Future<VedicAiConsultation> _fetchVedicAiConsultation({
-    required Rashi rashi,
-    required String question,
-    required String langCode,
-    String? initial,
-  }) async {
-    final model = GenerativeModel(
-      model: 'gemini-3.1-flash-lite',
-      apiKey: apiKey.trim(),
-      generationConfig: GenerationConfig(
-        responseMimeType: 'application/json',
-        temperature: 0.7,
-      ),
-    );
-
-    final langName = langCode == 'hi'
-        ? 'Hindi'
-        : (langCode == 'mr' ? 'Marathi' : 'English');
-
-    final prompt =
-        '''
-You are an authentic, honest Vedic Astrologer (ज्येष्ठ ज्योतिषाचार्य).
-A seeker has asked this personal life question:
-Question: "$question"
-Seeker Zodiac: ${rashi.nameMr} (${rashi.nameEn})
-Ruling Planet: ${rashi.rulingPlanet}
-Seeker Name Initial: ${initial ?? 'N/A'}
-Language: $langName
-
-Provide honest, compassionate, and uplifting Vedic astrological guidance:
-1. Explain the planetary influence relevant to this matter (${rashi.rulingPlanet}).
-2. Provide encouraging, practical, and solution-oriented advice that empowers the seeker.
-3. Recommend an authentic Vedic remedy (Mantra, deed, or auspicious direction) to overcome obstacles.
-4. Give a favorable window for action with positive spiritual reassurance.
-
-Respond ONLY with a valid raw JSON object matching this schema:
-{
-  "headline": "Short 1-sentence respectful summary or auspicious signal",
-  "astrologicalAspect": "1-2 sentences on relevant planetary transit/aspect",
-  "guidance": "2-3 practical, encouraging and pragmatic advice sentences",
-  "remedy": "Specific sacred mantra or deed",
-  "favorableTiming": "Auspicious timing or direction"
-}
-''';
-
-    final response = await model.generateContent([Content.text(prompt)]);
-    final rawText = response.text?.trim() ?? '{}';
-    final cleaned = rawText
-        .replaceAll(RegExp(r'^```json\s*', multiLine: true), '')
-        .replaceAll(RegExp(r'^```\s*', multiLine: true), '')
-        .trim();
-
-    final data = jsonDecode(cleaned) as Map<String, dynamic>;
-    return VedicAiConsultation.fromJson(data);
   }
 
   VedicAiConsultation _generateVedicAiFallback({

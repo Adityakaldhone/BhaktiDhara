@@ -1,4 +1,9 @@
+import hashlib
+import hmac
 import logging
+import os
+import secrets
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Header, HTTPException, Query
@@ -10,6 +15,41 @@ from app.database import DB_PATH, get_device_subscription_status
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/granth", tags=["Granth & Sacred Scriptures"])
+
+_POTHI_TOKEN_TTL_SECONDS = 900
+_EPHEMERAL_SIGNING_KEY = secrets.token_bytes(32)
+
+
+def _signing_key() -> bytes:
+    secret = (
+        os.getenv("MEDIA_SIGNING_SECRET")
+        or os.getenv("ADMIN_SECRET")
+        or ""
+    ).strip()
+    if secret:
+        return hashlib.sha256(f"granth:{secret}".encode("utf-8")).digest()
+    return _EPHEMERAL_SIGNING_KEY
+
+
+def _sign_pothi_token(slug: str, ttl: int = _POTHI_TOKEN_TTL_SECONDS) -> str:
+    exp = int(time.time()) + ttl
+    msg = f"{slug}:{exp}".encode("utf-8")
+    sig = hmac.new(_signing_key(), msg, hashlib.sha256).hexdigest()
+    return f"{exp}.{sig}"
+
+
+def _verify_pothi_token(slug: str, token: Optional[str]) -> bool:
+    if not token or "." not in token:
+        return False
+    exp_s, sig = token.split(".", 1)
+    try:
+        exp = int(exp_s)
+    except ValueError:
+        return False
+    if exp < int(time.time()):
+        return False
+    expected = hmac.new(_signing_key(), f"{slug}:{exp}".encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, expected)
 
 
 async def _is_user_premium(device_id: Optional[str]) -> bool:
@@ -48,6 +88,7 @@ async def get_granth_books(
 
     books = []
     for r in rows:
+        is_unlocked = is_vip or (r["free_chapters"] >= r["total_chapters"])
         books.append({
             "id": r["id"],
             "slug": r["slug"],
@@ -70,11 +111,11 @@ async def get_granth_books(
             "totalVerses": r["total_verses"],
             "freeChapters": r["free_chapters"],
             "coverImage": r["cover_image"],
-            "pdfUrl": r["pdf_url"],
+            "pdfUrl": r["pdf_url"] if is_unlocked else None,
             "pageCount": r["page_count"] or 0,
-            "pagesBaseUrl": r["pages_base_url"],
+            "pagesBaseUrl": r["pages_base_url"] if is_unlocked else None,
             "isActive": bool(r["is_active"]),
-            "isUnlocked": is_vip or (r["free_chapters"] >= r["total_chapters"]),
+            "isUnlocked": is_unlocked,
         })
 
     return {
@@ -329,6 +370,7 @@ async def get_granth_pothi_info(
         "freePages": info["freePages"],
         "attribution": info.get("attribution", {}),
         "sections": info["sections"],
+        "pageToken": _sign_pothi_token(slug) if is_vip else None,
     }
 
 
@@ -336,9 +378,10 @@ async def get_granth_pothi_info(
 async def get_granth_pothi_page(
     slug: str,
     page_number: int,
+    token: Optional[str] = Query(None),
     x_device_id: Optional[str] = Header(None, alias="X-Device-Id"),
 ):
-    """Serves high-resolution, compressed WebP page image with strong browser caching."""
+    """Serves compressed WebP pothi page image; enforces premium entitlement beyond freePages."""
     if slug not in POTHI_CATALOG:
         raise HTTPException(status_code=404, detail="Book not found")
 
@@ -346,14 +389,22 @@ async def get_granth_pothi_page(
     if page_number < 1 or page_number > info["totalPages"]:
         raise HTTPException(status_code=400, detail="Page number out of range")
 
+    requires_premium = page_number > info["freePages"]
+    if requires_premium:
+        if not (_verify_pothi_token(slug, token) or await _is_user_premium(x_device_id)):
+            raise HTTPException(status_code=403, detail="Premium subscription required for this page")
+
     file_path = POTHI_DIR / slug / f"page_{page_number:04d}.webp"
     if not file_path.exists():
         raise HTTPException(status_code=404, detail=f"Page {page_number} not found on server")
 
+    cache_header = (
+        "private, no-store"
+        if requires_premium
+        else "public, max-age=31536000, immutable"
+    )
     return FileResponse(
         file_path,
         media_type="image/webp",
-        headers={
-            "Cache-Control": "public, max-age=31536000, immutable",
-        },
+        headers={"Cache-Control": cache_header},
     )

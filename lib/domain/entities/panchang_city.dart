@@ -32,15 +32,55 @@ class PanchangCity {
     }
   }
 
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'nameMr': nameMr,
+        'nameHi': nameHi,
+        'nameEn': nameEn,
+        'stateOrCountry': stateOrCountry,
+        'latitude': latitude,
+        'longitude': longitude,
+        'timezoneOffsetHours': timezoneOffsetHours,
+      };
+
+  factory PanchangCity.fromJson(Map<String, dynamic> json) {
+    final id = json['id']?.toString().trim() ?? '';
+    for (final popular in kPopularPanchangCities) {
+      if (popular.id == id) return popular;
+    }
+    return PanchangCity(
+      id: id.isEmpty ? kDefaultCity.id : id,
+      nameMr: json['nameMr']?.toString() ?? kDefaultCity.nameMr,
+      nameHi: json['nameHi']?.toString() ?? kDefaultCity.nameHi,
+      nameEn: json['nameEn']?.toString() ?? kDefaultCity.nameEn,
+      stateOrCountry:
+          json['stateOrCountry']?.toString() ?? kDefaultCity.stateOrCountry,
+      latitude: (json['latitude'] as num?)?.toDouble() ?? kDefaultCity.latitude,
+      longitude:
+          (json['longitude'] as num?)?.toDouble() ?? kDefaultCity.longitude,
+      timezoneOffsetHours:
+          (json['timezoneOffsetHours'] as num?)?.toDouble() ?? 5.5,
+    );
+  }
+
+  /// Stable signature covering location coordinates, calendar region & offset.
+  String get calculationKey =>
+      '$id|${latitude.toStringAsFixed(4)}|${longitude.toStringAsFixed(4)}|$stateOrCountry|${timezoneOffsetHours.toStringAsFixed(2)}';
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PanchangCity &&
           runtimeType == other.runtimeType &&
-          id == other.id;
+          id == other.id &&
+          latitude == other.latitude &&
+          longitude == other.longitude &&
+          stateOrCountry == other.stateOrCountry &&
+          timezoneOffsetHours == other.timezoneOffsetHours;
 
   @override
-  int get hashCode => id.hashCode;
+  int get hashCode =>
+      Object.hash(id, latitude, longitude, stateOrCountry, timezoneOffsetHours);
 }
 
 /// Curated sacred pilgrimage destinations, Indian metropolises, and international cities.

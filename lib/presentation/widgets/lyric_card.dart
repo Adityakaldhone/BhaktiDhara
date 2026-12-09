@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 /// Traditional devotional lyric stanza card styled like a sacred manuscript.
 ///
@@ -58,6 +58,7 @@ class LyricCard extends StatelessWidget {
                 'assets/decorations/card_right_design.webp',
                 fit: BoxFit.fitHeight,
                 alignment: Alignment.centerRight,
+                cacheHeight: 360,
                 opacity: const AlwaysStoppedAnimation(0.18),
                 errorBuilder: (context, error, stackTrace) =>
                     const SizedBox.shrink(),
@@ -77,7 +78,7 @@ class LyricCard extends StatelessWidget {
                       children: [
                         Text(
                           devanagari,
-                          style: GoogleFonts.notoSerifDevanagari(
+                          style: AppFonts.notoSerifDevanagari(
                             fontSize: 18 * fontScale,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF9B0B08),
@@ -88,7 +89,7 @@ class LyricCard extends StatelessWidget {
                           const SizedBox(height: 6),
                           Text(
                             transliteration,
-                            style: GoogleFonts.inter(
+                            style: AppFonts.inter(
                               fontSize: 13.5 * fontScale,
                               fontWeight: FontWeight.w400,
                               color: const Color(0xFF71665B),
@@ -125,7 +126,7 @@ class LyricCard extends StatelessWidget {
                       ),
                       child: Text(
                         '|| $stanzaNumber ||',
-                        style: GoogleFonts.notoSerifDevanagari(
+                        style: AppFonts.notoSerifDevanagari(
                           fontSize: 14 * fontScale,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFFB54B18),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../data/datasources/jaap_mantra_catalog.dart';
@@ -37,7 +37,7 @@ class JaapStatsScreen extends ConsumerWidget {
         ),
         title: Text(
           s.mySadhana,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontWeight: FontWeight.w800,
             color: MandirTheme.secondaryMaroon,
           ),
@@ -126,7 +126,7 @@ class JaapStatsScreen extends ConsumerWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               value,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 28,
                 height: 1.2,
                 fontWeight: FontWeight.w800,
@@ -137,7 +137,7 @@ class JaapStatsScreen extends ConsumerWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: MandirTheme.textDark,
@@ -156,7 +156,7 @@ class JaapStatsScreen extends ConsumerWidget {
         children: [
           Text(
             s.today,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 20,
               fontWeight: FontWeight.w800,
               color: MandirTheme.secondaryMaroon,
@@ -170,7 +170,7 @@ class JaapStatsScreen extends ConsumerWidget {
                 Text(
                   '${JaapStrings.grouped(jaap.todayCount)} ${s.jaap} · '
                   '${s.goalMalas(jaap.malasToday)} · ${s.minutes(jaap.todaySeconds)}',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: MandirTheme.textDark,
@@ -182,7 +182,7 @@ class JaapStatsScreen extends ConsumerWidget {
                       jaap.todayCount - jaap.todayAudioCount,
                       jaap.todayAudioCount,
                     ),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                       color: MandirTheme.textMuted,
@@ -215,7 +215,7 @@ class JaapStatsScreen extends ConsumerWidget {
                   children: [
                     Text(
                       counts[i] == 0 ? '' : s.compact(counts[i]),
-                      style: GoogleFonts.mukta(fontSize: 12, color: MandirTheme.textMuted),
+                      style: AppFonts.mukta(fontSize: 12, color: MandirTheme.textMuted),
                     ),
                     const SizedBox(height: 2),
                     Container(
@@ -231,7 +231,7 @@ class JaapStatsScreen extends ConsumerWidget {
                     const SizedBox(height: 6),
                     Text(
                       s.weekdayInitials[JaapCalendar.parse(days[i]).weekday - 1],
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 16,
                         fontWeight: days[i] == jaap.today ? FontWeight.w800 : FontWeight.w600,
                         color: days[i] == jaap.today
@@ -286,7 +286,7 @@ class JaapStatsScreen extends ConsumerWidget {
                       const SizedBox(width: 6),
                       Text(
                         s.compact(m),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           color: lifetime >= m
@@ -303,7 +303,7 @@ class JaapStatsScreen extends ConsumerWidget {
             const SizedBox(height: 14),
             Text(
               s.nextMilestone(s.compact(next)),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
                 color: MandirTheme.textDark,
@@ -324,7 +324,7 @@ class JaapStatsScreen extends ConsumerWidget {
             const SizedBox(height: 14),
             Text(
               s.protectorAvailable,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: MandirTheme.textMuted,
@@ -352,12 +352,12 @@ class JaapStatsScreen extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       m.localizedName(lang),
-                      style: GoogleFonts.mukta(fontSize: 17, color: MandirTheme.textDark),
+                      style: AppFonts.mukta(fontSize: 17, color: MandirTheme.textDark),
                     ),
                   ),
                   Text(
                     JaapStrings.grouped(totals[m.id] ?? 0),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
                       color: JaapColors.counterGold,
@@ -408,7 +408,7 @@ Widget _section({required String title, required Widget child}) {
       children: [
         Text(
           title,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 20,
             fontWeight: FontWeight.w800,
             color: MandirTheme.secondaryMaroon,
@@ -447,7 +447,7 @@ class _MonthCalendar extends StatelessWidget {
         Center(
           child: Text(
             d,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: MandirTheme.textMuted,
@@ -487,7 +487,7 @@ class _MonthCalendar extends StatelessWidget {
     } else {
       content = Text(
         '$day',
-        style: GoogleFonts.mukta(
+        style: AppFonts.mukta(
           fontSize: 16,
           fontWeight: FontWeight.w600,
           color: isFuture

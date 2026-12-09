@@ -216,7 +216,7 @@ class AppOpenAdService {
       if (!_isAdAvailable || _isShowing || _onboardingPending) return false;
       if (await _hasShownWithinCooldown()) return false;
 
-      await _present(adsEnabled: adsEnabled);
+      await _present();
       return true;
     } finally {
       _checkingExistingShow = false;
@@ -249,7 +249,7 @@ class AppOpenAdService {
     _now = now ?? DateTime.now;
   }
 
-  Future<void> _present({required bool adsEnabled}) async {
+  Future<void> _present() async {
     final ad = _ad;
     if (ad == null) return;
 
@@ -263,14 +263,12 @@ class AppOpenAdService {
       onAdDismissedFullScreenContent: (shown) {
         _setShowing(false);
         shown.dispose();
-        preload(adsEnabled: adsEnabled);
         if (!dismissed.isCompleted) dismissed.complete();
       },
       onAdFailedToShowFullScreenContent: (shown, error) {
         debugPrint('AppOpenAd failed to show: ${error.message}');
         _setShowing(false);
         shown.dispose();
-        preload(adsEnabled: adsEnabled);
         if (!dismissed.isCompleted) dismissed.complete();
       },
     );
@@ -281,7 +279,6 @@ class AppOpenAdService {
       debugPrint('AppOpenAd show threw: $e');
       _setShowing(false);
       ad.dispose();
-      preload(adsEnabled: adsEnabled);
       if (!dismissed.isCompleted) dismissed.complete();
       return;
     }

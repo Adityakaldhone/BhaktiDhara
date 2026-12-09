@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../data/datasources/jaap_mantra_catalog.dart';
@@ -72,6 +72,7 @@ class JaapMantraTile extends StatelessWidget {
                     child: Image.asset(
                       MandirTheme.getDeityImageAsset(mantra.deity),
                       fit: BoxFit.contain,
+                      cacheWidth: 144,
                       errorBuilder: (_, _, _) => Icon(
                         Icons.spa_rounded,
                         size: 26,
@@ -87,7 +88,7 @@ class JaapMantraTile extends StatelessWidget {
                     children: [
                       Text(
                         mantra.localizedName(langCode),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 18,
                           height: 1.2,
                           fontWeight: FontWeight.w700,
@@ -105,7 +106,7 @@ class JaapMantraTile extends StatelessWidget {
                             : 'बोल उपलब्ध नहीं हैं',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.notoSansDevanagari(
+                        style: AppFonts.notoSansDevanagari(
                           fontSize: 15,
                           height: 1.3,
                           fontWeight: FontWeight.w600,
@@ -144,7 +145,7 @@ Widget _sheetTitle(String text) => Padding(
   padding: const EdgeInsets.only(bottom: 12),
   child: Text(
     text,
-    style: GoogleFonts.mukta(
+    style: AppFonts.mukta(
       fontSize: 22,
       fontWeight: FontWeight.w800,
       color: MandirTheme.secondaryMaroon,
@@ -195,7 +196,7 @@ Future<String?> showJaapEntrySheet(
                         child: Text(
                           s.welcomeSubtitle,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 17,
                             fontWeight: FontWeight.w600,
                             color: JaapColors.inkSoft,
@@ -246,7 +247,7 @@ Future<String?> showJaapEntrySheet(
                         child: Text(
                           isOnboarding ? s.start : s.continueJaap,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 20,
                             height: 1.25,
                             fontWeight: FontWeight.w800,
@@ -332,7 +333,7 @@ class JaapGoalSelector extends StatelessWidget {
                     children: [
                       Text(
                         s.goalMalas(goal),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 19,
                           height: 1.1,
                           fontWeight: FontWeight.w800,
@@ -343,7 +344,7 @@ class JaapGoalSelector extends StatelessWidget {
                       ),
                       Text(
                         s.goalJaaps(goal),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13,
                           height: 1.2,
                           fontWeight: FontWeight.w600,
@@ -398,7 +399,7 @@ Future<void> showJaapSettingsSheet(
             secondary: Icon(icon, color: MandirTheme.goldenAccent, size: 28),
             title: Text(
               label,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: MandirTheme.textDark,
@@ -444,7 +445,7 @@ Future<void> showJaapSettingsSheet(
                   alignment: Alignment.centerLeft,
                   child: Text(
                     s.dailyGoal,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 19,
                       fontWeight: FontWeight.w700,
                       color: MandirTheme.textDark,
@@ -461,7 +462,7 @@ Future<void> showJaapSettingsSheet(
                   const SizedBox(height: 10),
                   Text(
                     s.goalFromTomorrow,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 15,
                       color: MandirTheme.textMuted,
                     ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../domain/entities/aarti_item.dart';
@@ -68,7 +68,7 @@ class NityaAartiShelf extends ConsumerWidget {
             return Center(
               child: Text(
                 _t(lang, en: '🪔 Daily', hi: '🪔 नित्य', mr: '🪔 नित्य'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: MandirTheme.secondaryMaroon,
@@ -153,7 +153,7 @@ class _NityaChip extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: MandirTheme.textDark,

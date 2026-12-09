@@ -3,10 +3,13 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme/theme.dart';
+import '../../domain/entities/aarti_item.dart';
+import '../providers/aarti_providers.dart';
 import 'request_deity_section.dart';
 
 String _t(String lang, {required String en, required String hi, required String mr}) =>
@@ -40,7 +43,7 @@ Future<void> showRequestDeitySheet(
   );
 }
 
-class _RequestDeitySheet extends StatefulWidget {
+class _RequestDeitySheet extends ConsumerStatefulWidget {
   const _RequestDeitySheet({
     required this.lang,
     required this.initialText,
@@ -56,10 +59,10 @@ class _RequestDeitySheet extends StatefulWidget {
   final VoidCallback? onSubmitted;
 
   @override
-  State<_RequestDeitySheet> createState() => _RequestDeitySheetState();
+  ConsumerState<_RequestDeitySheet> createState() => _RequestDeitySheetState();
 }
 
-class _RequestDeitySheetState extends State<_RequestDeitySheet> {
+class _RequestDeitySheetState extends ConsumerState<_RequestDeitySheet> {
   late final TextEditingController _nameController;
   final TextEditingController _youtubeController = TextEditingController();
   XFile? _image;
@@ -98,9 +101,24 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
     } catch (_) {}
   }
 
-  Future<void> _submit() async {
+  Future<void> _submit({bool force = false}) async {
     final name = _nameController.text.trim();
     if (name.isEmpty || _submitting) return;
+    List<AartiItem> catalog = const [];
+    try {
+      catalog = ref.read(aartiCatalogProvider).valueOrNull ??
+          await ref.read(aartiCatalogProvider.future);
+    } catch (_) {}
+    if (!mounted) return;
+    final matches = collectionMatchesForRequest(
+      catalog,
+      name,
+      kind: widget.initialKind,
+    );
+    if (!force && matches.isNotEmpty) {
+      setState(() {});
+      return;
+    }
     setState(() => _submitting = true);
 
     final lang = widget.lang;
@@ -137,7 +155,7 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
   InputDecoration _fieldDecoration({required String hint}) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.mukta(fontSize: 15.5, color: MandirTheme.textMuted),
+      hintStyle: AppFonts.mukta(fontSize: 15.5, color: MandirTheme.textMuted),
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -159,6 +177,12 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
   @override
   Widget build(BuildContext context) {
     final lang = widget.lang;
+    final matches = collectionMatchesForRequest(
+      ref.watch(aartiCatalogProvider).valueOrNull ?? const [],
+      _nameController.text,
+      kind: widget.initialKind,
+    );
+    final alreadyListed = matches.isNotEmpty;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
@@ -212,7 +236,7 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
                             hi: 'नया देवता या आरती जोड़ें',
                             mr: 'नवीन देव किंवा आरती जोडा',
                           ),
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                             color: MandirTheme.secondaryMaroon,
@@ -225,7 +249,7 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
                             hi: 'हम २४ घंटे में जोड़ देंगे 🙏',
                             mr: 'आम्ही २४ तासांत जोडून देऊ 🙏',
                           ),
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 14.5,
                             color: MandirTheme.textDark,
                           ),
@@ -243,7 +267,7 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
                   hi: 'भगवान या आरती का नाम लिखें:',
                   mr: 'देवाचे किंवा आरतीचे नाव लिहा:',
                 ),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w700,
                   color: MandirTheme.secondaryMaroon,
@@ -253,7 +277,7 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
               TextField(
                 controller: _nameController,
                 autofocus: true,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                   color: MandirTheme.textDark,
@@ -266,7 +290,12 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
                     mr: 'उदा. तुळजाभवानी, जोतिबा...',
                   ),
                 ),
+                onChanged: (_) => setState(() {}),
               ),
+              if (alreadyListed) ...[
+                const SizedBox(height: 12),
+                RequestCollectionMatchList(matches: matches, lang: lang),
+              ],
               const SizedBox(height: 12),
               Text(
                 _t(
@@ -275,7 +304,7 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
                   hi: 'YouTube वीडियो लिंक (ज़रूरी नहीं):',
                   mr: 'YouTube व्हिडिओ लिंक (ऐच्छिक):',
                 ),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: MandirTheme.secondaryMaroon,
@@ -285,7 +314,7 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
               TextField(
                 controller: _youtubeController,
                 keyboardType: TextInputType.url,
-                style: GoogleFonts.mukta(fontSize: 16, color: MandirTheme.textDark),
+                style: AppFonts.mukta(fontSize: 16, color: MandirTheme.textDark),
                 decoration: _fieldDecoration(
                   hint: _t(
                     lang,
@@ -323,7 +352,7 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
                           hi: 'फोटो लग गई — बदलने के लिए दबाएं',
                           mr: 'फोटो जोडला — बदलण्यासाठी दाबा',
                         ),
-                  style: GoogleFonts.mukta(fontSize: 15, fontWeight: FontWeight.w700),
+                  style: AppFonts.mukta(fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),
               if (_image != null) ...[
@@ -351,7 +380,9 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
               SizedBox(
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: _submitting ? null : _submit,
+                  onPressed: _submitting
+                      ? null
+                      : () => _submit(force: alreadyListed),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: MandirTheme.primarySaffron,
                     foregroundColor: Colors.white,
@@ -365,13 +396,20 @@ class _RequestDeitySheetState extends State<_RequestDeitySheet> {
                           child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
                         )
                       : Text(
-                          _t(
-                            lang,
-                            en: 'Send Request 🙏',
-                            hi: 'अनुरोध भेजें 🙏',
-                            mr: 'विनंती पाठवा 🙏',
-                          ),
-                          style: GoogleFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700),
+                          alreadyListed
+                              ? _t(
+                                  lang,
+                                  en: 'Not in this list — send request',
+                                  hi: 'इनमें नहीं है — रिक्वेस्ट भेजें',
+                                  mr: 'यात नाही — विनंती पाठवा',
+                                )
+                              : _t(
+                                  lang,
+                                  en: 'Send Request 🙏',
+                                  hi: 'अनुरोध भेजें 🙏',
+                                  mr: 'विनंती पाठवा 🙏',
+                                ),
+                          style: AppFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700),
                         ),
                 ),
               ),

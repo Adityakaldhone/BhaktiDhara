@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../domain/entities/panchang_city.dart';
@@ -35,7 +35,7 @@ class GrahanScreen extends ConsumerWidget {
             const SizedBox(height: 20),
             Text(
               s.upcoming,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
                 color: MandirTheme.textDark,
@@ -50,13 +50,13 @@ class GrahanScreen extends ConsumerWidget {
                     children: [
                       const CircularProgressIndicator(color: MandirTheme.primarySaffron),
                       const SizedBox(height: 12),
-                      Text(s.loading, style: GoogleFonts.mukta(color: MandirTheme.textMuted)),
+                      Text(s.loading, style: AppFonts.mukta(color: MandirTheme.textMuted)),
                     ],
                   ),
                 ),
               ],
               error: (_, _) => [
-                Text(s.loadError, style: GoogleFonts.mukta(color: MandirTheme.textMuted)),
+                Text(s.loadError, style: AppFonts.mukta(color: MandirTheme.textMuted)),
               ],
               data: (events) {
                 final now = DateTime.now().toUtc();
@@ -82,7 +82,7 @@ class GrahanScreen extends ConsumerWidget {
             Text(
               s.accuracyNote,
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(fontSize: 12.5, color: MandirTheme.textMuted),
+              style: AppFonts.mukta(fontSize: 12.5, color: MandirTheme.textMuted),
             ),
           ],
         ),
@@ -112,13 +112,13 @@ class _CityRow extends StatelessWidget {
         children: [
           const Icon(Icons.location_on_rounded, color: MandirTheme.primarySaffron, size: 22),
           const SizedBox(width: 8),
-          Text(s.location, style: GoogleFonts.mukta(fontSize: 15, color: MandirTheme.textMuted)),
+          Text(s.location, style: AppFonts.mukta(fontSize: 15, color: MandirTheme.textMuted)),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
               city.localizedName(langCode),
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: MandirTheme.textDark,
@@ -127,7 +127,7 @@ class _CityRow extends StatelessWidget {
           ),
           Text(
             s.change,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: MandirTheme.primarySaffron,
@@ -163,7 +163,7 @@ class _GrahanCard extends ConsumerWidget {
     void say(String text) => messenger
       ..clearSnackBars()
       ..showSnackBar(SnackBar(
-        content: Text(text, style: GoogleFonts.mukta()),
+        content: Text(text, style: AppFonts.mukta()),
         behavior: SnackBarBehavior.floating,
       ));
 
@@ -282,7 +282,7 @@ class _GrahanCard extends ConsumerWidget {
                   children: [
                     Text(
                       '${s.kind(e.kind)} • $localType',
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: MandirTheme.cardTitle,
@@ -291,7 +291,7 @@ class _GrahanCard extends ConsumerWidget {
                     ),
                     Text(
                       s.fullDate(reference),
-                      style: GoogleFonts.mukta(fontSize: 14, color: MandirTheme.cardSubtitle),
+                      style: AppFonts.mukta(fontSize: 14, color: MandirTheme.cardSubtitle),
                     ),
                   ],
                 ),
@@ -321,7 +321,7 @@ class _GrahanCard extends ConsumerWidget {
                       flex: 5,
                       child: Text(
                         r.$1,
-                        style: GoogleFonts.mukta(fontSize: 14.5, color: MandirTheme.textMuted),
+                        style: AppFonts.mukta(fontSize: 14.5, color: MandirTheme.textMuted),
                       ),
                     ),
                     Expanded(
@@ -329,7 +329,7 @@ class _GrahanCard extends ConsumerWidget {
                       child: Text(
                         r.$2,
                         textAlign: TextAlign.end,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: r.$1 == s.sutak ? MandirTheme.primarySaffron : MandirTheme.textDark,
@@ -351,7 +351,7 @@ class _GrahanCard extends ConsumerWidget {
                 ),
                 label: Text(
                   reminderOn ? s.reminderOn : s.remind,
-                  style: GoogleFonts.mukta(fontSize: 15.5, fontWeight: FontWeight.w700),
+                  style: AppFonts.mukta(fontSize: 15.5, fontWeight: FontWeight.w700),
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: reminderOn ? Colors.white : MandirTheme.primarySaffron,
@@ -383,7 +383,7 @@ class _Badge extends StatelessWidget {
         ),
         child: Text(
           text,
-          style: GoogleFonts.mukta(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white),
+          style: AppFonts.mukta(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white),
         ),
       );
 }
@@ -414,7 +414,7 @@ class _VisibilityPill extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             visible ? s.visible : s.notVisible,
-            style: GoogleFonts.mukta(fontSize: 13.5, fontWeight: FontWeight.w700, color: color),
+            style: AppFonts.mukta(fontSize: 13.5, fontWeight: FontWeight.w700, color: color),
           ),
         ],
       ),
@@ -430,7 +430,7 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text,
-        style: GoogleFonts.mukta(fontSize: 13.5, color: MandirTheme.textMuted, height: 1.35),
+        style: AppFonts.mukta(fontSize: 13.5, color: MandirTheme.textMuted, height: 1.35),
       );
 }
 
@@ -447,7 +447,7 @@ class _GuidanceCard extends StatelessWidget {
         children: [
           Text(
             s.guidanceTitle,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 17,
               fontWeight: FontWeight.w700,
               color: MandirTheme.cardTitle,
@@ -460,11 +460,11 @@ class _GuidanceCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('•  ', style: GoogleFonts.mukta(fontSize: 15, color: MandirTheme.primarySaffron)),
+                  Text('•  ', style: AppFonts.mukta(fontSize: 15, color: MandirTheme.primarySaffron)),
                   Expanded(
                     child: Text(
                       line,
-                      style: GoogleFonts.mukta(fontSize: 14.5, color: MandirTheme.textDark, height: 1.35),
+                      style: AppFonts.mukta(fontSize: 14.5, color: MandirTheme.textDark, height: 1.35),
                     ),
                   ),
                 ],
@@ -485,7 +485,7 @@ class _GuidanceCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     s.safety,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFFB71C1C),

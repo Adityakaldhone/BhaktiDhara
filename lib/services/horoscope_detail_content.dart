@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../domain/entities/horoscope.dart';
 import '../presentation/widgets/premium_content_blur.dart';
@@ -242,7 +242,7 @@ class _NavyHeroCard extends StatelessWidget {
                   // Forecast Date
                   Text(
                     page.dateAndDay,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 14.8,
                       fontWeight: FontWeight.w600,
                       color: _Tokens.goldOnNavy.withValues(alpha: 0.95),
@@ -261,7 +261,7 @@ class _NavyHeroCard extends StatelessWidget {
                       children: [
                         Text(
                           primaryTitle,
-                          style: GoogleFonts.tiroDevanagariMarathi(
+                          style: AppFonts.tiroDevanagariMarathi(
                             fontSize: 38,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
@@ -272,7 +272,7 @@ class _NavyHeroCard extends StatelessWidget {
                           const SizedBox(width: 10),
                           Text(
                             secondaryTitle,
-                            style: GoogleFonts.martel(
+                            style: AppFonts.martel(
                               fontSize: 18,
                               fontStyle: FontStyle.italic,
                               fontWeight: FontWeight.w500,
@@ -311,7 +311,7 @@ class _NavyHeroCard extends StatelessWidget {
                     ),
                     child: Text(
                       attentionTag,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 15.2,
                         fontWeight: FontWeight.w700,
                         color: _Tokens.goldOnNavy,
@@ -325,7 +325,7 @@ class _NavyHeroCard extends StatelessWidget {
                   // Hero Headline
                   Text(
                     page.headline,
-                    style: GoogleFonts.tiroDevanagariMarathi(
+                    style: AppFonts.tiroDevanagariMarathi(
                       fontSize: 23,
                       fontWeight: FontWeight.w700,
                       color: _Tokens.ivorySurface,
@@ -359,7 +359,7 @@ class _NavyHeroCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           '${_formatScore(page.moodScore)}/5 · ${page.mood}',
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w700,
                             color: _Tokens.goldOnNavy,
@@ -388,7 +388,7 @@ class _NavyHeroCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           page.sunSignDates,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 13.8,
                             color: _Tokens.ivorySurface.withValues(alpha: 0.85),
                           ),
@@ -399,7 +399,7 @@ class _NavyHeroCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         '${page.element} · ${page.rulingPlanet}',
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13.8,
                           fontWeight: FontWeight.w600,
                           color: _Tokens.ivorySurface.withValues(alpha: 0.85),
@@ -470,7 +470,7 @@ class _ForecastCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   cardTitle,
-                  style: GoogleFonts.tiroDevanagariMarathi(
+                  style: AppFonts.tiroDevanagariMarathi(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: _Tokens.primaryInk,
@@ -486,7 +486,7 @@ class _ForecastCard extends StatelessWidget {
                 ),
                 child: Text(
                   badgeText,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 13.2,
                     fontWeight: FontWeight.w700,
                     color: _Tokens.bronzeAccent,
@@ -501,7 +501,7 @@ class _ForecastCard extends StatelessWidget {
           // Overview Body Paragraph (enlarged font for comfortable reading)
           Text(
             bodyText,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 17.2,
               color: _Tokens.primaryInk,
               height: 1.6,
@@ -534,7 +534,7 @@ class _ForecastCard extends StatelessWidget {
                   children: [
                     Text(
                       moonTransitLabel,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 16.5,
                         fontWeight: FontWeight.w700,
                         color: _Tokens.primaryInk,
@@ -543,7 +543,7 @@ class _ForecastCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       page.transitNote,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 15.5,
                         color: _Tokens.mutedText,
                         height: 1.5,
@@ -639,7 +639,7 @@ class _ActionGuidanceCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.tiroDevanagariMarathi(
+                  style: AppFonts.tiroDevanagariMarathi(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: _Tokens.primaryInk,
@@ -675,7 +675,7 @@ class _ActionGuidanceCard extends StatelessWidget {
                   children: [
                     Text(
                       doLabel,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 17.0,
                         fontWeight: FontWeight.w700,
                         color: _Tokens.primaryInk,
@@ -684,7 +684,7 @@ class _ActionGuidanceCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       doLine.text,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 16.2,
                         color: _Tokens.primaryInk,
                         height: 1.55,
@@ -722,7 +722,7 @@ class _ActionGuidanceCard extends StatelessWidget {
                   children: [
                     Text(
                       avoidLabel,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 17.0,
                         fontWeight: FontWeight.w700,
                         color: _Tokens.primaryInk,
@@ -731,7 +731,7 @@ class _ActionGuidanceCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       avoidLine.text,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 16.2,
                         color: _Tokens.primaryInk,
                         height: 1.55,
@@ -788,7 +788,7 @@ class _LifeAspectsSection extends StatelessWidget {
         // Section Title
         Text(
           title,
-          style: GoogleFonts.tiroDevanagariMarathi(
+          style: AppFonts.tiroDevanagariMarathi(
             fontSize: 22,
             fontWeight: FontWeight.w700,
             color: _Tokens.primaryInk,
@@ -863,7 +863,7 @@ class _AspectCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   aspectTitle,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 17.5,
                     fontWeight: FontWeight.w700,
                     color: _Tokens.primaryInk,
@@ -879,7 +879,7 @@ class _AspectCard extends StatelessWidget {
                 ),
                 child: Text(
                   '${_formatScore(score)}/5',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 13.8,
                     fontWeight: FontWeight.w800,
                     color: _Tokens.bronzeAccent,
@@ -909,7 +909,7 @@ class _AspectCard extends StatelessWidget {
             ),
             child: Text(
               verdict,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 15.8,
                 fontWeight: FontWeight.w700,
                 color: isLow ? const Color(0xFF8B2B1B) : _Tokens.primaryInk,
@@ -926,7 +926,7 @@ class _AspectCard extends StatelessWidget {
                 borderRadius: 8,
                 child: Text(
                   line.text,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 16.2,
                     color: _Tokens.primaryInk,
                     height: 1.55,
@@ -936,7 +936,7 @@ class _AspectCard extends StatelessWidget {
             else
               Text(
                 line.text,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 16.2,
                   color: _Tokens.primaryInk,
                   height: 1.55,
@@ -1117,7 +1117,7 @@ class _LuckyElementsCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.tiroDevanagariMarathi(
+                  style: AppFonts.tiroDevanagariMarathi(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: _Tokens.primaryInk,
@@ -1148,7 +1148,7 @@ class _LuckyElementsCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       colorLabel,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 15.2,
                         color: _Tokens.mutedText,
                       ),
@@ -1156,7 +1156,7 @@ class _LuckyElementsCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       colorVal,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 18.2,
                         fontWeight: FontWeight.w800,
                         color: _Tokens.primaryInk,
@@ -1175,7 +1175,7 @@ class _LuckyElementsCard extends StatelessWidget {
                   children: [
                     Text(
                       '#',
-                      style: GoogleFonts.tiroDevanagariMarathi(
+                      style: AppFonts.tiroDevanagariMarathi(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
                         color: _Tokens.bronzeAccent,
@@ -1185,7 +1185,7 @@ class _LuckyElementsCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       numberLabel,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 15.2,
                         color: _Tokens.mutedText,
                       ),
@@ -1193,7 +1193,7 @@ class _LuckyElementsCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       numberVal,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 18.2,
                         fontWeight: FontWeight.w800,
                         color: _Tokens.primaryInk,
@@ -1218,7 +1218,7 @@ class _LuckyElementsCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       directionLabel,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 15.2,
                         color: _Tokens.mutedText,
                       ),
@@ -1226,7 +1226,7 @@ class _LuckyElementsCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       directionVal,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 18.2,
                         fontWeight: FontWeight.w800,
                         color: _Tokens.primaryInk,
@@ -1346,7 +1346,7 @@ class _VedicRemediesCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.tiroDevanagariMarathi(
+                  style: AppFonts.tiroDevanagariMarathi(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: _Tokens.primaryInk,
@@ -1372,7 +1372,7 @@ class _VedicRemediesCard extends StatelessWidget {
               children: [
                 Text(
                   mantraLabel,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 15.0,
                     color: _Tokens.mutedText,
                   ),
@@ -1380,7 +1380,7 @@ class _VedicRemediesCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   mantraOnly,
-                  style: GoogleFonts.tiroDevanagariMarathi(
+                  style: AppFonts.tiroDevanagariMarathi(
                     fontSize: 22.2,
                     fontWeight: FontWeight.w700,
                     color: _Tokens.primaryInk,
@@ -1389,7 +1389,7 @@ class _VedicRemediesCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   countOnly,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 15.0,
                     fontWeight: FontWeight.w600,
                     color: _Tokens.bronzeAccent,
@@ -1404,7 +1404,7 @@ class _VedicRemediesCard extends StatelessWidget {
           // सोपे उपाय
           Text(
             simpleRemedyLabel,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 17.2,
               fontWeight: FontWeight.w700,
               color: _Tokens.primaryInk,
@@ -1413,7 +1413,7 @@ class _VedicRemediesCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             remedyRaw,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 16.7,
               color: _Tokens.primaryInk,
               height: 1.55,

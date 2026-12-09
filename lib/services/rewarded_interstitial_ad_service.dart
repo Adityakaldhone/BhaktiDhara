@@ -149,14 +149,12 @@ class RewardedInterstitialAdService {
         onAdDismissedFullScreenContent: (shown) {
           _setShowing(false);
           shown.dispose();
-          preload(adsEnabled: adsEnabled);
           if (!dismissed.isCompleted) dismissed.complete();
         },
         onAdFailedToShowFullScreenContent: (shown, error) {
           debugPrint('RewardedInterstitialAd failed to show: ${error.message}');
           _setShowing(false);
           shown.dispose();
-          preload(adsEnabled: adsEnabled);
           if (!dismissed.isCompleted) dismissed.complete();
         },
       );
@@ -167,7 +165,6 @@ class RewardedInterstitialAdService {
         debugPrint('RewardedInterstitialAd show threw: $e');
         _setShowing(false);
         ad.dispose();
-        preload(adsEnabled: adsEnabled);
         if (!dismissed.isCompleted) dismissed.complete();
         return;
       }

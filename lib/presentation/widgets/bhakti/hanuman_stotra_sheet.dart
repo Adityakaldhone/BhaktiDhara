@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../../data/datasources/hanuman_stotras_catalog.dart';
@@ -121,7 +121,7 @@ class HanumanStotraSheet extends ConsumerWidget {
                     children: [
                       Text(
                         sheetTitle,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 20.5,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.textDark,
@@ -133,7 +133,7 @@ class HanumanStotraSheet extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text(
                         sheetSubtitle,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                           color: MandirTheme.primarySaffron,
@@ -271,7 +271,7 @@ class HanumanStotraSheet extends ConsumerWidget {
                   child: Center(
                     child: Text(
                       '${index + 1}',
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF8B1D18),
@@ -288,7 +288,7 @@ class HanumanStotraSheet extends ConsumerWidget {
                     children: [
                       Text(
                         titlePrimary,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 17.5,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.textDark,
@@ -300,7 +300,7 @@ class HanumanStotraSheet extends ConsumerWidget {
                       if (titleSecondary.isNotEmpty && titleSecondary != titlePrimary)
                         Text(
                           titleSecondary,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w500,
                             color: MandirTheme.textMuted,
@@ -313,7 +313,7 @@ class HanumanStotraSheet extends ConsumerWidget {
                         const SizedBox(height: 4),
                         Text(
                           firstVerseSnippet,
-                          style: GoogleFonts.notoSansDevanagari(
+                          style: AppFonts.notoSansDevanagari(
                             fontSize: 12,
                             fontStyle: FontStyle.italic,
                             color: const Color(0xFF7A6B5D),
@@ -348,7 +348,7 @@ class HanumanStotraSheet extends ConsumerWidget {
                                   item.durationText.isNotEmpty
                                       ? item.durationText
                                       : 'व्हिडिओ उपलब्ध',
-                                  style: GoogleFonts.mukta(
+                                  style: AppFonts.mukta(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
                                     color: const Color(0xFFD9480F),
@@ -360,7 +360,7 @@ class HanumanStotraSheet extends ConsumerWidget {
                           const SizedBox(width: 8),
                           Text(
                             localeCode == 'en' ? '• Sacred Chanting' : '• पवित्र पठन',
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 11.5,
                               color: MandirTheme.textMuted,
                             ),

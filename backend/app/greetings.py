@@ -7,11 +7,13 @@ premium image's HD URL can't be guessed from its thumbnail.
 """
 import asyncio
 import hashlib
+import hmac
 import io
 import logging
 import os
 import re
 import secrets
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -206,10 +208,54 @@ def _sync_local_to_r2() -> Dict[str, Any]:
     return {"status": "ok", "total": len(files), "uploaded": uploaded, "errors": errors}
 
 
+_EPHEMERAL_MEDIA_KEY = secrets.token_bytes(32)
+_SIGNED_URL_TTL_SECONDS = 300
+
+
+def _media_signing_key() -> bytes:
+    secret = (
+        os.getenv("MEDIA_SIGNING_SECRET")
+        or os.getenv("ADMIN_SECRET")
+        or ""
+    ).strip()
+    if secret:
+        return hashlib.sha256(f"greetings:{secret}".encode("utf-8")).digest()
+    return _EPHEMERAL_MEDIA_KEY
+
+
+def _sign_media_query(file_name: str, ttl: int = _SIGNED_URL_TTL_SECONDS) -> str:
+    exp = int(time.time()) + ttl
+    sig = hmac.new(_media_signing_key(), f"{file_name}:{exp}".encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"exp={exp}&sig={sig}"
+
+
+def _verify_media_signature(file_name: str, exp: Optional[int], sig: Optional[str]) -> bool:
+    if exp is None or not sig or exp < int(time.time()):
+        return False
+    expected = hmac.new(_media_signing_key(), f"{file_name}:{exp}".encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, expected)
+
+
 def _media_url(file_name: str) -> str:
     if _is_r2_active() and R2_PUBLIC_URL:
         return f"{R2_PUBLIC_URL}/greetings/{file_name}"
     return f"{MEDIA_URL_PREFIX}/{file_name}"
+
+
+def _hd_media_url(file_name: str, *, premium: bool) -> str:
+    if not premium:
+        return _media_url(file_name)
+    client = _get_r2_client()
+    if client:
+        try:
+            return client.generate_presigned_url(
+                "get_object",
+                Params={"Bucket": R2_BUCKET_NAME, "Key": f"greetings/{file_name}"},
+                ExpiresIn=_SIGNED_URL_TTL_SECONDS,
+            )
+        except Exception as e:
+            logger.warning("Failed to presign R2 URL for %s: %s", file_name, e)
+    return f"{MEDIA_URL_PREFIX}/{file_name}?{_sign_media_query(file_name)}"
 
 
 def _clean_lang(lang: str) -> str:
@@ -377,16 +423,17 @@ async def public_images(
 
     images = []
     for r in rows[:limit]:
-        locked = bool(r["premium"]) and not unlocked
+        is_prem = bool(r["premium"])
+        locked = is_prem and not unlocked
         images.append({
             "id": r["id"],
             "category": category.lower(),
             "thumbUrl": _media_url(r["thumb_file"]),
-            "hdUrl": None if locked else _media_url(r["hd_file"]),
+            "hdUrl": None if locked else _hd_media_url(r["hd_file"], premium=is_prem),
             "width": r["width"],
             "height": r["height"],
             "lang": r["lang"],
-            "premium": bool(r["premium"]),
+            "premium": is_prem,
             "locked": locked,
         })
     return {"images": images, "hasMore": len(rows) > limit, "nextOffset": offset + len(images)}
@@ -401,17 +448,49 @@ async def public_record_share(image_id: int):
 
 
 @public_router.get(MEDIA_URL_PREFIX + "/{file_name}", include_in_schema=False)
-async def serve_greeting_media(file_name: str):
+async def serve_greeting_media(
+    file_name: str,
+    exp: Optional[int] = Query(None),
+    sig: Optional[str] = Query(None),
+):
     if not FILE_RE.match(file_name):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+
+    is_premium_hd = False
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT 1 FROM greeting_images WHERE hd_file = ? AND premium = 1 AND active = 1 LIMIT 1",
+            (file_name,),
+        ) as cur:
+            is_premium_hd = (await cur.fetchone()) is not None
+
+    if is_premium_hd and not _verify_media_signature(file_name, exp, sig):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Signed access token required")
+
+    cache_ctl = (
+        f"private, max-age={_SIGNED_URL_TTL_SECONDS}"
+        if is_premium_hd
+        else "public, max-age=31536000, immutable"
+    )
     path = MEDIA_DIR / file_name
     if path.is_file():
         return FileResponse(
             path,
             media_type="image/webp" if file_name.endswith(".webp") else "image/jpeg",
-            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+            headers={"Cache-Control": cache_ctl},
         )
-    if _is_r2_active() and R2_PUBLIC_URL:
+    client = _get_r2_client()
+    if client:
+        try:
+            signed = client.generate_presigned_url(
+                "get_object",
+                Params={"Bucket": R2_BUCKET_NAME, "Key": f"greetings/{file_name}"},
+                ExpiresIn=_SIGNED_URL_TTL_SECONDS,
+            )
+            return RedirectResponse(url=signed, status_code=307)
+        except Exception as e:
+            logger.warning("R2 presign failed for %s: %s", file_name, e)
+    if _is_r2_active() and R2_PUBLIC_URL and not is_premium_hd:
         return RedirectResponse(url=f"{R2_PUBLIC_URL}/greetings/{file_name}", status_code=307)
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
 

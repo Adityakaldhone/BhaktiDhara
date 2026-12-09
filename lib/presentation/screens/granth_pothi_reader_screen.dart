@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/theme.dart';
@@ -75,7 +75,7 @@ class _GranthPothiReaderScreenState
           langCode == 'hi'
               ? 'पृष्ठ $page बुकमार्क किया गया'
               : (langCode == 'en' ? 'Page $page bookmarked' : 'पृष्ठ $page बुकमार्क जतन केले'),
-          style: GoogleFonts.mukta(fontWeight: FontWeight.w600),
+          style: AppFonts.mukta(fontWeight: FontWeight.w600),
         ),
         duration: const Duration(seconds: 2),
         backgroundColor: MandirTheme.primarySaffron,
@@ -110,7 +110,7 @@ class _GranthPothiReaderScreenState
           langCode == 'hi'
               ? 'पृष्ठ पर जाएँ'
               : (langCode == 'en' ? 'Go to Page' : 'पृष्ठावर जा'),
-          style: GoogleFonts.mukta(fontWeight: FontWeight.bold, fontSize: 18),
+          style: AppFonts.mukta(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -122,14 +122,14 @@ class _GranthPothiReaderScreenState
                   : (langCode == 'en'
                       ? 'Enter page number (1 to $_totalPages):'
                       : '१ ते $_totalPages मधील पृष्ठ क्रमांक टाका:'),
-              style: GoogleFonts.mukta(fontSize: 14, color: MandirTheme.textMuted),
+              style: AppFonts.mukta(fontSize: 14, color: MandirTheme.textMuted),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
               keyboardType: TextInputType.number,
               autofocus: true,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: MandirTheme.textDark,
@@ -152,7 +152,7 @@ class _GranthPothiReaderScreenState
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               langCode == 'en' ? 'Cancel' : 'रद्द करा',
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontWeight: FontWeight.bold,
                 color: MandirTheme.textMuted,
               ),
@@ -174,7 +174,7 @@ class _GranthPothiReaderScreenState
             },
             child: Text(
               langCode == 'en' ? 'Go' : 'जा',
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
               ),
@@ -229,7 +229,7 @@ class _GranthPothiReaderScreenState
                         : (langCode == 'en'
                             ? 'Table of Contents & Sections'
                             : 'विषय-सूची आणि प्रमुख विभाग'),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: MandirTheme.textDark,
@@ -251,7 +251,7 @@ class _GranthPothiReaderScreenState
                     child: Center(
                       child: Text(
                         '${sec.startPage}',
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontWeight: FontWeight.bold,
                           color: MandirTheme.primarySaffron,
                           fontSize: 13,
@@ -261,7 +261,7 @@ class _GranthPothiReaderScreenState
                   ),
                   title: Text(
                     sec.title,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
                       color: MandirTheme.textDark,
@@ -284,7 +284,7 @@ class _GranthPothiReaderScreenState
                 const SizedBox(height: 10),
                 Text(
                   attributionText,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 11,
                     color: MandirTheme.textMuted,
                     height: 1.25,
@@ -320,7 +320,7 @@ class _GranthPothiReaderScreenState
                     : (langCode == 'en'
                         ? 'Manuscript & License Info'
                         : 'ग्रंथ व परवाना माहिती'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                     fontWeight: FontWeight.bold, fontSize: 17),
               ),
             ),
@@ -336,7 +336,7 @@ class _GranthPothiReaderScreenState
                   : (langCode == 'en'
                       ? 'This sacred ${widget.book.titleFor(langCode)} manuscript is provided for spiritual study.'
                       : 'हा पवित्र ${widget.book.titleFor(langCode)} ग्रंथ लोककल्याणार्थ व आध्यात्मिक अभ्यासासाठी सर्व भाविकांना उपलब्ध आहे.'),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                   fontSize: 13.5, color: MandirTheme.textDark, height: 1.35),
             ),
             const SizedBox(height: 12),
@@ -351,7 +351,7 @@ class _GranthPothiReaderScreenState
                 attributionText.isNotEmpty
                     ? attributionText
                     : 'Digital preservation courtesy of Indic Journals / Internet Archive under CC BY-NC-ND 4.0 license.',
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                     fontSize: 12, color: MandirTheme.textMuted, height: 1.3),
               ),
             ),
@@ -367,7 +367,7 @@ class _GranthPothiReaderScreenState
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               langCode == 'en' ? 'Close' : 'समजले',
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                   fontWeight: FontWeight.bold, color: Colors.white),
             ),
           ),
@@ -397,7 +397,7 @@ class _GranthPothiReaderScreenState
                 children: [
                   Text(
                     widget.book.titleFor(langCode),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -409,7 +409,7 @@ class _GranthPothiReaderScreenState
                         : (langCode == 'en'
                             ? 'Page $_currentPage of $_totalPages'
                             : 'पृष्ठ $_currentPage / $_totalPages'),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 12.5,
                       color: const Color(0xFFFFD54F),
                       fontWeight: FontWeight.w500,
@@ -502,7 +502,12 @@ class _GranthPothiReaderScreenState
                     final pageNum = index + 1;
                     final isLocked = !isVip && (pageNum > _freePages);
 
-                    return _buildPageItem(pageNum, isLocked, langCode);
+                    return _buildPageItem(
+                      pageNum,
+                      isLocked,
+                      langCode,
+                      pageToken: pothi?.pageToken,
+                    );
                   },
                 ),
               ),
@@ -535,7 +540,7 @@ class _GranthPothiReaderScreenState
                 langCode == 'en'
                     ? 'Failed to load sacred book'
                     : 'ग्रंथ लोड करताना समस्या आली',
-                style: GoogleFonts.mukta(color: Colors.white, fontSize: 16),
+                style: AppFonts.mukta(color: Colors.white, fontSize: 16),
               ),
               const SizedBox(height: 8),
               TextButton(
@@ -543,7 +548,7 @@ class _GranthPothiReaderScreenState
                     ref.invalidate(granthPothiInfoProvider(widget.book.slug)),
                 child: Text(
                   langCode == 'en' ? 'Retry' : 'पुन्हा प्रयत्न करा',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFFFFD54F),
                   ),
@@ -556,9 +561,17 @@ class _GranthPothiReaderScreenState
     );
   }
 
-  Widget _buildPageItem(int pageNum, bool isLocked, String langCode) {
-    final pageUrl =
-        GranthRepository.instance.getPothiPageUrl(widget.book.slug, pageNum);
+  Widget _buildPageItem(
+    int pageNum,
+    bool isLocked,
+    String langCode, {
+    String? pageToken,
+  }) {
+    final pageUrl = GranthRepository.instance.getPothiPageUrl(
+      widget.book.slug,
+      pageNum,
+      pageToken: pageToken,
+    );
 
     return InteractiveViewer(
       minScale: 1.0,
@@ -602,7 +615,7 @@ class _GranthPothiReaderScreenState
                           langCode == 'en'
                               ? 'Loading page $pageNum...'
                               : 'पृष्ठ $pageNum लोड होत आहे...',
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             color: MandirTheme.textMuted,
                             fontSize: 13,
                           ),
@@ -629,7 +642,7 @@ class _GranthPothiReaderScreenState
                           langCode == 'en'
                               ? 'Page $pageNum unavailable'
                               : 'पृष्ठ $pageNum उपलब्ध नाही',
-                          style: GoogleFonts.mukta(color: Colors.grey.shade700),
+                          style: AppFonts.mukta(color: Colors.grey.shade700),
                         ),
                       ],
                     ),
@@ -688,7 +701,7 @@ class _GranthPothiReaderScreenState
                                   : (langCode == 'en'
                                       ? 'Unlock All 638 Pages'
                                       : 'संपूर्ण ६३८ पृष्ठे अनलॉक करा'),
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
@@ -702,7 +715,7 @@ class _GranthPothiReaderScreenState
                                   : (langCode == 'en'
                                       ? 'First 25 pages are free. Join BhaktiDhara VIP to read all 638 pages.'
                                       : 'पहिली २५ पृष्ठे मोफत आहेत. संपूर्ण महापुराण वाचण्यासाठी भक्तीधारा प्रीमियम सदस्य व्हा.'),
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 13.5,
                                 color: Colors.white70,
                                 height: 1.35,
@@ -740,7 +753,7 @@ class _GranthPothiReaderScreenState
                                       SubscriptionPromptCopy.forLanguage(
                                         langCode,
                                       ).buttonLabel,
-                                      style: GoogleFonts.mukta(
+                                      style: AppFonts.mukta(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                         color: Colors.white,
@@ -763,7 +776,7 @@ class _GranthPothiReaderScreenState
                                 langCode,
                               ).disclosure,
                               textAlign: TextAlign.center,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 11.5,
                                 color: Colors.white70,
                                 height: 1.3,
@@ -853,14 +866,14 @@ class _GranthPothiReaderScreenState
               children: [
                 Text(
                   'पृष्ठ १',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12,
                     color: Colors.white54,
                   ),
                 ),
                 Text(
                   '$_currentPage / $_totalPages',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFFFFD54F),
@@ -868,7 +881,7 @@ class _GranthPothiReaderScreenState
                 ),
                 Text(
                   'पृष्ठ $_totalPages',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12,
                     color: Colors.white54,
                   ),

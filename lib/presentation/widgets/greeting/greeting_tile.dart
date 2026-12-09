@@ -2,7 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../../core/theme/motion.dart';
 import '../../../domain/entities/greeting_image.dart';
@@ -240,7 +240,7 @@ class GreetingTile extends ConsumerWidget {
                           const SizedBox(width: 3),
                           Text(
                             s.premium,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 11.5,
                               height: 1.3,
                               fontWeight: FontWeight.w700,

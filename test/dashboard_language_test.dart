@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:nitya_aarti/features/voice_agent/presentation/widgets/floating_b
 import 'package:nitya_aarti/l10n/app_localizations.dart';
 import 'package:nitya_aarti/presentation/providers/locale_provider.dart';
 import 'package:nitya_aarti/presentation/screens/dashboard_screen.dart';
+import 'package:nitya_aarti/presentation/widgets/nav_tab_icon.dart';
 import 'package:nitya_aarti/presentation/widgets/remote_notices.dart';
 
 void main() {
@@ -54,20 +56,21 @@ void main() {
           find.byType(BottomNavigationBar),
         );
         expect(navBar.items.length, 5);
-        expect(navBar.items[0].icon, isA<Icon>());
-        expect((navBar.items[0].icon as Icon).icon, Icons.home_filled);
-        expect(navBar.items[1].icon, isA<Icon>());
-        expect((navBar.items[1].icon as Icon).icon, Icons.temple_hindu_rounded);
-        expect(navBar.items[1].label, 'मंदिर');
-        expect(navBar.items[2].icon, isA<Icon>());
-        expect((navBar.items[2].icon as Icon).icon, Icons.auto_awesome);
-        expect(navBar.items[2].label, 'राशीभविष्य');
-        expect(navBar.items[3].icon, isA<Icon>());
-        expect((navBar.items[3].icon as Icon).icon, Icons.spa_outlined);
-        expect(navBar.items[3].label, 'भांडार');
+        expect((navBar.items[0].icon as NavTabIcon).asset, NavTabIcon.home);
+        expect((navBar.items[1].icon as NavTabIcon).asset, NavTabIcon.mandir);
+        expect((navBar.items[1].icon as NavTabIcon).label, 'मंदिर');
+        expect((navBar.items[2].icon as NavTabIcon).asset, NavTabIcon.horoscope);
+        expect((navBar.items[2].icon as NavTabIcon).label, 'राशीभविष्य');
+        expect((navBar.items[3].icon as NavTabIcon).asset, NavTabIcon.bhandar);
+        expect((navBar.items[3].icon as NavTabIcon).label, 'भांडार');
+        expect((navBar.items[4].icon as NavTabIcon).asset, NavTabIcon.more);
         expect(
-          (navBar.items[4].icon as Icon).icon,
-          Icons.dashboard_customize_outlined,
+          (navBar.items[0].activeIcon as NavTabIcon).labelSize,
+          NavTabIcon.selectedLabelSize,
+        );
+        expect(
+          (navBar.items[0].icon as NavTabIcon).labelSize,
+          NavTabIcon.unselectedLabelSize,
         );
 
         // Verify "See All" button is gone
@@ -257,5 +260,71 @@ void main() {
         expect(find.byType(FloatingActionButton), findsNothing);
       },
     );
+
+    testWidgets('tab labels stay fully visible on a narrow phone', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() async => tester.binding.setSurfaceSize(null));
+
+      Future<void> pumpLabels(List<String> labels) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              bottomNavigationBar: BottomNavigationBar(
+                type: BottomNavigationBarType.fixed,
+                currentIndex: 2,
+                showSelectedLabels: false,
+                showUnselectedLabels: false,
+                selectedFontSize: 0,
+                unselectedFontSize: 0,
+                selectedLabelStyle: const TextStyle(fontSize: 0, height: 1),
+                unselectedLabelStyle: const TextStyle(fontSize: 0, height: 1),
+                items: [
+                  for (final label in labels)
+                    BottomNavigationBarItem(
+                      icon: NavTabIcon(NavTabIcon.home, label: label),
+                      activeIcon: NavTabIcon(
+                        NavTabIcon.home,
+                        label: label,
+                        active: true,
+                      ),
+                      label: '',
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (var i = 0; i < labels.length; i++) {
+          final label = labels[i];
+          final visible = find.byWidgetPredicate(
+            (widget) =>
+                widget is Text &&
+                widget.data == label &&
+                (widget.style?.fontSize ?? 0) > 0,
+          );
+          final paragraph = tester.renderObject<RenderParagraph>(visible);
+          expect(paragraph.text.toPlainText(), label);
+          expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+          final painted = tester.getSize(
+            find.ancestor(of: visible, matching: find.byType(FittedBox)),
+          );
+          expect(painted.width, lessThanOrEqualTo(72), reason: label);
+          expect(
+            paragraph.text.style?.fontSize,
+            i == 2
+                ? NavTabIcon.selectedLabelSize
+                : NavTabIcon.unselectedLabelSize,
+            reason: label,
+          );
+        }
+      }
+
+      await pumpLabels(['Home', 'Mandir', 'Horoscope', 'Bhandar', 'More']);
+      await pumpLabels(['मुख्य', 'मंदिर', 'राशीभविष्य', 'भांडार', 'अधिक']);
+      await pumpLabels(['मुख्य', 'मंदिर', 'राशिफल', 'भंडार', 'अधिक']);
+    });
   });
 }

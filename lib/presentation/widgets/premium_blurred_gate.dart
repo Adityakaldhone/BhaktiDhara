@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/analytics/analytics_service.dart';
@@ -160,7 +160,7 @@ class PremiumBlurredGate extends ConsumerWidget {
                         child: Text(
                           SubscriptionPromptCopy.forLanguage(langCode).offerBadge,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 12.5,
                             fontWeight: FontWeight.bold,
                             color: const Color(0xFF7A0C08),
@@ -176,7 +176,7 @@ class PremiumBlurredGate extends ConsumerWidget {
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 18.5,
                     fontWeight: FontWeight.bold,
                     color: MandirTheme.textDark,
@@ -189,7 +189,7 @@ class PremiumBlurredGate extends ConsumerWidget {
                 Text(
                   subtitle,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 13,
                     color: MandirTheme.textMuted,
                     height: 1.3,
@@ -249,7 +249,7 @@ class PremiumBlurredGate extends ConsumerWidget {
                               alignment: Alignment.center,
                               child: Text(
                                 SubscriptionPromptCopy.forLanguage(langCode).buttonLabel,
-                                style: GoogleFonts.mukta(
+                                style: AppFonts.mukta(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
@@ -267,7 +267,7 @@ class PremiumBlurredGate extends ConsumerWidget {
                 Text(
                   SubscriptionPromptCopy.forLanguage(langCode).disclosure,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 11,
                     color: MandirTheme.textMuted,
                     height: 1.3,
@@ -695,7 +695,7 @@ class _SubscriptionPaywallSheetState
           children: [
             Text(
               lang == 'en' ? 'BhaktiDhara Premium' : 'भक्तिधारा प्रीमियम',
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: const Color(0xFF7A0C08),
@@ -708,7 +708,7 @@ class _SubscriptionPaywallSheetState
                   : (lang == 'hi'
                         ? 'दैनिक ज्योतिष व संपूर्ण पंचांग'
                         : 'दैवी ज्योतिष व पवित्र पंचांग'),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 12.5,
                 color: MandirTheme.textMuted,
               ),
@@ -779,7 +779,7 @@ class _SubscriptionPaywallSheetState
                   fit: BoxFit.scaleDown,
                   child: Text(
                     text,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -873,7 +873,7 @@ class _SubscriptionPaywallSheetState
                     children: [
                       Text(
                         plan.label(lang),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: MandirTheme.textDark,
@@ -898,7 +898,7 @@ class _SubscriptionPaywallSheetState
                                 : (lang == 'hi'
                                       ? '⭐ सर्वश्रेष्ठ'
                                       : '⭐ सर्वोत्तम'),
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -911,7 +911,7 @@ class _SubscriptionPaywallSheetState
                   if (_hasTrial(plan))
                     Text(
                       _trialTerms(lang, plan),
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 12,
                         color: const Color(0xFF2E7D32),
                         fontWeight: FontWeight.w600,
@@ -921,7 +921,7 @@ class _SubscriptionPaywallSheetState
                   else if (hasIntro)
                     Text(
                       _introTerms(lang, plan, info),
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 12,
                         color: const Color(0xFFE65100),
                         fontWeight: FontWeight.w600,
@@ -931,7 +931,7 @@ class _SubscriptionPaywallSheetState
                   else if (_recurringMonths(plan) > 1)
                     Text(
                       '${formatRecurringCycle(lang, recurringLabel, _recurringMonths(plan))} (₹${plan.perMonth}/${lang == 'en' ? 'mo' : 'मा.'})',
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 12.5,
                         color: const Color(0xFF2E7D32),
                         fontWeight: FontWeight.w600,
@@ -940,7 +940,7 @@ class _SubscriptionPaywallSheetState
                   else
                     Text(
                       formatRecurringCycle(lang, recurringLabel, 1),
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 12.5,
                         color: const Color(0xFF2E7D32),
                         fontWeight: FontWeight.w600,
@@ -957,7 +957,7 @@ class _SubscriptionPaywallSheetState
                 // Strikethrough MRP / regular price
                 Text(
                   strikeLabel,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12,
                     color: Colors.grey.shade600,
                     decoration: TextDecoration.lineThrough,
@@ -970,7 +970,7 @@ class _SubscriptionPaywallSheetState
                   plan.durationMonths == 1 && !hasIntro
                       ? (lang == 'en' ? '$shownLabel/mo' : '$shownLabel/मा.')
                       : shownLabel,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF8B1D18),
@@ -980,7 +980,7 @@ class _SubscriptionPaywallSheetState
                 if (hasIntro)
                   Text(
                     formatIntroDuration(lang, info.introDurationMonths),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFFE65100),
@@ -1000,7 +1000,7 @@ class _SubscriptionPaywallSheetState
               ),
               child: Text(
                 '$discount%',
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
@@ -1150,7 +1150,7 @@ class _SubscriptionPaywallSheetState
                             : (lang == 'hi'
                                   ? '🎉 प्रीमियम सक्रिय!'
                                   : '🎉 प्रीमियम सक्रिय!')),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -1191,7 +1191,7 @@ class _SubscriptionPaywallSheetState
                 Expanded(
                   child: Text(
                     errorMsg,
-                    style: GoogleFonts.mukta(fontSize: 13, color: Colors.white),
+                    style: AppFonts.mukta(fontSize: 13, color: Colors.white),
                   ),
                 ),
               ],
@@ -1270,7 +1270,7 @@ class _SubscriptionPaywallSheetState
                 : (lang == 'hi'
                       ? 'ऑफर के नियम व रद्द करने की विधि'
                       : 'ऑफरच्या अटी व रद्द करण्याची पद्धत'),
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 12.5,
               fontWeight: FontWeight.bold,
               color: const Color(0xFF7A0C08),
@@ -1280,7 +1280,7 @@ class _SubscriptionPaywallSheetState
           const SizedBox(height: 4),
           Text(
             summary,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 11.5,
               color: const Color(0xFF3E2D1C),
               height: 1.35,
@@ -1350,7 +1350,7 @@ class _SubscriptionPaywallSheetState
                         alignment: Alignment.center,
                         child: Text(
                           _subscribeButtonText(lang, plan),
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
@@ -1475,7 +1475,7 @@ class _SubscriptionPaywallSheetState
                 : (isHi
                       ? 'सदस्यता प्रबंधित / रद्द करें'
                       : 'सदस्यता व्यवस्थापित / रद्द करा'),
-            style: GoogleFonts.mukta(fontSize: 13, fontWeight: FontWeight.bold),
+            style: AppFonts.mukta(fontSize: 13, fontWeight: FontWeight.bold),
           ),
         ),
         const SizedBox(height: 10),
@@ -1530,7 +1530,7 @@ class _SubscriptionPaywallSheetState
                     : (isHi
                           ? 'खरीदी पुनर्प्राप्त करें'
                           : 'खरेदी पुनर्प्राप्त करा'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 12,
                   color: MandirTheme.textMuted,
                   decoration: TextDecoration.underline,
@@ -1546,7 +1546,7 @@ class _SubscriptionPaywallSheetState
               onTap: () => showSubscriptionTermsDialog(context, lang),
               child: Text(
                 isEn ? 'Terms of Use' : (isHi ? 'नियम व शर्तें' : 'नियम व अटी'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 12,
                   color: MandirTheme.textMuted,
                   decoration: TextDecoration.underline,
@@ -1573,7 +1573,7 @@ class _SubscriptionPaywallSheetState
                 isEn
                     ? 'Privacy Policy'
                     : (isHi ? 'गोपनीयता नीति' : 'गोपनीयता धोरण'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 12,
                   color: MandirTheme.textMuted,
                   decoration: TextDecoration.underline,
@@ -1595,7 +1595,7 @@ class _SubscriptionPaywallSheetState
           child: Text(
             legalNote,
             textAlign: TextAlign.center,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 11,
               color: MandirTheme.textMuted.withValues(alpha: 0.85),
               height: 1.35,
@@ -1628,7 +1628,7 @@ void showSubscriptionTermsDialog(BuildContext context, String lang) {
                 isEn
                     ? 'Subscription Terms & Policy'
                     : (isHi ? 'सदस्यता नियम व नीतियां' : 'सदस्यता नियम व अटी'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: const Color(0xFF5D120B),
@@ -1719,7 +1719,7 @@ void showSubscriptionTermsDialog(BuildContext context, String lang) {
                         : (isHi
                               ? 'Google Play सदस्यताएं खोलें'
                               : 'Google Play सदस्यता उघडा'),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
@@ -1734,7 +1734,7 @@ void showSubscriptionTermsDialog(BuildContext context, String lang) {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               isEn ? 'Close' : (isHi ? 'बंद करें' : 'बंद करा'),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: const Color(0xFF8B1D18),
@@ -1763,7 +1763,7 @@ Widget _buildTermsSection({
           children: [
             Text(
               title,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: const Color(0xFF2C2416),
@@ -1772,7 +1772,7 @@ Widget _buildTermsSection({
             const SizedBox(height: 2),
             Text(
               description,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 12,
                 color: const Color(0xFF6B5843),
                 height: 1.3,
@@ -1812,7 +1812,7 @@ Widget _buildBenefitRow({
           children: [
             Text(
               title,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: MandirTheme.textDark,
@@ -1821,7 +1821,7 @@ Widget _buildBenefitRow({
             ),
             Text(
               subtitle,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 12,
                 color: MandirTheme.textMuted,
                 height: 1.2,

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -389,7 +389,7 @@ class _DeityVideoWatchScreenState extends ConsumerState<DeityVideoWatchScreen>
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
                         _currentSong.videoTitle,
-                        style: GoogleFonts.inter(
+                        style: AppFonts.inter(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           color: Colors.white,
@@ -441,7 +441,7 @@ class _DeityVideoWatchScreenState extends ConsumerState<DeityVideoWatchScreen>
                                     Flexible(
                                       child: Text(
                                         _currentSong.channel,
-                                        style: GoogleFonts.inter(
+                                        style: AppFonts.inter(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w600,
                                           color: Colors.white,
@@ -557,7 +557,7 @@ class _DeityVideoWatchScreenState extends ConsumerState<DeityVideoWatchScreen>
                         children: [
                           Text(
                             'Up Next',
-                            style: GoogleFonts.inter(
+                            style: AppFonts.inter(
                               fontSize: 15.5,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -664,6 +664,7 @@ class _DeityVideoWatchScreenState extends ConsumerState<DeityVideoWatchScreen>
                     Image.network(
                       song.thumbnailUrl,
                       fit: BoxFit.cover,
+                      cacheWidth: 360,
                       errorBuilder: (_, _, _) => Container(
                         color: const Color(0xFF222222),
                         child: Icon(
@@ -708,7 +709,7 @@ class _DeityVideoWatchScreenState extends ConsumerState<DeityVideoWatchScreen>
               children: [
                 Text(
                   song.song,
-                  style: GoogleFonts.inter(
+                  style: AppFonts.inter(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,

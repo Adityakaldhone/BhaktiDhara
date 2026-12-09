@@ -231,7 +231,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap Horoscope tab directly in bottom navigation (3rd tab)
-      await tester.tap(find.byIcon(Icons.auto_awesome));
+      await tester.tap(find.byKey(const Key('nav-tab-horoscope')));
       await tester.pumpAndSettle();
 
       // Verify HoroscopeScreen is visible inside Dashboard tab

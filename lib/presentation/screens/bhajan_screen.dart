@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../data/datasources/bhajan_catalog.dart';
 import '../../data/datasources/catalog.dart';
@@ -831,7 +831,7 @@ class _DarshanPage extends StatelessWidget {
       return Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(fullScene.asset, fit: BoxFit.cover),
+          Image.asset(fullScene.asset, fit: BoxFit.cover, cacheWidth: 720),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -863,7 +863,7 @@ class _DarshanPage extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset(_templeBg, fit: BoxFit.cover),
+        Image.asset(_templeBg, fit: BoxFit.cover, cacheWidth: 720),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -884,7 +884,7 @@ class _DarshanPage extends StatelessWidget {
           left: -6,
           right: -6,
           child: IgnorePointer(
-            child: Image.asset(_garland, fit: BoxFit.fitWidth),
+            child: Image.asset(_garland, fit: BoxFit.fitWidth, cacheWidth: 720),
           ),
         ),
         SafeArea(
@@ -914,7 +914,7 @@ class _DarshanPage extends StatelessWidget {
           child: Text(
             deity.darshanTitle(localeCode),
             maxLines: 1,
-            style: GoogleFonts.yatraOne(
+            style: AppFonts.yatraOne(
               fontSize: 40,
               height: 1.25,
               color: const Color(0xFFFFF4D6),

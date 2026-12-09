@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
+import 'deferred_screens.dart';
+
 import '../providers/locale_provider.dart';
-import 'dashboard_screen.dart';
-import 'ishta_devta_screen.dart';
 
 /// First-launch language picker. Hindi is preselected (Marathi on `mr`
 /// devices); English is last. The choice is saved on Continue so this
@@ -96,8 +96,8 @@ class _LanguageSelectionScreenState
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => widget.askIshtaDevta
-            ? const IshtaDevtaScreen()
-            : const MandirDashboardScreen(),
+            ? DeferredScreens.ishtaDevta()
+            : DeferredScreens.dashboard(),
       ),
     );
   }
@@ -119,7 +119,7 @@ class _LanguageSelectionScreenState
               Text(
                 s.title,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
                   color: MandirTheme.secondaryMaroon,
@@ -128,14 +128,14 @@ class _LanguageSelectionScreenState
               Text(
                 s.subtitle,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(fontSize: 16, color: _textMuted),
+                style: AppFonts.mukta(fontSize: 16, color: _textMuted),
               ),
               const SizedBox(height: 24),
               _buildSearchField(s.search),
               const SizedBox(height: 28),
               Text(
                 s.all,
-                style: GoogleFonts.mukta(fontSize: 16, color: _textMuted),
+                style: AppFonts.mukta(fontSize: 16, color: _textMuted),
               ),
               const SizedBox(height: 12),
               Expanded(
@@ -159,10 +159,10 @@ class _LanguageSelectionScreenState
     return TextField(
       controller: _searchController,
       onChanged: (v) => setState(() => _query = v),
-      style: GoogleFonts.mukta(fontSize: 16, color: _textDark),
+      style: AppFonts.mukta(fontSize: 16, color: _textDark),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: GoogleFonts.mukta(fontSize: 16, color: _textMuted),
+        hintStyle: AppFonts.mukta(fontSize: 16, color: _textMuted),
         prefixIcon: const Icon(Icons.search, color: _accent),
         filled: true,
         fillColor: MandirTheme.surfaceWhite,
@@ -217,7 +217,7 @@ class _LanguageSelectionScreenState
               width: 40,
               child: Text(
                 lang.badge,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: selected ? _accent : MandirTheme.goldenAccent,
@@ -230,7 +230,7 @@ class _LanguageSelectionScreenState
                 children: [
                   Text(
                     lang.nativeName,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 19,
                       fontWeight: FontWeight.w700,
                       color: selected ? _selectedText : _textDark,
@@ -238,7 +238,7 @@ class _LanguageSelectionScreenState
                   ),
                   Text(
                     lang.englishName,
-                    style: GoogleFonts.mukta(fontSize: 15, color: _textMuted),
+                    style: AppFonts.mukta(fontSize: 15, color: _textMuted),
                   ),
                 ],
               ),
@@ -266,7 +266,7 @@ class _LanguageSelectionScreenState
           child: Center(
             child: Text(
               label,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/entities/subscription_plan.dart';
@@ -174,7 +174,7 @@ class FestiveOfferDialog extends StatelessWidget {
                   hi: 'दिवाली विशेष ऑफर',
                   mr: 'दिवाळी विशेष ऑफर'),
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 30,
                 height: 1.1,
                 fontWeight: FontWeight.w800,
@@ -194,7 +194,7 @@ class FestiveOfferDialog extends StatelessWidget {
                     en: 'Limited Time Offer',
                     hi: 'सीमित समय का ऑफर',
                     mr: 'मर्यादित काळासाठी ऑफर'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFFFBE7C0),
@@ -235,7 +235,7 @@ class FestiveOfferDialog extends StatelessWidget {
                     hi: 'अभी ऑफर पाएं →',
                     mr: 'आत्ताच ऑफर मिळवा →'),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: _maroonDeep,
@@ -251,7 +251,7 @@ class FestiveOfferDialog extends StatelessWidget {
                 mr: '*ही ऑफर १ महिन्यानंतर संपेल, नंतर ₹$monthlyPrice/महिना दराने रिन्यू होईल. Google Play → सदस्यता मधून कधीही रद्द करा.',
               ),
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 11.5,
                 height: 1.3,
                 color: const Color(0xFFFBE7C0).withValues(alpha: 0.9),
@@ -267,7 +267,7 @@ class FestiveOfferDialog extends StatelessWidget {
                   hi: 'नियम व रद्दीकरण नीति',
                   mr: 'नियम व रद्द करण्याचे धोरण',
                 ),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 11.5,
                   color: _gold,
                   decoration: TextDecoration.underline,
@@ -282,7 +282,7 @@ class FestiveOfferDialog extends StatelessWidget {
   }
 
   Widget _monthlyDeal() {
-    final base = GoogleFonts.mukta(
+    final base = AppFonts.mukta(
       fontSize: 17,
       height: 1.25,
       fontWeight: FontWeight.w700,
@@ -356,7 +356,7 @@ class _DiscountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = GoogleFonts.mukta(
+    final style = AppFonts.mukta(
       color: Colors.white,
       fontWeight: FontWeight.w700,
       height: 1.0,

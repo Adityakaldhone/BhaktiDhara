@@ -18,6 +18,7 @@ const List<BhaktiDeity> kBhaktiDeities = [
       'Ashtavinayak',
       'Siddhivinayak',
       'Morgaon',
+      'अष्टविनायक',
       'गणपति',
       'गणपती',
       'बाप्पा',
@@ -586,7 +587,7 @@ const List<BhaktiDeity> kBhaktiDeities = [
     nameEn: 'Maa Baglamukhi',
     nameHi: 'माँ बगलामुखी',
     nameMr: 'माँ बगलामुखी',
-    imageAsset: '$_dir/baglamukhi.png',
+    imageAsset: '$_dir/baglamukhi.webp',
     states: ['MP'],
     searchTerms: [
       'Datia',

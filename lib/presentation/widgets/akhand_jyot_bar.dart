@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/motion.dart';
 import '../../core/theme/theme.dart';
 import '../../domain/entities/bhakti_deity.dart';
 import '../../domain/logic/akhand_diya.dart';
 import '../../features/mandir/controllers/akhand_diya_controller.dart';
-import '../../features/mandir/screens/real_garbhagriha_screen.dart';
+import '../screens/deferred_screens.dart';
 import '../../services/akhand_diya_service.dart';
 import '../../services/audio_service.dart';
 import '../../services/backend_service.dart';
@@ -145,7 +145,7 @@ void openGarbhagriha(BuildContext context, WidgetRef ref, {required String sourc
     PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 450),
       reverseTransitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (_, _, _) => const RealGarbhagrihaScreen(),
+      pageBuilder: (_, _, _) => DeferredScreens.garbhagriha(),
       transitionsBuilder: (_, animation, _, child) {
         final curved = CurvedAnimation(parent: animation, curve: AppMotion.easeOut);
         return FadeTransition(
@@ -248,7 +248,7 @@ class _AkhandJyotBarState extends ConsumerState<AkhandJyotBar> {
                         _headline(lang, diya, now, deity.localizedName(lang)),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13,
                           height: 1.2,
                           fontWeight: FontWeight.w700,
@@ -265,7 +265,7 @@ class _AkhandJyotBarState extends ConsumerState<AkhandJyotBar> {
                           gheeLevelText(lang, controller),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 11.5,
                             height: 1.1,
                             fontWeight: FontWeight.w600,
@@ -349,7 +349,7 @@ class _Avatar extends StatelessWidget {
                 ),
                 child: Text(
                   _t(lang, en: 'Day $dayLabel', hi: 'दिन $dayLabel', mr: 'दिवस $dayLabel'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 9.5,
                     height: 1.2,
                     fontWeight: FontWeight.w800,
@@ -491,7 +491,7 @@ class _CtaState extends State<_Cta> with SingleTickerProviderStateMixin {
           textAlign: TextAlign.center,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 11.5,
             height: 1.15,
             fontWeight: FontWeight.w800,
@@ -624,6 +624,7 @@ class _FirstLightDialogState extends ConsumerState<FirstLightDialog> {
                   deity.imageAsset,
                   fit: BoxFit.cover,
                   alignment: Alignment.topCenter,
+                  cacheWidth: 280,
                 ),
               ),
               TweenAnimationBuilder<double>(
@@ -635,7 +636,7 @@ class _FirstLightDialogState extends ConsumerState<FirstLightDialog> {
               Text(
                 headline,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 17,
                   height: 1.3,
                   fontWeight: FontWeight.w800,
@@ -646,7 +647,7 @@ class _FirstLightDialogState extends ConsumerState<FirstLightDialog> {
               Text(
                 sub,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(fontSize: 13, height: 1.3, color: MandirTheme.textMuted),
+                style: AppFonts.mukta(fontSize: 13, height: 1.3, color: MandirTheme.textMuted),
               ),
               const SizedBox(height: 14),
               TweenAnimationBuilder<double>(
@@ -670,7 +671,7 @@ class _FirstLightDialogState extends ConsumerState<FirstLightDialog> {
                           hi: 'घी स्तर: $pct% • $span',
                           mr: 'तूप पातळी: $pct% • $span',
                         ),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.secondaryMaroon,
@@ -709,7 +710,7 @@ class _FirstLightDialogState extends ConsumerState<FirstLightDialog> {
                               hi: '🪔 ज्योत प्रज्वलित करें',
                               mr: '🪔 ज्योत प्रज्वलित करा',
                             ),
-                      style: GoogleFonts.mukta(fontSize: 16, fontWeight: FontWeight.w800),
+                      style: AppFonts.mukta(fontSize: 16, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),
@@ -719,7 +720,7 @@ class _FirstLightDialogState extends ConsumerState<FirstLightDialog> {
                   onPressed: _close,
                   child: Text(
                     _t(lang, en: 'Later', hi: 'बाद में', mr: 'नंतर'),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                       color: MandirTheme.textMuted,

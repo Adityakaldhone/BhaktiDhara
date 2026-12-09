@@ -711,6 +711,72 @@ LyricStanza(
     ],
   ),
   AartiItem(
+    id: 'ganesh_ashtavinayak_aarti',
+    language: 'mr',
+    title: 'Ashtavinayak Aarti',
+    titleHi: 'अष्टविनायक आरती',
+    titleMr: 'अष्टविनायक आरती',
+    deity: 'Lord Ganesha',
+    deityHi: 'गणेश जी',
+    deityMr: 'गणेश',
+    singer: 'Traditional',
+    tags: const ['Aarti', 'Ashtavinayak', 'Ganesha'],
+    youtubeVideoId: '',
+    durationText: '',
+    accentColorHex: '#F57C00',
+    deityEmoji: '🐘',
+    aboutMr:
+        'मोरगाव (मयुरेश्वर), सिद्धटेक (सिद्धिविनायक), पाली (बल्लाळेश्वर), महड (वरदविनायक), थेऊर (चिंतामणी), लेण्याद्री (गिरिजात्मज), ओझर (विघ्नहर) आणि रांजणगाव (महागणपती) या आठही अष्टविनायक स्थानांचे स्मरण करणारी पारंपरिक मराठी आरती.',
+    aboutHi:
+        'मोरगांव, सिद्धटेक, पाली, महड, थेऊर, लेण्याद्री, ओझर और रांजणगांव के आठों अष्टविनायक गणपतियों की पावन पारंपरिक मराठी आरती।',
+    about:
+        'Traditional Marathi Ashtavinayak Aarti invoking all eight sacred Ganesha shrines of Maharashtra.',
+    lyrics: const [
+      LyricStanza(
+        startTimeMs: 0,
+        devanagari:
+            'आरती ओंवाळू या या श्रीगणराया ।\nजय देव जय देव जय गिरीजातनया ॥ धृ. ॥',
+        transliteration:
+            'Aarti Ovaloo Ya Ya Shri Ganaraya,\nJai Deva Jai Deva Jai Girijatanaya.',
+      ),
+      LyricStanza(
+        startTimeMs: 0,
+        devanagari:
+            'मोरेश्वर गांवीं या, मयुरेश्वर पूजुनियां ।\nसिद्धिविनायक दर्शन टेंकावरी घ्या या ॥ १ ॥',
+        transliteration:
+            'Moreshwar Ganvin Ya, Mayureshwar Poojuniya,\nSiddhivinayak Darshan Tenkavari Ghya Ya.',
+      ),
+      LyricStanza(
+        startTimeMs: 0,
+        devanagari:
+            'बल्लाळेश्वर पाहूं या, पालीसी जाउनियां ।\nमहड वरदविनायक दर्शन लाहूं या ॥ २ ॥',
+        transliteration:
+            'Ballaleshwar Pahun Ya, Palisi Jauniya,\nMahad Varadvinayak Darshan Lahun Ya.',
+      ),
+      LyricStanza(
+        startTimeMs: 0,
+        devanagari:
+            'चिंतामणी थेऊरीं, गिरिजात्मज लेण्याद्रीं ।\nओझर-विघ्नहराचें मंदिर नच अद्रीं ॥ ३ ॥',
+        transliteration:
+            'Chintamani Theurin, Girijatmaj Lenyadrin,\nOzar-Vighnaharache Mandir Nach Adrin.',
+      ),
+      LyricStanza(
+        startTimeMs: 0,
+        devanagari:
+            'गणपती रांजणगांवीं देऊं शुद्ध मती ।\nअष्टविनायक घ्याऊं करूं सार्थक अन्तीं ॥ ४ ॥',
+        transliteration:
+            'Ganapati Ranjangaonvin Deun Shuddha Mati,\nAshtavinayak Ghyau Karun Sarthak Antin.',
+      ),
+      LyricStanza(
+        startTimeMs: 0,
+        devanagari:
+            'जय देव जय देव पंचारती ही सेवा ।\nमोदक-मधुरूपीं मोक्षद मम मेवा ॥ ५ ॥',
+        transliteration:
+            'Jai Deva Jai Deva Pancharati Hi Sewa,\nModak-Madhuroopin Mokshada Mama Mewa.',
+      ),
+    ],
+  ),
+  AartiItem(
     id: 'shiv_aarti',
     language: 'hi',
     title: 'Shiv Aarti',

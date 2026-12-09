@@ -116,6 +116,15 @@ void main() {
       find.byKey(const Key('more-request-name-input')),
       'Kalbhairav Aarti',
     );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('request-collection-matches')), findsOneWidget);
+    expect(find.text('Request Sent! 🙏'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const Key('more-request-name-input')),
+      'Zzzq Unheard Devi',
+    );
     await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('more-request-submit')));
     await tester.tap(find.byKey(const Key('more-request-submit')));
@@ -125,7 +134,7 @@ void main() {
     expect(find.textContaining('24 hours'), findsWidgets);
     await tester.tap(find.byKey(const Key('request-sent-dialog-ok')));
     await tester.pumpAndSettle();
-    expect(find.text('Kalbhairav Aarti'), findsOneWidget);
+    expect(find.text('Zzzq Unheard Devi'), findsOneWidget);
   });
 
   testWidgets('Deity Aarti list shows footer CTA card and opens request screen',

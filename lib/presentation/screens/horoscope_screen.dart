@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/entities/horoscope.dart';
@@ -214,7 +214,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                             : (langCode == 'hi'
                                   ? 'ग्रहों की स्थिति व राशिफल प्राप्त हो रहा है...'
                                   : 'Consulting celestial planetary transits...'),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16.8,
                           color: _Tokens.primaryInk,
                           fontWeight: FontWeight.w600,
@@ -239,7 +239,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                       const SizedBox(height: 12),
                       Text(
                         'राशीभविष्य लोड करता आले नाही',
-                        style: GoogleFonts.tiroDevanagariMarathi(
+                        style: AppFonts.tiroDevanagariMarathi(
                           fontSize: 18.8,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF7A0C08),
@@ -346,7 +346,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
               ],
               Text(
                 'ॐ',
-                style: GoogleFonts.tiroDevanagariMarathi(
+                style: AppFonts.tiroDevanagariMarathi(
                   fontSize: 25,
                   fontWeight: FontWeight.w700,
                   color: _Tokens.bronzeAccent,
@@ -355,7 +355,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
               const SizedBox(width: 6),
               Text(
                 'भक्तिधारा',
-                style: GoogleFonts.tiroDevanagariMarathi(
+                style: AppFonts.tiroDevanagariMarathi(
                   fontSize: 21,
                   fontWeight: FontWeight.w700,
                   color: _Tokens.primaryInk,
@@ -395,7 +395,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                         langCode == 'mr'
                             ? 'प्रीमियम'
                             : (langCode == 'hi' ? 'प्रीमियम' : 'Premium'),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13.2,
                           fontWeight: FontWeight.w700,
                           color: _Tokens.primaryInk,
@@ -413,7 +413,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
           // Screen Title
           Text(
             title,
-            style: GoogleFonts.tiroDevanagariMarathi(
+            style: AppFonts.tiroDevanagariMarathi(
               fontSize: 31,
               fontWeight: FontWeight.w700,
               color: _Tokens.primaryInk,
@@ -426,7 +426,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
           // Subtitle
           Text(
             subtitle,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 14.5,
               fontWeight: FontWeight.w500,
               color: _Tokens.mutedText,
@@ -479,7 +479,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.tiroDevanagariMarathi(
+                  style: AppFonts.tiroDevanagariMarathi(
                     fontSize: 17.5,
                     fontWeight: FontWeight.w700,
                     color: _Tokens.primaryInk,
@@ -504,7 +504,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
               ),
               child: Text(
                 ctaText,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 15.8,
                   fontWeight: FontWeight.w700,
                 ),
@@ -532,7 +532,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                                 : (langCode == 'hi'
                                       ? '🎉 राशिफल 24 घंटे के लिए अनलॉक हो गया!'
                                       : '🎉 भविष्य २४ तासांसाठी अनलॉक झाले!'),
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -551,7 +551,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                               : (langCode == 'hi'
                                     ? 'विज्ञापन अभी तैयार नहीं है। कृपया थोड़ी देर बाद प्रयास करें।'
                                     : 'जाहिरात अजून तयार नाही. कृपया थोड्या वेळाने प्रयत्न करा.'),
-                          style: GoogleFonts.mukta(),
+                          style: AppFonts.mukta(),
                         ),
                         backgroundColor: const Color(0xFF8B1D18),
                         behavior: SnackBarBehavior.floating,
@@ -571,7 +571,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                     : (langCode == 'hi'
                           ? 'वीडियो विज्ञापन देखकर २४ घंटे मुफ्त अनलॉक करें'
                           : 'Watch ad to unlock for 24 hours'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 14.0,
                   fontWeight: FontWeight.w600,
                   color: _Tokens.primaryInk,
@@ -717,7 +717,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                   children: [
                     Text(
                       title,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 17.5,
                         fontWeight: FontWeight.w700,
                         color: _Tokens.primaryInk,
@@ -725,7 +725,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                     ),
                     Text(
                       subtitle,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 13.0,
                         fontWeight: FontWeight.w500,
                         color: _Tokens.mutedText,
@@ -762,7 +762,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                               ? 'ग्रह स्थिति व वैदिक कुंडली का विश्लेषण जारी है...'
                               : 'Analyzing planetary transits & Vedic chart...'),
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 15.0,
                       fontWeight: FontWeight.w600,
                       color: _Tokens.primaryInk,
@@ -785,7 +785,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
           else ...[
             Text(
               suggestionsTitle,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14.2,
                 fontWeight: FontWeight.w600,
                 color: _Tokens.primaryInk,
@@ -820,7 +820,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                       Expanded(
                         child: Text(
                           q,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 14.8,
                             fontWeight: FontWeight.w600,
                             color: _Tokens.primaryInk,
@@ -853,13 +853,13 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: TextField(
                       controller: _questionInputController,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 14.5,
                         color: _Tokens.primaryInk,
                       ),
                       decoration: InputDecoration(
                         hintText: hintText,
-                        hintStyle: GoogleFonts.mukta(
+                        hintStyle: AppFonts.mukta(
                           fontSize: 14.0,
                           color: _Tokens.mutedText.withValues(alpha: 0.7),
                         ),
@@ -905,7 +905,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                   ),
                   label: Text(
                     askBtnText,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                     ),
@@ -949,7 +949,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
               Expanded(
                 child: Text(
                   '“$question”',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 14.0,
                     fontStyle: FontStyle.italic,
                     fontWeight: FontWeight.w600,
@@ -989,7 +989,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                         : (langCode == 'hi'
                               ? 'ग्रह गोचर संकेत व सारांश'
                               : 'Planetary Transit Signal'),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       color: _Tokens.bronzeAccent,
@@ -1000,7 +1000,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
               const SizedBox(height: 6),
               Text(
                 consult.headline,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 15.8,
                   fontWeight: FontWeight.w700,
                   color: _Tokens.primaryInk,
@@ -1010,7 +1010,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
               const SizedBox(height: 4),
               Text(
                 consult.astrologicalAspect,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 14.5,
                   color: _Tokens.mutedText,
                   height: 1.45,
@@ -1055,7 +1055,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                   : (langCode == 'hi'
                         ? 'दूसरा प्रश्न पूछें'
                         : 'Ask another question'),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14.0,
                 fontWeight: FontWeight.w600,
               ),
@@ -1091,7 +1091,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                     : (langCode == 'hi'
                           ? 'विस्तृत वैदिक सलाह:'
                           : 'Detailed Vedic Guidance:'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 14.2,
                   fontWeight: FontWeight.w700,
                   color: _Tokens.bronzeAccent,
@@ -1100,7 +1100,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
               const SizedBox(height: 4),
               Text(
                 consult.guidance,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 15.0,
                   color: _Tokens.primaryInk,
                   height: 1.5,
@@ -1130,7 +1130,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                     : (langCode == 'hi'
                           ? 'सिद्ध वैदिक उपाय:'
                           : 'Sacred Vedic Remedy:'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 14.2,
                   fontWeight: FontWeight.w700,
                   color: _Tokens.bronzeAccent,
@@ -1139,7 +1139,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
               const SizedBox(height: 4),
               Text(
                 consult.remedy,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 15.0,
                   fontWeight: FontWeight.w600,
                   color: _Tokens.primaryInk,
@@ -1180,7 +1180,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                           : (langCode == 'hi'
                                 ? 'शुभ समय व दिशा:'
                                 : 'Auspicious Timing & Direction:'),
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         color: _Tokens.bronzeAccent,
@@ -1189,7 +1189,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                     const SizedBox(height: 2),
                     Text(
                       consult.favorableTiming,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 14.2,
                         fontWeight: FontWeight.w500,
                         color: _Tokens.primaryInk,
@@ -1250,7 +1250,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 16.5,
                     fontWeight: FontWeight.w700,
                     color: _Tokens.primaryInk,
@@ -1272,7 +1272,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
           const SizedBox(height: 8),
           Text(
             subtitle,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 14.2,
               color: _Tokens.mutedText,
               height: 1.5,
@@ -1297,7 +1297,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                           : (langCode == 'hi'
                                 ? '🔔 टेस्ट नोटिफिकेशन भेजा गया है!'
                                 : '🔔 Test notification sent!'),
-                      style: GoogleFonts.mukta(),
+                      style: AppFonts.mukta(),
                     ),
                     behavior: SnackBarBehavior.floating,
                   ),
@@ -1310,7 +1310,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
               ),
               label: Text(
                 previewBtnText,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 14.0,
                   fontWeight: FontWeight.w600,
                   color: _Tokens.primaryInk,
@@ -1357,7 +1357,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
                       : (langCode == 'hi'
                             ? 'नया राशिफल प्राप्त करें'
                             : 'Refresh horoscope'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 14.8,
                     fontWeight: FontWeight.w700,
                     color: _Tokens.bronzeAccent,
@@ -1370,7 +1370,7 @@ class _HoroscopeScreenState extends ConsumerState<HoroscopeScreen> {
         const SizedBox(height: 6),
         Text(
           'Powered by Google Gemini & Vedic Astrology',
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 13.0,
             color: _Tokens.mutedText.withValues(alpha: 0.8),
           ),
@@ -1468,7 +1468,7 @@ class _HoroscopeTrayHeaderDelegate extends SliverPersistentHeaderDelegate {
                       alignment: Alignment.center,
                       child: Text(
                         todayLabel,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 15.2,
                           fontWeight: isToday
                               ? FontWeight.w800
@@ -1513,7 +1513,7 @@ class _HoroscopeTrayHeaderDelegate extends SliverPersistentHeaderDelegate {
                       alignment: Alignment.center,
                       child: Text(
                         weeklyLabel,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 15.2,
                           fontWeight: !isToday
                               ? FontWeight.w800
@@ -1582,7 +1582,7 @@ class _HoroscopeTrayHeaderDelegate extends SliverPersistentHeaderDelegate {
                         const SizedBox(height: 3),
                         Text(
                           rashi.localizedName(langCode),
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 14.2,
                             fontWeight: isSelected
                                 ? FontWeight.w800

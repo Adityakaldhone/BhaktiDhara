@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/motion.dart';
 import '../../core/theme/theme.dart';
@@ -386,7 +386,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
           Expanded(
             child: Text(
               statusText,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: MandirTheme.textDark,
@@ -404,7 +404,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
               ),
               child: Text(
                 langCode == 'hi' ? 'अनलॉक' : (langCode == 'en' ? 'Unlock' : 'अनलॉक'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
@@ -437,7 +437,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
             ),
           Text(
             titleText,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 32,
               fontWeight: FontWeight.w800,
               color: MandirTheme.textDark,
@@ -448,7 +448,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
           const SizedBox(height: 2),
           Text(
             subtitleText,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15,
               fontWeight: FontWeight.w500,
               color: MandirTheme.textMuted,
@@ -497,7 +497,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                 },
                 textInputAction: TextInputAction.search,
                 cursorColor: MandirTheme.primarySaffron,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 16,
                   color: MandirTheme.textDark,
                   height: 1.2,
@@ -508,7 +508,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                       : (langCode == 'en'
                           ? 'Search scriptures, puranas or deities...'
                           : 'ग्रंथ, पुराण किंवा अध्याय शोधा...'),
-                  hintStyle: GoogleFonts.mukta(
+                  hintStyle: AppFonts.mukta(
                     fontSize: 16,
                     color: MandirTheme.textMuted.withValues(alpha: 0.8),
                     height: 1.2,
@@ -648,7 +648,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                       langCode == 'hi'
                           ? 'वाचन चालू ठेवा'
                           : (langCode == 'en' ? 'CONTINUE READING' : 'वाचन सुरू ठेवा'),
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         color: MandirTheme.primarySaffron,
@@ -661,7 +661,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                       record.bookTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
                         color: MandirTheme.textDark,
@@ -673,7 +673,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                       detailText,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 14,
                         color: MandirTheme.textMuted,
                         height: 1.3,
@@ -753,7 +753,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
               child: AnimatedDefaultTextStyle(
                 duration: AppMotion.state,
                 curve: AppMotion.ease,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 14.5,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                   color: isSelected ? Colors.white : MandirTheme.textDark,
@@ -786,7 +786,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 21,
                     fontWeight: FontWeight.w700,
                     color: MandirTheme.textDark,
@@ -797,7 +797,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 13.5,
                     color: MandirTheme.textMuted,
                     height: 1.35,
@@ -811,7 +811,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
             padding: const EdgeInsets.only(bottom: 2),
             child: Text(
               badge,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
                 color: MandirTheme.goldenAccent,
@@ -907,7 +907,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                         style.mantra,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 15,
                           fontStyle: FontStyle.italic,
                           fontWeight: FontWeight.w600,
@@ -927,7 +927,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                     children: [
                       Text(
                         title,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 21,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.textDark,
@@ -938,7 +938,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                       const SizedBox(height: 2),
                       Text(
                         style.tagFor(langCode),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
                           color: MandirTheme.primarySaffron,
@@ -950,7 +950,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                         subtitle.isNotEmpty ? subtitle : description,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 14.5,
                           color: MandirTheme.textMuted,
                           height: 1.45,
@@ -964,7 +964,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                               '$chaptersText  ·  $versesText',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
                                 color: MandirTheme.textMuted,
@@ -989,7 +989,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                               children: [
                                 Text(
                                   langCode == 'hi' ? 'अध्याय सूची' : (langCode == 'en' ? 'Read' : 'अध्याय सूची'),
-                                  style: GoogleFonts.mukta(
+                                  style: AppFonts.mukta(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                     color: MandirTheme.primarySaffron,
@@ -1138,7 +1138,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                       style.deityFor(langCode),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Colors.white.withValues(alpha: 0.92),
@@ -1160,7 +1160,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                         style.tagFor(langCode),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.primarySaffron,
@@ -1172,7 +1172,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.textDark,
@@ -1186,7 +1186,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                           subtitle,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 13,
                             color: MandirTheme.textMuted,
                             height: 1.4,
@@ -1202,7 +1202,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                               meta,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
                                 color: MandirTheme.textMuted,
@@ -1254,7 +1254,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
                 color: MandirTheme.textDark,
@@ -1275,7 +1275,7 @@ class _GranthCatalogScreenState extends ConsumerState<GranthCatalogScreen> {
                   ),
                   child: Text(
                     actionLabel,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -1391,7 +1391,7 @@ class _GlassChip extends StatelessWidget {
           ],
           Text(
             label,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               color: Colors.white,
@@ -1419,7 +1419,7 @@ class _TintChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.mukta(
+        style: AppFonts.mukta(
           fontSize: 12,
           fontWeight: FontWeight.w700,
           color: MandirTheme.primarySaffron,

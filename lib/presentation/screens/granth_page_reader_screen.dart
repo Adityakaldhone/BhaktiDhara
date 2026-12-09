@@ -5,7 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../domain/entities/granth.dart';
@@ -138,7 +138,7 @@ class _GranthPageReaderScreenState extends ConsumerState<GranthPageReaderScreen>
           backgroundColor: MandirTheme.surfaceWhite,
           title: Text(
             _t('पृष्ठावर जा', 'पृष्ठ पर जाएँ', 'Go to page'),
-            style: GoogleFonts.mukta(fontWeight: FontWeight.w700),
+            style: AppFonts.mukta(fontWeight: FontWeight.w700),
           ),
           content: TextField(
             controller: input,
@@ -151,13 +151,13 @@ class _GranthPageReaderScreenState extends ConsumerState<GranthPageReaderScreen>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text(_t('रद्द करा', 'रद्द करें', 'Cancel'), style: GoogleFonts.mukta()),
+              child: Text(_t('रद्द करा', 'रद्द करें', 'Cancel'), style: AppFonts.mukta()),
             ),
             TextButton(
               onPressed: submit,
               child: Text(
                 _t('जा', 'जाएँ', 'Go'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontWeight: FontWeight.w700,
                   color: MandirTheme.primarySaffron,
                 ),
@@ -190,11 +190,11 @@ class _GranthPageReaderScreenState extends ConsumerState<GranthPageReaderScreen>
               widget.book.titleFor(lang),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700, height: 1.2),
+              style: AppFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700, height: 1.2),
             ),
             Text(
               _t('पृष्ठ $_page / $_count', 'पृष्ठ $_page / $_count', 'Page $_page of $_count'),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: MandirTheme.textMuted,
@@ -342,7 +342,7 @@ class _PageImageState extends State<_PageImage> {
                     const SizedBox(height: 12),
                     Text(
                       widget.loadingText,
-                      style: GoogleFonts.mukta(fontSize: 14, color: MandirTheme.textMuted),
+                      style: AppFonts.mukta(fontSize: 14, color: MandirTheme.textMuted),
                     ),
                   ],
                 ),
@@ -362,7 +362,7 @@ class _PageImageState extends State<_PageImage> {
                       Text(
                         widget.errorText,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.mukta(fontSize: 15, color: MandirTheme.textDark),
+                        style: AppFonts.mukta(fontSize: 15, color: MandirTheme.textDark),
                       ),
                       const SizedBox(height: 12),
                       FilledButton(
@@ -370,7 +370,7 @@ class _PageImageState extends State<_PageImage> {
                         style: FilledButton.styleFrom(backgroundColor: MandirTheme.primarySaffron),
                         child: Text(
                           widget.retryText,
-                          style: GoogleFonts.mukta(fontWeight: FontWeight.w700),
+                          style: AppFonts.mukta(fontWeight: FontWeight.w700),
                         ),
                       ),
                     ],

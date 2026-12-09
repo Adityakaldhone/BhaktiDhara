@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -95,7 +95,7 @@ class _GranthPdfReaderScreenState extends ConsumerState<GranthPdfReaderScreen> {
           backgroundColor: MandirTheme.surfaceWhite,
           title: Text(
             _t('पृष्ठावर जा', 'पृष्ठ पर जाएँ', 'Go to page'),
-            style: GoogleFonts.mukta(fontWeight: FontWeight.w700),
+            style: AppFonts.mukta(fontWeight: FontWeight.w700),
           ),
           content: TextField(
             controller: input,
@@ -108,13 +108,13 @@ class _GranthPdfReaderScreenState extends ConsumerState<GranthPdfReaderScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text(_t('रद्द करा', 'रद्द करें', 'Cancel'), style: GoogleFonts.mukta()),
+              child: Text(_t('रद्द करा', 'रद्द करें', 'Cancel'), style: AppFonts.mukta()),
             ),
             TextButton(
               onPressed: submit,
               child: Text(
                 _t('जा', 'जाएँ', 'Go'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontWeight: FontWeight.w700,
                   color: MandirTheme.primarySaffron,
                 ),
@@ -158,12 +158,12 @@ class _GranthPdfReaderScreenState extends ConsumerState<GranthPdfReaderScreen> {
               widget.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700, height: 1.2),
+              style: AppFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700, height: 1.2),
             ),
             if (pageLabel != null)
               Text(
                 pageLabel,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: MandirTheme.textMuted,
@@ -208,7 +208,7 @@ class _GranthPdfReaderScreenState extends ConsumerState<GranthPdfReaderScreen> {
                 ),
                 child: Text(
                   '${pageNumber ?? ''}',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
@@ -225,7 +225,7 @@ class _GranthPdfReaderScreenState extends ConsumerState<GranthPdfReaderScreen> {
                 const SizedBox(height: 14),
                 Text(
                   _t('ग्रंथ उघडत आहे…', 'ग्रंथ खुल रहा है…', 'Opening the scripture…'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: MandirTheme.textDark,
@@ -249,7 +249,7 @@ class _GranthPdfReaderScreenState extends ConsumerState<GranthPdfReaderScreen> {
                       'Could not open the scripture. Check your internet and try again.',
                     ),
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.mukta(fontSize: 16, color: MandirTheme.textDark, height: 1.35),
+                    style: AppFonts.mukta(fontSize: 16, color: MandirTheme.textDark, height: 1.35),
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
@@ -257,14 +257,14 @@ class _GranthPdfReaderScreenState extends ConsumerState<GranthPdfReaderScreen> {
                     style: FilledButton.styleFrom(backgroundColor: MandirTheme.primarySaffron),
                     child: Text(
                       _t('पुन्हा प्रयत्न करा', 'फिर प्रयास करें', 'Try again'),
-                      style: GoogleFonts.mukta(fontWeight: FontWeight.w700),
+                      style: AppFonts.mukta(fontWeight: FontWeight.w700),
                     ),
                   ),
                   TextButton(
                     onPressed: _openExternally,
                     child: Text(
                       _t('ब्राउझरमध्ये उघडा', 'ब्राउज़र में खोलें', 'Open in browser'),
-                      style: GoogleFonts.mukta(color: MandirTheme.primarySaffron),
+                      style: AppFonts.mukta(color: MandirTheme.primarySaffron),
                     ),
                   ),
                 ],

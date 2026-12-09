@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../domain/entities/greeting_image.dart';
 import '../../services/greeting_image_composer.dart';
@@ -61,7 +61,7 @@ class _GreetingViewerScreenState extends ConsumerState<GreetingViewerScreen> {
         elevation: 0,
         title: Text(
           '${_index + 1} / ${widget.images.length}',
-          style: GoogleFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700),
+          style: AppFonts.mukta(fontSize: 18, fontWeight: FontWeight.w700),
         ),
       ),
       body: SafeArea(
@@ -168,13 +168,13 @@ class _LockedOverlay extends ConsumerWidget {
             Text(
               s.lockedTitle,
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF7A0C08)),
+              style: AppFonts.mukta(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF7A0C08)),
             ),
             const SizedBox(height: 4),
             Text(
               s.lockedBody,
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(fontSize: 14, color: const Color(0xFF5D4A3A), height: 1.3),
+              style: AppFonts.mukta(fontSize: 14, color: const Color(0xFF5D4A3A), height: 1.3),
             ),
           ],
         ),
@@ -233,7 +233,7 @@ class _PhotoCircle extends ConsumerWidget {
                         const Icon(Icons.add_a_photo_rounded, color: Colors.white, size: 30),
                         Text(
                           s.addPhoto,
-                          style: GoogleFonts.mukta(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
+                          style: AppFonts.mukta(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
                         ),
                       ],
                     ),
@@ -255,11 +255,11 @@ class _PhotoCircle extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(s.photoHint, textAlign: TextAlign.center, style: GoogleFonts.mukta(fontSize: 14.5)),
+              Text(s.photoHint, textAlign: TextAlign.center, style: AppFonts.mukta(fontSize: 14.5)),
               const SizedBox(height: 8),
               ListTile(
                 leading: const Icon(Icons.photo_library_rounded),
-                title: Text(s.changePhoto, style: GoogleFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700)),
+                title: Text(s.changePhoto, style: AppFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700)),
                 onTap: () {
                   Navigator.pop(sheet);
                   pickGreetingPhoto(context, ref);
@@ -269,7 +269,7 @@ class _PhotoCircle extends ConsumerWidget {
                 leading: const Icon(Icons.delete_outline_rounded, color: Color(0xFFC62828)),
                 title: Text(
                   s.removePhoto,
-                  style: GoogleFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700, color: const Color(0xFFC62828)),
+                  style: AppFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700, color: const Color(0xFFC62828)),
                 ),
                 onTap: () {
                   Navigator.pop(sheet);
@@ -303,7 +303,7 @@ class _ActionBar extends ConsumerWidget {
     final categoryName =
         categories.where((c) => c.slug == image.category).map((c) => c.name).firstOrNull ?? s.title;
 
-    final buttonText = GoogleFonts.mukta(fontSize: 18, fontWeight: FontWeight.w800);
+    final buttonText = AppFonts.mukta(fontSize: 18, fontWeight: FontWeight.w800);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: locked
@@ -328,7 +328,7 @@ class _ActionBar extends ConsumerWidget {
                                       : (lang == 'hi'
                                           ? '🎉 यह शुभकामना अनलॉक हो गई है! अब आप इसे शेयर और सेव कर सकते हैं।'
                                           : '🎉 ही शुभेच्छा अनलॉक झाली आहे! आता तुम्ही शेअर व सेव्ह करू शकता.'),
-                                  style: GoogleFonts.mukta(fontWeight: FontWeight.w600),
+                                  style: AppFonts.mukta(fontWeight: FontWeight.w600),
                                 ),
                                 backgroundColor: const Color(0xFF2E7D32),
                                 behavior: SnackBarBehavior.floating,
@@ -345,7 +345,7 @@ class _ActionBar extends ConsumerWidget {
                                     : (lang == 'hi'
                                         ? 'विज्ञापन अभी तैयार नहीं है। कृपया थोड़ी देर बाद प्रयास करें।'
                                         : 'जाहिरात अजून तयार नाही. कृपया थोड्या वेळाने प्रयत्न करा.'),
-                                style: GoogleFonts.mukta(),
+                                style: AppFonts.mukta(),
                               ),
                               backgroundColor: const Color(0xFF8B1D18),
                               behavior: SnackBarBehavior.floating,
@@ -367,7 +367,7 @@ class _ActionBar extends ConsumerWidget {
                           : (lang == 'hi'
                               ? 'विज्ञापन देखें — यह कार्ड अनलॉक करें'
                               : 'जाहिरात पहा — हे कार्ड अनलॉक करा'),
-                      style: GoogleFonts.mukta(fontSize: 16, fontWeight: FontWeight.w800),
+                      style: AppFonts.mukta(fontSize: 16, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),
@@ -382,7 +382,7 @@ class _ActionBar extends ConsumerWidget {
                         : (lang == 'hi'
                             ? 'या विज्ञापन-मुक्त VIP सदस्यता लें →'
                             : 'किंवा जाहिरात-मुक्त VIP सदस्य व्हा →'),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFFFFD54F),

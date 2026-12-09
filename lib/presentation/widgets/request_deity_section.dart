@@ -4,13 +4,17 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/analytics/analytics_service.dart';
 import '../../core/theme/theme.dart';
+import '../../domain/entities/aarti_item.dart';
 import '../../services/backend_service.dart';
+import '../providers/aarti_providers.dart';
+import '../screens/altar_screen.dart';
 
 const String _kSubmittedRequestsPrefsKey = 'submitted_deity_requests_v1';
 
@@ -22,6 +26,197 @@ String _tr(String lang, {required String en, required String hi, required String
       'mr' => mr,
       _ => en,
     };
+
+const _requestStopWords = <String>{
+  'aarti',
+  'arti',
+  'aarati',
+  'aarthi',
+  'आरती',
+  'आरति',
+  'bhajan',
+  'भजन',
+  'stotra',
+  'स्तोत्र',
+  'stuti',
+  'स्तुति',
+  'chalisa',
+  'चालीसा',
+  'mantra',
+  'मंत्र',
+  'मन्त्र',
+  'abhang',
+  'अभंग',
+  'deity',
+  'देवता',
+  'maa',
+  'mata',
+  'माँ',
+  'माता',
+  'shri',
+  'shree',
+  'sri',
+  'श्री',
+  'lord',
+  'ji',
+  'जी',
+};
+
+/// Names already in the collection that match what the devotee is typing
+/// into a request. Generic words like "aarti" are ignored, and lyrics are
+/// not searched, so a short request does not surface the whole catalog.
+List<AartiItem> collectionMatchesForRequest(
+  List<AartiItem> catalog,
+  String rawQuery, {
+  DeityRequestKind? kind,
+  int limit = 5,
+}) {
+  final needle = rawQuery
+      .trim()
+      .toLowerCase()
+      .split(RegExp(r'''[\s,./|_+\-–—'"]+'''))
+      .where((word) => word.length >= 2 && !_requestStopWords.contains(word))
+      .join(' ');
+  if (needle.length < 3) return const [];
+  final words = needle.split(' ').where((word) => word.length >= 2).toList();
+  if (words.isEmpty) return const [];
+
+  final scored = <(int, AartiItem)>[];
+  for (final item in catalog) {
+    final titles = [
+      item.title,
+      item.titleHi,
+      item.titleMr,
+    ].map((value) => value.toLowerCase()).toList();
+    final deities = [
+      item.deity,
+      item.deityHi,
+      item.deityMr,
+    ].map((value) => value.toLowerCase()).toList();
+    final blob = [...titles, ...deities].join('\n');
+    if (!words.every(blob.contains)) continue;
+
+    var score = 0;
+    final titleBlob = titles.join('\n');
+    if (titleBlob.contains(needle)) score += 4;
+    if (titles.any((title) => title.startsWith(needle))) score += 2;
+    if (deities.any((deity) => deity.contains(needle))) score += 1;
+    if (kind == DeityRequestKind.aarti && item.isAarti) score += 3;
+    if (kind == DeityRequestKind.bhajan &&
+        item.tags.any((tag) {
+          final value = tag.toLowerCase();
+          return value == 'bhajan' || value == 'kirtan' || value == 'dhun';
+        })) {
+      score += 3;
+    }
+    scored.add((score, item));
+  }
+  scored.sort((a, b) => b.$1.compareTo(a.$1));
+  final seen = <String>{};
+  final matches = <AartiItem>[];
+  for (final (_, item) in scored) {
+    if (!seen.add(item.id)) continue;
+    matches.add(item);
+    if (matches.length >= limit) break;
+  }
+  return matches;
+}
+
+/// Collection rows shown above the request button when the typed name
+/// already exists.
+class RequestCollectionMatchList extends StatelessWidget {
+  const RequestCollectionMatchList({
+    super.key,
+    required this.matches,
+    required this.lang,
+  });
+
+  final List<AartiItem> matches;
+  final String lang;
+
+  @override
+  Widget build(BuildContext context) {
+    if (matches.isEmpty) return const SizedBox.shrink();
+    return Column(
+      key: const Key('request-collection-matches'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          _tr(
+            lang,
+            en: 'This is already in the collection. Open it here:',
+            hi: 'यह पहले से संग्रह में है। यहाँ से खोलें:',
+            mr: 'हे आधीच संग्रहात आहे. येथून उघडा:',
+          ),
+          style: AppFonts.mukta(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF2E7D32),
+            height: 1.3,
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final item in matches)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                key: Key('request-collection-match-${item.id}'),
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => openAartiAltar(context, item),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 56),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: MandirTheme.cardBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.menu_book_rounded,
+                        color: MandirTheme.secondaryMaroon,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.localizedTitle(lang),
+                              style: AppFonts.mukta(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: MandirTheme.textDark,
+                                height: 1.25,
+                              ),
+                            ),
+                            Text(
+                              item.localizedDeity(lang),
+                              style: AppFonts.mukta(
+                                fontSize: 13.5,
+                                color: MandirTheme.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: MandirTheme.secondaryMaroon,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 /// Persisted summary of a devotee's submitted deity or aarti request.
 class SubmittedDeityRequest {
@@ -209,7 +404,7 @@ Future<void> showRequestSentConfirmationDialog(
                 mr: 'तुमची विनंती पाठवली आहे! 🙏',
               ),
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
                 color: MandirTheme.secondaryMaroon,
@@ -233,7 +428,7 @@ Future<void> showRequestSentConfirmationDialog(
                   mr: '"$itemName" ची विनंती आम्हाला मिळाली आहे.\n२४ तासांत ॲपमध्ये जोडून मिळेल. 🙏',
                 ),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 16.5,
                   height: 1.4,
                   fontWeight: FontWeight.w700,
@@ -257,7 +452,7 @@ Future<void> showRequestSentConfirmationDialog(
                 ),
                 child: Text(
                   _tr(lang, en: 'OK, Got it 🙏', hi: 'ठीक है 🙏', mr: 'ठीक आहे 🙏'),
-                  style: GoogleFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700),
+                  style: AppFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -270,7 +465,7 @@ Future<void> showRequestSentConfirmationDialog(
 
 /// Calm, large-type, single-input section designed specifically so devotees
 /// aged 40+ can request any Deity or Aarti in two simple steps without confusion.
-class DeityAartiRequestSection extends StatefulWidget {
+class DeityAartiRequestSection extends ConsumerStatefulWidget {
   const DeityAartiRequestSection({
     super.key,
     required this.lang,
@@ -295,10 +490,12 @@ class DeityAartiRequestSection extends StatefulWidget {
   final VoidCallback? onSubmitted;
 
   @override
-  State<DeityAartiRequestSection> createState() => _DeityAartiRequestSectionState();
+  ConsumerState<DeityAartiRequestSection> createState() =>
+      _DeityAartiRequestSectionState();
 }
 
-class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
+class _DeityAartiRequestSectionState
+    extends ConsumerState<DeityAartiRequestSection> {
   late final TextEditingController _nameController;
   final TextEditingController _youtubeController = TextEditingController();
   final FocusNode _nameFocusNode = FocusNode();
@@ -351,7 +548,17 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
     } catch (_) {}
   }
 
-  Future<void> _submit() async {
+  Future<List<AartiItem>> _catalog() async {
+    final current = ref.read(aartiCatalogProvider).valueOrNull;
+    if (current != null) return current;
+    try {
+      return await ref.read(aartiCatalogProvider.future);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> _submit({bool force = false}) async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       setState(() => _showEmptyError = true);
@@ -359,6 +566,17 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
       return;
     }
     if (_submitting) return;
+    final catalog = await _catalog();
+    if (!mounted) return;
+    final matches = collectionMatchesForRequest(
+      catalog,
+      name,
+      kind: _kind,
+    );
+    if (!force && matches.isNotEmpty) {
+      setState(() => _showEmptyError = false);
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() {
       _submitting = true;
@@ -405,6 +623,12 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
   @override
   Widget build(BuildContext context) {
     final lang = widget.lang;
+    final matches = collectionMatchesForRequest(
+      ref.watch(aartiCatalogProvider).valueOrNull ?? const [],
+      _nameController.text,
+      kind: _kind,
+    );
+    final alreadyListed = matches.isNotEmpty;
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFFFFF8E8),
@@ -449,7 +673,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
                     hi: 'नया देवता या आरती जोड़ें',
                     mr: 'नवीन देव किंवा आरती जोडा',
                   ),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                     color: MandirTheme.secondaryMaroon,
@@ -467,7 +691,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
               hi: 'अगर आपके भगवान या आरती नहीं मिल रहे, तो नीचे नाम लिखकर भेजें। हम २४ घंटे में जोड़ देंगे।',
               mr: 'तुमचा देव किंवा आरती सापडत नसेल, तर खाली नाव लिहून पाठवा. २४ तासांत जोडून मिळेल.',
             ),
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15,
               color: MandirTheme.textDark,
               height: 1.35,
@@ -502,7 +726,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
                         mr: 'भजन',
                       ),
                     },
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       color: _kind == kind
@@ -526,7 +750,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
               hi: 'भगवान या आरती का नाम लिखें:',
               mr: 'देवाचे किंवा आरतीचे नाव लिहा:',
             ),
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15.5,
               fontWeight: FontWeight.w700,
               color: MandirTheme.secondaryMaroon,
@@ -539,11 +763,9 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
             focusNode: _nameFocusNode,
             autofocus: widget.autofocusName,
             textInputAction: TextInputAction.done,
-            onChanged: (_) {
-              if (_showEmptyError) setState(() => _showEmptyError = false);
-            },
+            onChanged: (_) => setState(() => _showEmptyError = false),
             onSubmitted: (_) => _submit(),
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 17,
               fontWeight: FontWeight.w700,
               color: MandirTheme.textDark,
@@ -555,7 +777,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
                 hi: 'जैसे: माँ तुळजाभवानी, जोतिबा आरती...',
                 mr: 'उदा. तुळजाभवानी, काळभैरव आरती...',
               ),
-              hintStyle: GoogleFonts.mukta(
+              hintStyle: AppFonts.mukta(
                 fontSize: 15.5,
                 color: MandirTheme.textMuted,
               ),
@@ -591,12 +813,16 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
                 hi: 'कृपया पहले ऊपर नाम लिखें 🙏',
                 mr: 'कृपया आधी वर नाव लिहा 🙏',
               ),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
                 color: Colors.red.shade800,
               ),
             ),
+          ],
+          if (alreadyListed) ...[
+            const SizedBox(height: 12),
+            RequestCollectionMatchList(matches: matches, lang: lang),
           ],
           const SizedBox(height: 12),
           Text(
@@ -606,7 +832,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
               hi: 'YouTube वीडियो लिंक (ज़रूरी नहीं):',
               mr: 'YouTube व्हिडिओ लिंक (ऐच्छिक):',
             ),
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: MandirTheme.secondaryMaroon,
@@ -617,7 +843,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
             controller: _youtubeController,
             keyboardType: TextInputType.url,
             textInputAction: TextInputAction.done,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 16,
               color: MandirTheme.textDark,
             ),
@@ -628,7 +854,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
                 hi: 'अगर YouTube लिंक हो तो यहाँ डालें...',
                 mr: 'YouTube लिंक असल्यास येथे पेस्ट करा...',
               ),
-              hintStyle: GoogleFonts.mukta(
+              hintStyle: AppFonts.mukta(
                 fontSize: 14.5,
                 color: MandirTheme.textMuted,
               ),
@@ -678,7 +904,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
                         hi: 'फोटो लग गई — बदलने के लिए दबाएं',
                         mr: 'फोटो जोडला — बदलण्यासाठी दाबा',
                       ),
-                style: GoogleFonts.mukta(fontSize: 15, fontWeight: FontWeight.w700),
+                style: AppFonts.mukta(fontSize: 15, fontWeight: FontWeight.w700),
               ),
             ),
             if (_image != null) ...[
@@ -708,7 +934,9 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
             height: 52,
             child: ElevatedButton.icon(
               key: widget.submitKey,
-              onPressed: _submitting ? null : _submit,
+              onPressed: _submitting
+                  ? null
+                  : () => _submit(force: alreadyListed),
               style: ElevatedButton.styleFrom(
                 backgroundColor: MandirTheme.primarySaffron,
                 foregroundColor: Colors.white,
@@ -721,15 +949,25 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
                       width: 20,
                       child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
                     )
-                  : const Icon(Icons.send_rounded, size: 20),
+                  : Icon(
+                      alreadyListed ? Icons.search_off_rounded : Icons.send_rounded,
+                      size: 20,
+                    ),
               label: Text(
-                _tr(
-                  lang,
-                  en: 'Send Request (Added in 24h) 🙏',
-                  hi: 'रिक्वेस्ट भेजें (२४ घंटे में जुड़ेगी) 🙏',
-                  mr: 'विनंती पाठवा (२४ तासांत मिळेल) 🙏',
-                ),
-                style: GoogleFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700),
+                alreadyListed
+                    ? _tr(
+                        lang,
+                        en: 'Not in this list — send request',
+                        hi: 'इनमें नहीं है — रिक्वेस्ट भेजें',
+                        mr: 'यात नाही — विनंती पाठवा',
+                      )
+                    : _tr(
+                        lang,
+                        en: 'Send Request (Added in 24h) 🙏',
+                        hi: 'रिक्वेस्ट भेजें (२४ घंटे में जुड़ेगी) 🙏',
+                        mr: 'विनंती पाठवा (२४ तासांत मिळेल) 🙏',
+                      ),
+                style: AppFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700),
               ),
             ),
           ),
@@ -755,7 +993,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
                         hi: '"${_justSent!.name}" की विनती भेज दी गई है! २४ घंटे के अंदर मिल जाएगी। 🙏',
                         mr: '"${_justSent!.name}" ची विनंती पाठवली आहे! २४ तासांत जोडली जाईल. 🙏',
                       ),
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF1B5E20),
@@ -776,7 +1014,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
                 hi: 'आपकी भेजी गई रिक्वेस्ट:',
                 mr: 'तुम्ही पाठवलेल्या विनंत्या:',
               ),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: MandirTheme.secondaryMaroon,
@@ -802,7 +1040,7 @@ class _DeityAartiRequestSectionState extends State<DeityAartiRequestSection> {
                         const SizedBox(width: 6),
                         Text(
                           req.name,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: MandirTheme.textDark,

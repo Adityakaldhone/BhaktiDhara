@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../domain/entities/aarti_item.dart';
 import '../../domain/entities/bhakti_deity.dart';
@@ -18,7 +18,7 @@ import '../widgets/app_banner_ad.dart';
 import '../widgets/bhakti/deity_cutout_image.dart';
 import '../widgets/devotional_review_dialog.dart';
 import '../widgets/request_deity_section.dart';
-import 'altar_screen.dart';
+import 'deferred_screens.dart';
 import 'request_deity_aarti_screen.dart';
 
 /// Configuration metadata for deity header presentation.
@@ -414,7 +414,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
     ref.read(reviewServiceProvider).trackAartiCompleted();
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => AartiAltarScreen(aarti: item)),
+      MaterialPageRoute(builder: (_) => DeferredScreens.altar(item)),
     );
   }
 
@@ -474,7 +474,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                 error: (err, stack) => Center(
                   child: Text(
                     'त्रुटी आढळली',
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 16,
                       color: const Color(0xFF8B1D18),
                     ),
@@ -705,7 +705,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                 // Title (e.g. श्री गणेश)
                 Text(
                   info.title,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF7A0C08),
@@ -733,7 +733,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                         info.subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                           color: const Color(0xFF8B2B1B),
@@ -779,7 +779,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                   child: Text(
                     info.shloka,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFF5A2010),
@@ -825,14 +825,14 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
             Expanded(
               child: TextField(
                 controller: _searchController,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFF5A2010),
                 ),
                 decoration: InputDecoration(
                   hintText: 'आरती शोधा...',
-                  hintStyle: GoogleFonts.mukta(
+                  hintStyle: AppFonts.mukta(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w500,
                     color: const Color(0xFF9E7B5A),
@@ -915,7 +915,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                     children: [
                       Text(
                         displayTitle,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16.5,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF8B1D18),
@@ -943,7 +943,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                             ),
                             child: Text(
                               typeLabel,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: const Color(0xFF8B1D18),
@@ -964,7 +964,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                             ),
                             child: Text(
                               langBadge,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: const Color(0xFF5A3D1C),
@@ -979,7 +979,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                                 'mr' => 'फक्त वाचन',
                                 _ => 'Lyrics only',
                               },
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: const Color(0xFF7A5835),
@@ -993,7 +993,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                                 'mr' => 'फक्त ऐका',
                                 _ => 'Audio/Video',
                               },
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: const Color(0xFF7A5835),
@@ -1006,7 +1006,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                         const SizedBox(height: 2),
                         Text(
                           displayAbout,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                             color: const Color(0xFF7A5835),
@@ -1060,7 +1060,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                             _ => 'Read · Listen',
                           },
                         },
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF8B1D18),
@@ -1115,7 +1115,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                 _ =>
                   'No verified $prefLang aarti for $name yet. Available choices are listed with their languages below.',
               },
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF5D4037),
@@ -1141,7 +1141,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                 'mr' => 'विनंती करा',
                 _ => 'Request',
               },
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w800,
                 color: const Color(0xFF7A0C08),
@@ -1228,7 +1228,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                             : (localeCode == 'mr'
                                   ? 'हवी असलेली आरती नाही मिळाली?'
                                   : 'Missing an Aarti here?'),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF7A0C08),
@@ -1241,7 +1241,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                             : (localeCode == 'mr'
                                   ? 'नाव लिहून पाठवा · २४ तासांत जोडून देऊ 🙏'
                                   : 'Write Aarti name — added in 24 hours 🙏'),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF5D4037),
@@ -1309,7 +1309,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                                 ? 'या दैवताची प्रार्थना लवकरच उपलब्ध होत आहे'
                                 : 'Prayer for this deity coming soon')),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: const Color(0xFF7A0C08),
@@ -1324,7 +1324,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                           ? 'विनंती करा, आम्ही २४ तासांत ही आरती ॲपमध्ये जोडू! 🙏'
                           : 'Submit a request, we will add this Aarti in 24 hours! 🙏'),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 14,
                   color: const Color(0xFF5D4037),
                 ),
@@ -1334,6 +1334,25 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                 onPressed: () async {
                   HapticFeedback.mediumImpact();
                   final targetAarti = hasQuery ? query : widget.deity;
+                  final catalog =
+                      ref.read(aartiCatalogProvider).valueOrNull ?? const [];
+                  final alreadyListed = collectionMatchesForRequest(
+                    catalog,
+                    targetAarti,
+                    kind: DeityRequestKind.aarti,
+                  );
+                  if (alreadyListed.isNotEmpty && context.mounted) {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => RequestDeityAartiScreen(
+                          initialText: targetAarti,
+                          initialKind: DeityRequestKind.aarti,
+                          source: 'aarti_list_empty',
+                        ),
+                      ),
+                    );
+                    return;
+                  }
 
                   await submitDeityOrAartiRequest(
                     name: targetAarti,
@@ -1375,7 +1394,7 @@ class _DeityAartiListScreenState extends ConsumerState<DeityAartiListScreen> {
                             : (localeCode == 'mr'
                                   ? 'आरती जोडण्याची विनंती करा 🙏'
                                   : 'Request Aarti Addition 🙏')),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),

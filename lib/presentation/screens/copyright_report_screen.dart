@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../services/backend_service.dart';
 
@@ -154,7 +154,7 @@ class _CopyrightReportScreenState extends State<CopyrightReportScreen> {
       appBar: AppBar(
         title: Text(
           'Report a copyright concern',
-          style: GoogleFonts.mukta(fontWeight: FontWeight.w700),
+          style: AppFonts.mukta(fontWeight: FontWeight.w700),
         ),
       ),
       body: SafeArea(child: _caseNumber != null ? _receipt() : _form(context)),
@@ -171,7 +171,7 @@ class _CopyrightReportScreenState extends State<CopyrightReportScreen> {
         const SizedBox(height: 12),
         Text(
           'Case number: $_caseNumber',
-          style: GoogleFonts.mukta(fontSize: 20, fontWeight: FontWeight.w700),
+          style: AppFonts.mukta(fontSize: 20, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
         const Text(
@@ -341,7 +341,7 @@ class _CopyrightReportScreenState extends State<CopyrightReportScreen> {
   }
 
   TextStyle get _label =>
-      GoogleFonts.mukta(fontSize: 15, fontWeight: FontWeight.w700);
+      AppFonts.mukta(fontSize: 15, fontWeight: FontWeight.w700);
 
   Widget _field(
     TextEditingController c,
@@ -401,7 +401,7 @@ class CopyrightReportLink extends StatelessWidget {
       icon: const Icon(Icons.flag_outlined, size: 16),
       label: Text(
         'Report a copyright concern',
-        style: GoogleFonts.mukta(
+        style: AppFonts.mukta(
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: color,

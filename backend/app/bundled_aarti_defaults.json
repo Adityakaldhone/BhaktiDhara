@@ -2733,5 +2733,15 @@
     "language": "",
     "isAarti": false,
     "seq": 546
+  },
+  "ganesh_ashtavinayak_aarti": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 547
+  },
+  "ganesha_yt_13": {
+    "language": "mr",
+    "isAarti": true,
+    "seq": 548
   }
 }

@@ -5,6 +5,8 @@ import io
 import json
 import os
 import logging
+import secrets
+import sys
 import tempfile
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
@@ -97,6 +99,7 @@ from app.vedic_cache import (
     limiter_status,
 )
 from app.push_service import (
+    PUSH_SOUNDS,
     PushNotConfigured,
     push_status,
     build_topic_target,
@@ -111,12 +114,14 @@ from app.voice_agent.router import router as voice_router
 from app.rights.inventory import WEB_LYRIC_PAGES
 from app.rights.router import (
     build_router as build_rights_router,
+    client_key,
     filter_public_catalog,
     init_rights,
     on_remote_aarti_saved,
     render_web_lyrics,
     run_rights_reminders,
 )
+from app.rights.cases import RateLimiter
 from app.remote_catalog import (
     public_catalog_payload,
     list_remote_aartis,
@@ -137,12 +142,20 @@ from app.remote_catalog import (
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("bhaktidhara.api")
 
-DEFAULT_ADMIN_SECRET = "mandir_secret_2026"
-ADMIN_SECRET = os.getenv("ADMIN_SECRET", DEFAULT_ADMIN_SECRET)
+_INSECURE_DEFAULT_ADMIN_SECRET = "mandir_secret_2026"
+_env_admin_secret = os.getenv("ADMIN_SECRET", "").strip()
+# Allow ephemeral random secret during automated test runs when ADMIN_SECRET is unset.
+_RUNNING_TESTS = "pytest" in sys.modules or bool(os.getenv("PYTEST_CURRENT_TEST"))
+ADMIN_SECRET = (
+    _env_admin_secret
+    if _env_admin_secret
+    else (secrets.token_urlsafe(32) if _RUNNING_TESTS else "")
+)
 RTDN_PUSH_TOKEN = os.getenv("RTDN_PUSH_TOKEN", "")
 STATIC_DIR = Path(__file__).parent / "static"
 STARTED_AT = datetime.now(timezone.utc)
 scheduler = AsyncIOScheduler()
+_vedic_consult_limiter = RateLimiter([(60, 10), (3600, 60)])
 
 
 @asynccontextmanager
@@ -155,8 +168,8 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("Copyright review init failed; pauses and review gates are NOT applied until fixed")
     logger.info("SQLite Database initialized.")
-    if ADMIN_SECRET == DEFAULT_ADMIN_SECRET:
-        logger.warning("ADMIN_SECRET is still the default value. Set a strong secret in .env!")
+    if not ADMIN_SECRET or ADMIN_SECRET == _INSECURE_DEFAULT_ADMIN_SECRET:
+        logger.error("ADMIN_SECRET is unset or insecure! Admin endpoints will stay locked until configured in .env.")
 
     # 2. Schedule Nightly Precaching Cron Job at 00:05 AM IST (18:35 UTC)
     scheduler.add_job(
@@ -295,27 +308,48 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Enable CORS for Flutter Web & Mobile
+_raw_cors = os.getenv(
+    "CORS_ALLOWED_ORIGINS",
+    "https://bhaktidharaapp.in,https://www.bhaktidharaapp.in",
+)
+_cors_origins = [o.strip() for o in _raw_cors.split(",") if o.strip()]
+if os.getenv("ALLOW_LOCALHOST_CORS", "").strip() in ("1", "true", "yes"):
+    _cors_origins.extend(["http://localhost:8000", "http://127.0.0.1:8000"])
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Device-Id", "X-Admin-Secret", "X-Rights-Token"],
 )
 
 
 # ── Auth ─────────────────────────────────────────────────────────────────────
 
+def _admin_secret_configured() -> bool:
+    if not ADMIN_SECRET:
+        return False
+    if ADMIN_SECRET == _INSECURE_DEFAULT_ADMIN_SECRET and not _RUNNING_TESTS:
+        return False
+    return True
+
+
 def _secret_ok(candidate: Optional[str]) -> bool:
-    return bool(candidate) and hmac.compare_digest(candidate.encode(), ADMIN_SECRET.encode())
+    if not _admin_secret_configured() or not candidate:
+        return False
+    return hmac.compare_digest(candidate.encode(), ADMIN_SECRET.encode())
 
 
 async def require_admin(
     x_admin_secret: Optional[str] = Header(None),
-    secret: Optional[str] = Query(None, description="Legacy: admin secret as query param"),
 ):
-    if not (_secret_ok(x_admin_secret) or _secret_ok(secret)):
+    if not _admin_secret_configured():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Admin authentication is not configured",
+        )
+    if not _secret_ok(x_admin_secret):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid admin secret")
 
 
@@ -451,6 +485,7 @@ class PushCampaignCreate(PushTarget):
     route: str = Field("", description="'', aarti, deity, panchang, jaap, horoscope, bhajan, mandir")
     aartiId: str = ""
     deityKey: str = ""
+    sound: str = Field("", description="'', default, mandir_bell")
     sendAt: Optional[str] = Field(None, description="ISO datetime; omit to send immediately")
     repeat: str = Field("none", description="none, daily")
 
@@ -466,10 +501,10 @@ class AppConfigUpdate(BaseModel):
 
 
 class VedicAiConsultRequest(BaseModel):
-    rashi: str = Field(..., description="Rashi ID e.g. aries, taurus, etc.")
-    question: str = Field(..., description="User's personal question")
-    lang: str = Field("mr", description="mr, hi, en")
-    initial: Optional[str] = Field(None, description="Optional user name initial")
+    rashi: str = Field(..., min_length=1, max_length=32, description="Rashi ID e.g. aries, taurus, etc.")
+    question: str = Field(..., min_length=1, max_length=600, description="User's personal question")
+    lang: str = Field("mr", max_length=8, description="mr, hi, en")
+    initial: Optional[str] = Field(None, max_length=16, description="Optional user name initial")
 
 
 # ── Public Endpoints ─────────────────────────────────────────────────────────
@@ -738,24 +773,36 @@ async def app_instance_endpoint(payload: AppInstanceRequest):
 
 
 @app.post("/api/v1/vedic-ai/consult")
-async def consult_vedic_ai_endpoint(payload: VedicAiConsultRequest):
+async def consult_vedic_ai_endpoint(
+    request: Request,
+    payload: VedicAiConsultRequest,
+    x_device_id: Optional[str] = Header(None, alias="X-Device-Id"),
+):
     """
     Provides personalized Vedic AI astrological consultation for user question.
+    Enforces rate limiting per client IP / device ID.
     """
+    ip_key = f"ip:{client_key(request)}"
+    dev_key = f"dev:{(x_device_id or '').strip()[:64]}" if x_device_id else ip_key
+    if not _vedic_consult_limiter.allow(ip_key) or (dev_key != ip_key and not _vedic_consult_limiter.allow(dev_key)):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many consultation requests. Please try again later.",
+        )
     try:
         result = await consult_vedic_ai(
-            rashi_id=payload.rashi,
-            question=payload.question,
-            lang_code=payload.lang,
-            initial=payload.initial,
+            rashi_id=payload.rashi.strip()[:32],
+            question=payload.question.strip()[:600],
+            lang_code=payload.lang.strip()[:8],
+            initial=payload.initial.strip()[:16] if payload.initial else None,
         )
         await increment_api_stat("vedic_ai_consultation")
         return {"result": result}
-    except Exception as e:
-        logger.error(f"Failed to consult Vedic AI: {e}")
+    except Exception:
+        logger.exception("Failed to consult Vedic AI")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Unable to process Vedic consultation: {str(e)}",
+            detail="Unable to process Vedic consultation right now.",
         )
 
 
@@ -835,31 +882,94 @@ async def public_announcements_endpoint(locale: str = Query("", description="mr,
 
 # ── Subscription & In-App Purchase Endpoints ─────────────────────────────────
 
+_PLAY_PACKAGE_NAME = os.getenv("ANDROID_PACKAGE_NAME", "com.kaldhone.bhaktidhara")
+_PLAY_SA_PATH = os.getenv("GOOGLE_PLAY_SERVICE_ACCOUNT_PATH", "").strip()
+
+
+async def _verify_google_play_token(purchase_token: str) -> Optional[Dict[str, Any]]:
+    """Verifies a Play purchaseToken via Android Publisher subscriptionsv2 when configured."""
+    if not _PLAY_SA_PATH or not os.path.isfile(_PLAY_SA_PATH):
+        return None
+    import httpx
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import Request as GoogleAuthRequest
+
+    def _get_bearer() -> str:
+        creds = service_account.Credentials.from_service_account_file(
+            _PLAY_SA_PATH,
+            scopes=["https://www.googleapis.com/auth/androidpublisher"],
+        )
+        creds.refresh(GoogleAuthRequest())
+        return creds.token
+
+    token_str = await asyncio.to_thread(_get_bearer)
+    url = (
+        f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"
+        f"{_PLAY_PACKAGE_NAME}/purchases/subscriptionsv2/tokens/{purchase_token}"
+    )
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.get(url, headers={"Authorization": f"Bearer {token_str}"})
+    if resp.status_code != 200:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid store receipt")
+    return resp.json()
+
+
 @app.post("/api/v1/subscription/verify")
 async def verify_subscription_endpoint(payload: SubscriptionVerifyRequest):
     """
     Verifies and records an in-app subscription purchase from Google Play Billing.
-    Activates VIP status and returns verified entitlement dates.
+    Uses Play Developer API verification when configured via GOOGLE_PLAY_SERVICE_ACCOUNT_PATH.
     """
-    if not payload.deviceId or not payload.purchaseToken or not payload.productId:
+    device_id = payload.deviceId.strip()
+    token = payload.purchaseToken.strip()
+    product_id = payload.productId.strip()
+    platform = payload.platform.strip().lower()[:16]
+    if not device_id or len(token) < 16 or not product_id or platform not in ("android", "ios"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Missing deviceId, purchaseToken, or productId",
+            detail="Invalid subscription verification payload",
+        )
+
+    auto_renewing = True
+    is_trial = payload.isTrial
+    if platform == "android" and _PLAY_SA_PATH:
+        verified = await _verify_google_play_token(token)
+        if verified is not None:
+            state = verified.get("subscriptionState", "")
+            if state not in (
+                "SUBSCRIPTION_STATE_ACTIVE",
+                "SUBSCRIPTION_STATE_IN_GRACE_PERIOD",
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Subscription is not active in store",
+                )
+            line_items = verified.get("lineItems") or []
+            if line_items:
+                auto_renewing = bool(line_items[0].get("autoRenewingPlan", {}).get("autoRenewEnabled", True))
+    elif not _PLAY_SA_PATH and not _RUNNING_TESTS:
+        if os.getenv("REQUIRE_STORE_RECEIPT_VERIFICATION", "").strip().lower() in ("1", "true", "yes"):
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Store receipt verification credentials not configured",
+            )
+        logger.warning(
+            "GOOGLE_PLAY_SERVICE_ACCOUNT_PATH unset; recording subscription without live store API receipt check."
         )
 
     result = await record_subscription(
-        device_id=payload.deviceId[:64],
-        product_id=payload.productId[:64],
-        purchase_token=payload.purchaseToken[:512],
-        platform=payload.platform.lower()[:16],
+        device_id=device_id[:64],
+        product_id=product_id[:64],
+        purchase_token=token[:512],
+        platform=platform,
         order_id=payload.orderId or "",
-        is_trial=payload.isTrial,
-        auto_renewing=True,
+        is_trial=is_trial,
+        auto_renewing=auto_renewing,
         raw_receipt=payload.rawReceipt or "",
     )
     await increment_api_stat("subscription_verified")
     logger.info(
-        f"Subscription verified: device={payload.deviceId[:12]}..., product={payload.productId}, trial={payload.isTrial}"
+        f"Subscription verified: device={device_id[:12]}..., product={product_id}, trial={is_trial}"
     )
     return result
 
@@ -975,8 +1085,8 @@ async def admin_users_endpoint(
     platform: str = "",
     locale: str = "",
     tier: str = Query("", description="vip, paid, granted, free"),
-    status_filter: str = Query("", alias="status", description="active7d, dormant, new7d, blocked"),
-    sort: str = Query("last_seen", description="last_seen, first_seen, pings, name, uninstalled"),
+    status_filter: str = Query("", alias="status", description="active7d, dormant, new7d, blocked, uninstalled, reinstalled"),
+    sort: str = Query("last_seen", description="last_seen, first_seen, pings, name, uninstalled, reinstalled"),
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=200),
     uninstalled_on: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$", description="IST date YYYY-MM-DD"),
@@ -1006,7 +1116,8 @@ async def admin_users_export_endpoint(
     )
     buf = io.StringIO()
     columns = ["deviceId", "userName", "city", "state", "country", "platform", "appVersion", "deviceModel", "osVersion", "locale",
-               "isVip", "vipGranted", "blocked", "firstSeen", "lastSeen", "uninstalledAt", "pingCount", "notes"]
+               "isVip", "vipGranted", "blocked", "firstSeen", "lastSeen", "uninstalledAt",
+               "lastUninstalledAt", "reinstalledAt", "reinstallCount", "pingCount", "notes"]
     writer = csv.DictWriter(buf, fieldnames=columns, extrasaction="ignore")
     writer.writeheader()
     for user in users:
@@ -1642,7 +1753,7 @@ async def admin_system_endpoint():
         "uptime_seconds": int((datetime.now(timezone.utc) - STARTED_AT).total_seconds()),
         "gemini_model": os.getenv("GEMINI_MODEL", ""),
         "gemini_key_configured": bool(os.getenv("GEMINI_API_KEY")),
-        "default_admin_secret": ADMIN_SECRET == DEFAULT_ADMIN_SECRET,
+        "default_admin_secret": (not ADMIN_SECRET) or (ADMIN_SECRET == _INSECURE_DEFAULT_ADMIN_SECRET),
         "next_precache_run": job.next_run_time.isoformat() if job and job.next_run_time else None,
         "precache_items": len(build_precache_items(ist_today_str())),
         "precache_running": precache_running(),
@@ -1809,6 +1920,9 @@ async def admin_push_create(payload: PushCampaignCreate):
         raise HTTPException(status_code=400, detail="Deity key is required to open a deity list")
     if payload.repeat not in ("none", "daily"):
         raise HTTPException(status_code=400, detail="Repeat must be 'none' or 'daily'")
+    sound = payload.sound.strip().lower()
+    if sound not in PUSH_SOUNDS:
+        raise HTTPException(status_code=400, detail="Unknown notification sound")
 
     now = datetime.now(timezone.utc)
     try:
@@ -1824,6 +1938,7 @@ async def admin_push_create(payload: PushCampaignCreate):
         "route": payload.route,
         "aarti_id": payload.aartiId.strip()[:120],
         "deity_key": payload.deityKey.strip()[:128],
+        "sound": sound,
         "audience": payload.audience,
         "locale": payload.locale if payload.locale in ("mr", "hi", "en") else "",
         "platform": payload.platform if payload.platform in ("android", "ios") else "",

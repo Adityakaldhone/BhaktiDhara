@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../services/app_update_service.dart';
@@ -123,6 +123,7 @@ class _ForceUpdateScreenState extends ConsumerState<ForceUpdateScreen> {
                       child: Image.asset(
                         'assets/decorations/om.webp',
                         fit: BoxFit.contain,
+                        cacheWidth: 192,
                       ),
                     ),
                     const SizedBox(height: 22),
@@ -154,7 +155,7 @@ class _ForceUpdateScreenState extends ConsumerState<ForceUpdateScreen> {
                               hi: 'महत्वपूर्ण अपडेट आवश्यक',
                               mr: 'महत्त्वाचे अपडेट आवश्यक',
                             ),
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: MandirTheme.primarySaffron,
@@ -174,7 +175,7 @@ class _ForceUpdateScreenState extends ConsumerState<ForceUpdateScreen> {
                         mr: 'भक्तिधारा अपडेट करा',
                       ),
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.yatraOne(
+                      style: AppFonts.yatraOne(
                         fontSize: 28,
                         color: MandirTheme.secondaryMaroon,
                         letterSpacing: 0.5,
@@ -191,7 +192,7 @@ class _ForceUpdateScreenState extends ConsumerState<ForceUpdateScreen> {
                         mr: 'नवीन दिव्य भजने, मंत्र, पंचांग आणि सुरक्षा सुधारणांसह आवश्यक अपडेट उपलब्ध आहे. आपली भक्ती अखंड सुरू ठेवण्यासाठी कृपया आता अपडेट करा.',
                       ),
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 16,
                         height: 1.45,
                         color: MandirTheme.textDark,
@@ -222,7 +223,7 @@ class _ForceUpdateScreenState extends ConsumerState<ForceUpdateScreen> {
                             children: [
                               Text(
                                 _t(lang, en: 'Current Version', hi: 'वर्तमान संस्करण', mr: 'सध्याची आवृत्ती'),
-                                style: GoogleFonts.mukta(
+                                style: AppFonts.mukta(
                                   fontSize: 12,
                                   color: MandirTheme.textMuted,
                                   fontWeight: FontWeight.w600,
@@ -231,7 +232,7 @@ class _ForceUpdateScreenState extends ConsumerState<ForceUpdateScreen> {
                               const SizedBox(height: 2),
                               Text(
                                 'v$version',
-                                style: GoogleFonts.mukta(
+                                style: AppFonts.mukta(
                                   fontSize: 15,
                                   color: const Color(0xFF8B1D18),
                                   fontWeight: FontWeight.w800,
@@ -248,7 +249,7 @@ class _ForceUpdateScreenState extends ConsumerState<ForceUpdateScreen> {
                             children: [
                               Text(
                                 _t(lang, en: 'Required Version', hi: 'आवश्यक संस्करण', mr: 'आवश्यक आवृत्ती'),
-                                style: GoogleFonts.mukta(
+                                style: AppFonts.mukta(
                                   fontSize: 12,
                                   color: MandirTheme.textMuted,
                                   fontWeight: FontWeight.w600,
@@ -257,7 +258,7 @@ class _ForceUpdateScreenState extends ConsumerState<ForceUpdateScreen> {
                               const SizedBox(height: 2),
                               Text(
                                 targetVersion.isNotEmpty ? 'v$targetVersion+' : 'Latest',
-                                style: GoogleFonts.mukta(
+                                style: AppFonts.mukta(
                                   fontSize: 15,
                                   color: const Color(0xFF1B6A28),
                                   fontWeight: FontWeight.w800,
@@ -308,7 +309,7 @@ class _ForceUpdateScreenState extends ConsumerState<ForceUpdateScreen> {
                             hi: 'Google Play से अभी अपडेट करें',
                             mr: 'Google Play वरून आता अपडेट करा',
                           ),
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.3,
@@ -346,7 +347,7 @@ class _ForceUpdateScreenState extends ConsumerState<ForceUpdateScreen> {
                                 hi: 'अपडेट कर चुके हैं? पुनः जांचें',
                                 mr: 'अपडेट केले आहे? पुन्हा तपासा',
                               ),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),

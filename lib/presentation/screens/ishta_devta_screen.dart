@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../../core/theme/theme.dart';
@@ -16,10 +16,10 @@ import '../../features/mandir/screens/real_garbhagriha_screen.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/ad_units.dart';
 import '../../services/app_open_ad_service.dart';
+import '../../services/app_permission_service.dart';
 import '../../services/backend_service.dart';
 import '../providers/aarti_favorites_provider.dart';
 import '../providers/aarti_providers.dart';
-import '../providers/ads_provider.dart';
 import '../providers/bhakti_darshan_providers.dart';
 import '../providers/locale_provider.dart';
 import '../providers/nitya_onboarding_providers.dart';
@@ -85,6 +85,16 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
   bool _speechEnabled = false;
   bool _isListening = false;
 
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.changing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(AppPermissionService.requestOnboardingPermissions());
+      });
+    }
+  }
+
   static String _t(
     String lang, {
     required String en,
@@ -103,8 +113,6 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
 
   void _openDashboard(NavigatorState nav, {bool enterMandir = true}) {
     if (!widget.changing) {
-      final adsEnabled = ref.read(showAdsProvider);
-      AppOpenAdService.instance.preload(adsEnabled: adsEnabled);
       if (enterMandir) {
         AppOpenAdService.instance.setOnboardingPending(true);
         nav.pushReplacement(
@@ -272,7 +280,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                     hi: 'अपना राज्य चुनें',
                     mr: 'तुमचे राज्य निवडा',
                   ),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
                     color: MandirTheme.secondaryMaroon,
@@ -307,7 +315,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                                     hi: 'सभी राज्य दिखाएं',
                                     mr: 'सर्व राज्ये दाखवा',
                                   ),
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                             ),
@@ -324,7 +332,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                                 : MandirTheme.imageSurface,
                             child: Text(
                               st.code,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
                                 color: st.code == currentCode
@@ -335,7 +343,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                           ),
                           title: Text(
                             st.label(lang),
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 17,
                               fontWeight: st.code == currentCode
                                   ? FontWeight.w800
@@ -525,7 +533,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                       onPressed: () => _skip(context),
                       child: Text(
                         _t(lang, en: 'Skip', hi: 'छोड़ें', mr: 'वगळा'),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           color: MandirTheme.textMuted,
@@ -551,7 +559,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                         mr: 'तुमचे इष्ट दैवत कोण?',
                       ),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 25,
                   fontWeight: FontWeight.w700,
                   color: MandirTheme.secondaryMaroon,
@@ -574,7 +582,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                         mr: 'होम स्क्रीनवरून एका टॅपमध्ये प्रार्थना सुरू करा',
                       ),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 14,
                   color: MandirTheme.textMuted,
                 ),
@@ -609,7 +617,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                       child: TextField(
                         key: const Key('ishta-search-input'),
                         controller: _searchController,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           color: MandirTheme.textDark,
@@ -621,7 +629,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                             hi: 'देवता, गाँव या मंदिर खोजें...',
                             mr: 'दैवत, गाव किंवा मंदिर शोधा...',
                           ),
-                          hintStyle: GoogleFonts.mukta(
+                          hintStyle: AppFonts.mukta(
                             fontSize: 14.5,
                             color: MandirTheme.textMuted,
                           ),
@@ -752,7 +760,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                               hi: 'अपना देवता नहीं मिला? यहाँ बताएं 🙏',
                               mr: 'आपले दैवत सापडले नाही का? येथे सांगा 🙏',
                             ),
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: MandirTheme.secondaryMaroon,
@@ -827,7 +835,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: MandirTheme.secondaryMaroon,
@@ -925,7 +933,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
               hi: 'इस श्रेणी में कोई देवता नहीं — सभी देखें',
               mr: 'या विभागात दैवत आढळले नाही — सर्व पहा',
             ),
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: MandirTheme.secondaryMaroon,
@@ -1118,7 +1126,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                   mr: '"$query" साठी कोणतेही दैवत आढळले नाही',
                 ),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                   color: MandirTheme.secondaryMaroon,
@@ -1133,7 +1141,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                   mr: 'आम्ही २४ तासांत हे दैवत आणि आरती ॲपमध्ये जोडू!',
                 ),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 14,
                   color: MandirTheme.textMuted,
                 ),
@@ -1162,7 +1170,7 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
                     hi: '"$query" जोड़ने का अनुरोध करें 🙏',
                     mr: '"$query" जोडण्याची विनंती करा 🙏',
                   ),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1190,7 +1198,7 @@ class _SectionHeadingSliver extends StatelessWidget {
         child: Text(
           title,
           key: headingKey,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 16,
             fontWeight: FontWeight.w800,
             color: MandirTheme.secondaryMaroon,
@@ -1234,7 +1242,7 @@ class _FilterChipPill extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
             color: selected ? Colors.white : MandirTheme.textDark,
@@ -1324,7 +1332,7 @@ class _DeityTile extends StatelessWidget {
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: MandirTheme.cardTitle,
@@ -1338,7 +1346,7 @@ class _DeityTile extends StatelessWidget {
                   maxLines: 1,
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: prayer == null && !(showShrine && shrine.isNotEmpty)

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:tithi_engine/tithi_engine.dart';
 
 import '../../../core/theme/theme.dart';
@@ -37,7 +37,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             : null,
         title: Text(
           s.title,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 20,
             fontWeight: FontWeight.w700,
             color: MandirTheme.textDark,
@@ -71,7 +71,7 @@ class _CalendarBody extends ConsumerWidget {
             const SizedBox(height: 16),
             Text(
               s.loading,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 16,
                 color: MandirTheme.textMuted,
               ),
@@ -82,7 +82,7 @@ class _CalendarBody extends ConsumerWidget {
       error: (e, _) => Center(
         child: Text(
           'Error: $e',
-          style: GoogleFonts.mukta(color: MandirTheme.textMuted),
+          style: AppFonts.mukta(color: MandirTheme.textMuted),
         ),
       ),
       data: (snapshots) => _CalendarContent(
@@ -174,7 +174,7 @@ class _CalendarContent extends ConsumerWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     s.monthFestivals,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
                       color: MandirTheme.textDark,
@@ -194,7 +194,7 @@ class _CalendarContent extends ConsumerWidget {
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(
                 s.noMonthFestivals,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 15,
                   color: MandirTheme.textMuted,
                 ),
@@ -302,7 +302,7 @@ class _MonthHeader extends StatelessWidget {
                 Text(
                   '$monthName $year',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: MandirTheme.textDark,
@@ -312,7 +312,7 @@ class _MonthHeader extends StatelessWidget {
                   Text(
                     hinduMonth,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       color: MandirTheme.primarySaffron,
@@ -323,7 +323,7 @@ class _MonthHeader extends StatelessWidget {
                     onTap: onToday,
                     child: Text(
                       s.today,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 12,
                         color: MandirTheme.goldenAccent,
                         fontWeight: FontWeight.w600,
@@ -362,7 +362,7 @@ class _WeekdayHeader extends StatelessWidget {
             child: Center(
               child: Text(
                 s.weekdays[i],
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: isSun
@@ -514,7 +514,7 @@ class _CalendarCell extends StatelessWidget {
                 children: [
                   Text(
                     day.toString(),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                       color: isToday ? Colors.white : textColor,
@@ -527,7 +527,7 @@ class _CalendarCell extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 9,
                         fontWeight: FontWeight.w500,
                         color: isToday
@@ -621,7 +621,7 @@ class _FestivalListItem extends StatelessWidget {
               child: Center(
                 child: Text(
                   day.toString(),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: MandirTheme.primarySaffron,
@@ -636,7 +636,7 @@ class _FestivalListItem extends StatelessWidget {
                 children: [
                   Text(
                     festName,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: MandirTheme.cardTitle,
@@ -645,7 +645,7 @@ class _FestivalListItem extends StatelessWidget {
                   if (tithiStr.isNotEmpty)
                     Text(
                       tithiStr,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 13,
                         color: MandirTheme.textMuted,
                       ),

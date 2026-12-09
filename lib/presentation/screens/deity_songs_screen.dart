@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../domain/entities/devotional_song_item.dart';
@@ -267,7 +267,7 @@ class _DeitySongsScreenState extends ConsumerState<DeitySongsScreen> {
                           const SizedBox(height: 12),
                           Text(
                             'No songs found for "$_searchQuery"',
-                            style: GoogleFonts.inter(
+                            style: AppFonts.inter(
                               fontSize: 16,
                               color: Colors.white70,
                               fontWeight: FontWeight.w600,
@@ -333,6 +333,7 @@ class _DeitySongsScreenState extends ConsumerState<DeitySongsScreen> {
                     Image.network(
                       song.thumbnailUrl,
                       fit: BoxFit.cover,
+                      cacheWidth: 640,
                       errorBuilder: (_, _, _) => Container(
                         color: const Color(0xFF222222),
                         child: Center(
@@ -397,7 +398,7 @@ class _DeitySongsScreenState extends ConsumerState<DeitySongsScreen> {
                     children: [
                       Text(
                         song.song,
-                        style: GoogleFonts.inter(
+                        style: AppFonts.inter(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
                           color: Colors.white,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../data/datasources/puja_book/puja_book_catalog.dart';
@@ -98,7 +98,7 @@ class _PujaBookScreenState extends ConsumerState<PujaBookScreen> {
           children: [
             Text(
               _screenTitle(lang),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 21.5,
                 fontWeight: FontWeight.w700,
                 color: MandirTheme.textDark,
@@ -109,7 +109,7 @@ class _PujaBookScreenState extends ConsumerState<PujaBookScreen> {
             ),
             Text(
               _screenSubtitle(lang),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w500,
                 color: MandirTheme.textMuted,
@@ -128,13 +128,13 @@ class _PujaBookScreenState extends ConsumerState<PujaBookScreen> {
               key: const Key('puja-book-search'),
               controller: _searchCtrl,
               onChanged: (v) => setState(() => _query = v),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 16.5,
                 color: MandirTheme.textDark,
               ),
               decoration: InputDecoration(
                 hintText: _searchHint(lang),
-                hintStyle: GoogleFonts.mukta(
+                hintStyle: AppFonts.mukta(
                   fontSize: 16,
                   color: MandirTheme.textMuted,
                 ),
@@ -224,7 +224,7 @@ class _PujaBookScreenState extends ConsumerState<PujaBookScreen> {
                           Text(
                             _emptyText(lang),
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 17.5,
                               color: MandirTheme.textMuted,
                             ),
@@ -312,7 +312,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
         ),
         title: Text(
           title,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 20,
             fontWeight: FontWeight.w700,
             color: MandirTheme.textDark,
@@ -326,7 +326,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
             onPressed: _textScale <= 0.91 ? null : () => _stepScale(-0.1),
             icon: Text(
               'A-',
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: MandirTheme.secondaryMaroon,
@@ -338,7 +338,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
             onPressed: _textScale >= 1.29 ? null : () => _stepScale(0.1),
             icon: Text(
               'A+',
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
                 color: MandirTheme.primarySaffron,
@@ -384,7 +384,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
                         children: [
                           Text(
                             title,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFFFFF8EE),
@@ -395,7 +395,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
                             const SizedBox(height: 3),
                             Text(
                               subtitle,
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w600,
                                 color: const Color(0xFFF3D39B),
@@ -436,7 +436,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
                         Expanded(
                           child: Text(
                             timing,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 15,
                               height: 1.4,
                               color: const Color(0xFFFFF3DF),
@@ -463,7 +463,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
               ),
               child: Text(
                 _withheldMessage(lang),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 17,
                   height: 1.55,
                   color: MandirTheme.textMuted,
@@ -481,7 +481,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
                     : _headingText(entry.kind, lang),
                 child: SelectableText(
                   overview,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: (entry.isStructured ? 18.5 : 19.5) * _textScale,
                     height: 1.68,
                     color: MandirTheme.textDark,
@@ -526,7 +526,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
                               Expanded(
                                 child: Text(
                                   samagri[i],
-                                  style: GoogleFonts.mukta(
+                                  style: AppFonts.mukta(
                                     fontSize: 17 * _textScale,
                                     height: 1.45,
                                     color: _checkedSamagri.contains(i)
@@ -569,7 +569,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
                             ),
                             child: Text(
                               '${i + 1}',
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white,
@@ -580,7 +580,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
                           Expanded(
                             child: SelectableText(
                               steps[i],
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 17.5 * _textScale,
                                 height: 1.52,
                                 color: MandirTheme.textDark,
@@ -620,7 +620,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
                         const SizedBox(width: 7),
                         Text(
                           _headingMantra(lang),
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 16.5,
                             fontWeight: FontWeight.w700,
                             color: MandirTheme.secondaryMaroon,
@@ -631,7 +631,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
                     const SizedBox(height: 8),
                     SelectableText(
                       mantra,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 19 * _textScale,
                         fontWeight: FontWeight.w700,
                         height: 1.52,
@@ -665,7 +665,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
                         const SizedBox(width: 7),
                         Text(
                           _headingGuidance(lang),
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 16.5,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF2E5D34),
@@ -676,7 +676,7 @@ class _PujaBookReaderScreenState extends ConsumerState<PujaBookReaderScreen> {
                     const SizedBox(height: 7),
                     SelectableText(
                       guidance,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 16.5 * _textScale,
                         height: 1.55,
                         color: const Color(0xFF223324),
@@ -782,7 +782,7 @@ class _SectionCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 17.5,
                     fontWeight: FontWeight.w700,
                     color: MandirTheme.secondaryMaroon,
@@ -845,7 +845,7 @@ class _EntryCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               _metaTag(samagriCount, stepsCount, lang),
-                              style: GoogleFonts.mukta(
+                              style: AppFonts.mukta(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 color: MandirTheme.textMuted,
@@ -860,7 +860,7 @@ class _EntryCard extends StatelessWidget {
                     const SizedBox(height: 5),
                     Text(
                       entry.titleFor(lang),
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 18.5,
                         fontWeight: FontWeight.w700,
                         color: MandirTheme.textDark,
@@ -873,7 +873,7 @@ class _EntryCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         subtitle,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 14.5,
                           color: MandirTheme.textMuted,
                           height: 1.24,
@@ -932,7 +932,7 @@ class _Chip extends StatelessWidget {
         child: Center(
           child: Text(
             label,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: selected ? Colors.white : MandirTheme.textDark,
@@ -959,7 +959,7 @@ class _KindPill extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.mukta(
+        style: AppFonts.mukta(
           fontSize: 13,
           fontWeight: FontWeight.w700,
           color: MandirTheme.secondaryMaroon,

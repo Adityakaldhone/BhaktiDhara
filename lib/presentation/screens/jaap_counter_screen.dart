@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/theme/theme.dart';
@@ -190,7 +190,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
           backgroundColor: MandirTheme.secondaryMaroon,
           content: Text(
             JaapStrings(lang).audioError,
-            style: GoogleFonts.mukta(fontSize: 18, color: Colors.white),
+            style: AppFonts.mukta(fontSize: 18, color: Colors.white),
           ),
         ),
       );
@@ -240,7 +240,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
           backgroundColor: MandirTheme.secondaryMaroon,
           content: Text(
             s.milestoneReached(s.compact(result.milestone!)),
-            style: GoogleFonts.mukta(fontSize: 18, color: Colors.white),
+            style: AppFonts.mukta(fontSize: 18, color: Colors.white),
           ),
         ),
       );
@@ -378,7 +378,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 20,
                             height: 1.2,
                             fontWeight: FontWeight.w700,
@@ -426,7 +426,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
         child: Text(
           rights.lyricsShown ? mantra.devanagari : _mantraUnavailable,
           textAlign: TextAlign.center,
-          style: GoogleFonts.notoSansDevanagari(
+          style: AppFonts.notoSansDevanagari(
             fontSize: 19,
             height: 1.45,
             fontWeight: FontWeight.w700,
@@ -459,7 +459,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
               child: Text(
                 rights.lyricsShown ? mantra.devanagari : _mantraUnavailable,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.notoSansDevanagari(
+                style: AppFonts.notoSansDevanagari(
                   fontSize: 30,
                   height: 1.3,
                   fontWeight: FontWeight.w700,
@@ -470,7 +470,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
             Text(
               rights.romanShown ? mantra.transliteration : '',
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 17,
                 fontWeight: FontWeight.w500,
                 color: JaapColors.inkSoft.withValues(alpha: 0.75),
@@ -502,7 +502,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
                   ? s.chantAlongHint
                   : (jaap.sessionCount == 0 ? s.tapToBegin : s.tapAnywhere),
               textAlign: TextAlign.center,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: showStartHint ? 19 : 16,
                 fontWeight: FontWeight.w600,
                 color: showStartHint
@@ -535,7 +535,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
                 opacity: _glow,
                 child: Text(
                   s.malaComplete,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: MandirTheme.primarySaffron,
@@ -545,7 +545,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
               Text(
                 '${jaap.beadIndex}',
                 key: const ValueKey('jaap-count'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 84,
                   height: 1.0,
                   fontWeight: FontWeight.w800,
@@ -560,7 +560,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
               ),
               Text(
                 s.ofBeads(total),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                   color: JaapColors.inkSoft.withValues(alpha: 0.7),
@@ -591,7 +591,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: JaapColors.inkSoft,
@@ -614,7 +614,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
                     streakText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: JaapColors.inkSoft,
@@ -651,7 +651,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
           Expanded(
             child: Text(
               text,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
                 color: MandirTheme.textDark,
@@ -667,7 +667,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
     final secondaryStyle = TextButton.styleFrom(
       foregroundColor: MandirTheme.secondaryMaroon,
       minimumSize: const Size.fromHeight(52),
-      textStyle: GoogleFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700),
+      textStyle: AppFonts.mukta(fontSize: 17, fontWeight: FontWeight.w700),
     );
 
     return Padding(
@@ -712,7 +712,7 @@ class _JaapCounterScreenState extends ConsumerState<JaapCounterScreen>
   }
 
   Widget _buildChantControls(JaapStrings s, JaapState jaap) {
-    final textStyle = GoogleFonts.mukta(
+    final textStyle = AppFonts.mukta(
       fontSize: 19,
       fontWeight: FontWeight.w800,
     );

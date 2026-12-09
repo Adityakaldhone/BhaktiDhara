@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../core/theme/motion.dart';
@@ -111,10 +111,6 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
     });
   }
 
-  int _lastTickSec = -1;
-  bool _lastTickPlaying = false;
-  bool _lastTickReady = false;
-
   @override
   void dispose() {
     _scrollTimer?.cancel();
@@ -142,9 +138,6 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
     _aarti = aarti;
     _manualIndex = 0;
     _shownIndex = -1;
-    _lastTickSec = -1;
-    _lastTickPlaying = false;
-    _lastTickReady = false;
     _completed = false;
     _keys = List.generate(aarti.lyrics.length, (_) => GlobalKey());
     final playVideo = _video && aarti.hasPlayableMedia;
@@ -164,17 +157,10 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
       _setVideo(false);
       return;
     }
-    final sec = p.positionMs ~/ 1000;
     final stanza = _index;
-    if (p.ready == _lastTickReady &&
-        p.playing == _lastTickPlaying &&
-        sec == _lastTickSec &&
-        stanza == _shownIndex) {
+    if (stanza == _shownIndex) {
       return;
     }
-    _lastTickReady = p.ready;
-    _lastTickPlaying = p.playing;
-    _lastTickSec = sec;
     setState(() {});
   }
 
@@ -187,9 +173,6 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
       _player?.removeListener(_onPlayerTick);
       _player?.dispose();
       _player = null;
-      _lastTickSec = -1;
-      _lastTickPlaying = false;
-      _lastTickReady = false;
       final aarti = _aarti;
       final playVideo = video && aarti != null && aarti.hasPlayableMedia;
       if (playVideo) {
@@ -416,7 +399,7 @@ class _MandirAartiSessionState extends ConsumerState<MandirAartiSession> {
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF3A1A06),
@@ -547,7 +530,7 @@ class _LyricsCard extends StatelessWidget {
       aarti.localizedTitle(lang),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: GoogleFonts.mukta(
+      style: AppFonts.mukta(
         fontSize: 13.5,
         fontWeight: FontWeight.w700,
         color: const Color(0xFFFFE9B0),
@@ -585,7 +568,7 @@ class _LyricsCard extends StatelessWidget {
                             children: [
                               Text(
                                 c.localizedTitle(lang),
-                                style: GoogleFonts.mukta(
+                                style: AppFonts.mukta(
                                   fontSize: 14,
                                   fontWeight: c.id == aarti.id
                                       ? FontWeight.w700
@@ -598,7 +581,7 @@ class _LyricsCard extends StatelessWidget {
                               Text(
                                 '${c.primaryTypeLabel(lang)} • ${c.languageLabelOrUnspecified(lang)}'
                                 '${c.lyrics.isEmpty && c.hasPlayableMedia ? ' • ▶ ${_t(lang, en: 'Video', hi: 'वीडियो', mr: 'व्हिडिओ')}' : ''}',
-                                style: GoogleFonts.mukta(
+                                style: AppFonts.mukta(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w500,
                                   color: const Color(0xB3FFE9B0),
@@ -672,7 +655,7 @@ class _LyricsCard extends StatelessWidget {
                       'Lyrics unavailable\nबोल उपलब्ध नहीं हैं',
                       key: const Key('mandir-lyrics-unavailable'),
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFFFFF3E0),
@@ -688,7 +671,7 @@ class _LyricsCard extends StatelessWidget {
                           mr: 'व्हिडिओ प्लेअरवरून आरती ऐका व पहा',
                         ),
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                           color: const Color(0xCCFFE9B0),
@@ -730,7 +713,7 @@ class _LyricsCard extends StatelessWidget {
                         duration: AppMotion.entrance,
                         curve: AppMotion.ease,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: i == index ? 16.5 : 14,
                           height: 1.35,
                           fontWeight: i == index
@@ -760,7 +743,7 @@ class _LyricsCard extends StatelessWidget {
                           child: Text(
                             aarti.lyrics[i].transliteration,
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 11.5,
                               fontStyle: FontStyle.italic,
                               color: i == index
@@ -780,8 +763,18 @@ class _LyricsCard extends StatelessWidget {
   }
 
   Widget _footer() {
-    final n = aarti.lyrics.length;
     final p = player;
+    if (video && p != null) {
+      return AnimatedBuilder(
+        animation: p,
+        builder: (_, _) => _buildFooterRow(p),
+      );
+    }
+    return _buildFooterRow(p);
+  }
+
+  Widget _buildFooterRow(MandirAartiPlayer? p) {
+    final n = aarti.lyrics.length;
     final double progress;
     final String label;
     if (video && p != null) {
@@ -868,7 +861,7 @@ class _LyricsCard extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xCCFFE9B0),
@@ -978,7 +971,7 @@ class _ModePill extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 label,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: const Color(0xFFFFE9B0),
@@ -1048,7 +1041,7 @@ class _NoPreferredLanguagePanel extends StatelessWidget {
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFFFFE08A),
@@ -1071,7 +1064,7 @@ class _NoPreferredLanguagePanel extends StatelessWidget {
                 ),
                 child: Text(
                   _t(lang, en: 'Request 🙏', hi: 'अनुरोध 🙏', mr: 'विनंती 🙏'),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                     color: Brass.gold,
@@ -1108,7 +1101,7 @@ class _NoPreferredLanguagePanel extends StatelessWidget {
                             item.localizedTitle(lang),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFFFFF4D2),
@@ -1118,7 +1111,7 @@ class _NoPreferredLanguagePanel extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           '${item.primaryTypeLabel(lang)} • ${item.languageLabelOrUnspecified(lang)}',
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                             color: Brass.gold,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../providers/locale_provider.dart';
@@ -67,7 +67,7 @@ class LanguageDropdown extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Text(
                   label,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 16,
                     fontWeight: current == locale.languageCode
                         ? FontWeight.bold
@@ -108,7 +108,7 @@ class LanguageDropdown extends ConsumerWidget {
             const SizedBox(width: 6),
             Text(
               currentName,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 15.5,
                 fontWeight: FontWeight.bold,
                 color: MandirTheme.secondaryMaroon,

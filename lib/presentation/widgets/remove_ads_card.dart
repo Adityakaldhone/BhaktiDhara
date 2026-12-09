@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../domain/entities/app_remote_config.dart';
@@ -89,7 +89,7 @@ class RemoveAdsCard extends ConsumerWidget {
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 14.5,
                           height: 1.15,
                           fontWeight: FontWeight.w700,
@@ -111,7 +111,7 @@ class RemoveAdsCard extends ConsumerWidget {
                   ),
                   child: Text(
                     cta,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 12,
                       height: 1.15,
                       fontWeight: FontWeight.w700,
@@ -176,7 +176,7 @@ class RemoveAdsCard extends ConsumerWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppFonts.plusJakartaSans(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,
                         color: MandirTheme.secondaryMaroon,
@@ -187,7 +187,7 @@ class RemoveAdsCard extends ConsumerWidget {
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppFonts.plusJakartaSans(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w500,
                         color: const Color(0xFF6B5B4D),
@@ -206,7 +206,7 @@ class RemoveAdsCard extends ConsumerWidget {
                 ),
                 child: Text(
                   cta,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppFonts.plusJakartaSans(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,

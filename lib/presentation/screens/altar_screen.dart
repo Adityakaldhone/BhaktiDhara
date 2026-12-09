@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 // ignore: depend_on_referenced_packages
@@ -35,6 +35,13 @@ import 'request_deity_aarti_screen.dart';
 /// App origin used as Referer so YouTube embeds avoid Error 153 /
 /// "Watch on YouTube" interstitial.
 const String _kYoutubeEmbedOrigin = 'https://com.kaldhone.bhaktidhara';
+
+/// Opens an aarti that was already in the collection when a devotee tried to request it.
+void openAartiAltar(BuildContext context, AartiItem aarti) {
+  Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<void>(builder: (_) => AartiAltarScreen(aarti: aarti)),
+  );
+}
 
 /// Screen 2 — Chanting Altar (In-App Embedded Video Player & Devotional Manuscript).
 ///
@@ -96,7 +103,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
       SnackBar(
         content: Text(
           'अक्षर आकार: $label',
-          style: GoogleFonts.mukta(fontWeight: FontWeight.bold),
+          style: AppFonts.mukta(fontWeight: FontWeight.bold),
         ),
         duration: const Duration(milliseconds: 900),
         behavior: SnackBarBehavior.floating,
@@ -713,7 +720,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
             'This page is unavailable\nयह पेज अभी उपलब्ध नहीं है',
             key: const Key('altar-page-unavailable'),
             textAlign: TextAlign.center,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 17,
               fontWeight: FontWeight.w700,
               color: const Color(0xFF5D2E0C),
@@ -734,7 +741,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
           'Lyrics unavailable\nबोल उपलब्ध नहीं हैं',
           key: const Key('altar-lyrics-unavailable'),
           textAlign: TextAlign.center,
-          style: GoogleFonts.mukta(
+          style: AppFonts.mukta(
             fontSize: 16.5,
             fontWeight: FontWeight.w700,
             color: const Color(0xFFFFF3E0),
@@ -783,6 +790,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                 'assets/aarti_screen/bg.webp',
                 fit: BoxFit.cover,
                 alignment: Alignment.topCenter,
+                cacheWidth: 720,
               ),
             ),
 
@@ -854,7 +862,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                                                 'Written lyrics are not published yet. Listen using the player above.',
                                             },
                                             textAlign: TextAlign.center,
-                                            style: GoogleFonts.mukta(
+                                            style: AppFonts.mukta(
                                               fontSize: 15.5,
                                               fontWeight: FontWeight.w600,
                                               color: const Color(0xFFFFF3E0),
@@ -905,7 +913,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                                                 'mr' => 'मजकूर जोडण्याची विनंती करा',
                                                 _ => 'Request Written Lyrics',
                                               },
-                                              style: GoogleFonts.mukta(
+                                              style: AppFonts.mukta(
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             ),
@@ -988,6 +996,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                   'assets/aarti_screen/om.webp',
                   width: 120,
                   height: 48,
+                  cacheWidth: 288,
                   fit: BoxFit.contain,
                 ),
                 const SizedBox(height: 2),
@@ -995,6 +1004,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                   'assets/decorations/horizontal_bar.webp',
                   width: 140,
                   height: 10,
+                  cacheWidth: 336,
                   fit: BoxFit.contain,
                 ),
               ],
@@ -1052,7 +1062,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                             _fontScaleIndex == 0
                                 ? 'A'
                                 : (_fontScaleIndex == 1 ? 'A+' : 'A++'),
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFF7B1E1E),
@@ -1082,7 +1092,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                                 !isFav
                                     ? 'नित्य आरती मध्ये जोडले 🙏'
                                     : 'नित्य आरती मधून काढले',
-                                style: GoogleFonts.mukta(
+                                style: AppFonts.mukta(
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -1214,7 +1224,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                                 const SizedBox(width: 6),
                                 Text(
                                   'Tap video to unmute',
-                                  style: GoogleFonts.inter(
+                                  style: AppFonts.inter(
                                     fontWeight: FontWeight.w700,
                                     color: const Color(0xFF2E1104),
                                     fontSize: 13,
@@ -1307,6 +1317,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                         'assets/aarti_screen/ghanti.webp',
                         width: 30,
                         height: 30,
+                        cacheWidth: 96,
                         fit: BoxFit.contain,
                       ),
                     ),
@@ -1326,6 +1337,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                         'assets/aarti_screen/shankh.webp',
                         width: 28,
                         height: 28,
+                        cacheWidth: 96,
                         fit: BoxFit.contain,
                       ),
                     ),
@@ -1333,48 +1345,51 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                   _buildToolItem(
                     label: 'दीपक',
                     onTap: _onDeepakTap,
-                    iconWidget: AnimatedBuilder(
-                      animation: _deepakController,
-                      builder: (context, child) {
-                        if (!_isDeepakLit) return child!;
-                        final glow =
-                            0.72 +
-                            0.28 * math.sin(_deepakController.value * math.pi);
-                        return Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(
-                                  0xFFFFB300,
-                                ).withValues(alpha: 0.75 * glow),
-                                blurRadius: 18 * glow,
-                                spreadRadius: 4 * glow,
-                              ),
-                              BoxShadow(
-                                color: const Color(
-                                  0xFFFF6D00,
-                                ).withValues(alpha: 0.55 * glow),
-                                blurRadius: 8 * glow,
-                                spreadRadius: 2 * glow,
-                              ),
-                              BoxShadow(
-                                color: const Color(
-                                  0xFFFFF9C4,
-                                ).withValues(alpha: 0.85 * glow),
-                                blurRadius: 3,
-                                spreadRadius: 1,
-                              ),
-                            ],
-                          ),
-                          child: child,
-                        );
-                      },
-                      child: Image.asset(
-                        'assets/aarti_screen/deepak.webp',
-                        width: 28,
-                        height: 28,
-                        fit: BoxFit.contain,
+                    iconWidget: RepaintBoundary(
+                      child: AnimatedBuilder(
+                        animation: _deepakController,
+                        builder: (context, child) {
+                          if (!_isDeepakLit) return child!;
+                          final glow =
+                              0.72 +
+                              0.28 * math.sin(_deepakController.value * math.pi);
+                          return Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFFFFB300,
+                                  ).withValues(alpha: 0.75 * glow),
+                                  blurRadius: 18 * glow,
+                                  spreadRadius: 4 * glow,
+                                ),
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFFFF6D00,
+                                  ).withValues(alpha: 0.55 * glow),
+                                  blurRadius: 8 * glow,
+                                  spreadRadius: 2 * glow,
+                                ),
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFFFFF9C4,
+                                  ).withValues(alpha: 0.85 * glow),
+                                  blurRadius: 3,
+                                  spreadRadius: 1,
+                                ),
+                              ],
+                            ),
+                            child: child,
+                          );
+                        },
+                        child: Image.asset(
+                          'assets/aarti_screen/deepak.webp',
+                          width: 28,
+                          height: 28,
+                          cacheWidth: 96,
+                          fit: BoxFit.contain,
+                        ),
                       ),
                     ),
                   ),
@@ -1385,6 +1400,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                       'assets/aarti_screen/pushpa.webp',
                       width: 28,
                       height: 28,
+                      cacheWidth: 96,
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -1419,6 +1435,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                   'assets/aarti_screen/icons_bg.webp',
                   width: 68,
                   height: 68,
+                  cacheWidth: 168,
                   fit: BoxFit.contain,
                 ),
                 iconWidget,
@@ -1428,7 +1445,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
           const SizedBox(height: 4),
           Text(
             label,
-            style: GoogleFonts.notoSansDevanagari(
+            style: AppFonts.notoSansDevanagari(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
               color: const Color(0xFF9B0B08),
@@ -1460,11 +1477,12 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                   'assets/aarti_screen/book.webp',
                   width: 32,
                   height: 32,
+                  cacheWidth: 96,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   'About this Aarti',
-                  style: GoogleFonts.cormorantGaramond(
+                  style: AppFonts.cormorantGaramond(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF9B0B08),
@@ -1474,7 +1492,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
             ),
             content: Text(
               aboutText,
-              style: GoogleFonts.notoSansDevanagari(
+              style: AppFonts.notoSansDevanagari(
                 fontSize: 15,
                 fontWeight: FontWeight.w400,
                 color: const Color(0xFF5C2C0A),
@@ -1486,7 +1504,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                 onPressed: () => Navigator.pop(ctx),
                 child: Text(
                   'OK',
-                  style: GoogleFonts.notoSansDevanagari(
+                  style: AppFonts.notoSansDevanagari(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF9B0B08),
@@ -1525,13 +1543,14 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
                   'assets/aarti_screen/book.webp',
                   width: 28,
                   height: 28,
+                  cacheWidth: 84,
                   fit: BoxFit.contain,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'About this Aarti',
-                    style: GoogleFonts.cormorantGaramond(
+                    style: AppFonts.cormorantGaramond(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF9B0B08),
@@ -1550,7 +1569,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
               aboutText,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.notoSansDevanagari(
+              style: AppFonts.notoSansDevanagari(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
                 color: const Color(0xFF6E6257),
@@ -1577,12 +1596,13 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
               'assets/aarti_screen/book.webp',
               width: 20,
               height: 20,
+              cacheWidth: 64,
               fit: BoxFit.contain,
             ),
             const SizedBox(width: 6),
             Text(
               'Lyrics',
-              style: GoogleFonts.cormorantGaramond(
+              style: AppFonts.cormorantGaramond(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF9B0B08),
@@ -1595,6 +1615,7 @@ class _AartiAltarScreenState extends ConsumerState<AartiAltarScreen>
           'assets/decorations/horizontal_bar.webp',
           width: 120,
           height: 10,
+          cacheWidth: 288,
           fit: BoxFit.contain,
         ),
       ],

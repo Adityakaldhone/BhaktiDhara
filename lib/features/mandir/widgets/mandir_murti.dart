@@ -62,6 +62,7 @@ class MandirMurti extends StatefulWidget {
     required this.progress,
     required this.liquid,
     this.lightRendering = false,
+    this.onArtworkReady,
   });
 
   final BhaktiDeity deity;
@@ -69,6 +70,9 @@ class MandirMurti extends StatefulWidget {
   final Animation<double> progress;
   final Abhishek liquid;
   final bool lightRendering;
+
+  /// Called after the deity bitmap has decoded and a frame has been scheduled.
+  final VoidCallback? onArtworkReady;
 
   @override
   State<MandirMurti> createState() => _MandirMurtiState();
@@ -122,12 +126,21 @@ class _MandirMurtiState extends State<MandirMurti> {
         });
         old?.dispose();
         if (cached == null) _measureProfile(frame);
+        _signalArtworkReady();
       },
       onError: (Object error, StackTrace? stack) {
         if (mounted && remote) _resolve(fallback: true);
       },
     );
     next.addListener(_listener!);
+  }
+
+  void _signalArtworkReady() {
+    final ready = widget.onArtworkReady;
+    if (ready == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ready();
+    });
   }
 
   Future<void> _measureProfile(ImageInfo frame) async {

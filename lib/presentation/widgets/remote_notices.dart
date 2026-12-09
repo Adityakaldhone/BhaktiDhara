@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/theme.dart';
@@ -147,7 +147,7 @@ class _Banner extends StatelessWidget {
             Expanded(
               child: Text(
                 text,
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 15,
                   height: 1.25,
                   fontWeight: FontWeight.w600,
@@ -161,7 +161,7 @@ class _Banner extends StatelessWidget {
                 style: TextButton.styleFrom(foregroundColor: Colors.white),
                 child: Text(
                   actionLabel!,
-                  style: GoogleFonts.mukta(fontSize: 15, fontWeight: FontWeight.w800),
+                  style: AppFonts.mukta(fontSize: 15, fontWeight: FontWeight.w800),
                 ),
               ),
             if (onClose != null)
@@ -227,7 +227,7 @@ class HomeNotificationsButton extends ConsumerWidget {
                       alignment: Alignment.center,
                       child: Text(
                         count > 9 ? '9+' : '$count',
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 10,
                           height: 1,
                           fontWeight: FontWeight.w800,
@@ -299,7 +299,7 @@ Future<void> showHomeNotificationsSheet(BuildContext context, WidgetRef ref) {
                         Expanded(
                           child: Text(
                             _t(lang, en: 'Notifications', hi: 'सूचनाएं', mr: 'सूचना'),
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
                               color: MandirTheme.secondaryMaroon,
@@ -343,7 +343,7 @@ Future<void> showHomeNotificationsSheet(BuildContext context, WidgetRef ref) {
                                       mr: 'सध्या कोणतीही सूचना नाही.',
                                     ),
                                     textAlign: TextAlign.center,
-                                    style: GoogleFonts.mukta(
+                                    style: AppFonts.mukta(
                                       fontSize: 16,
                                       color: MandirTheme.textMuted,
                                       fontWeight: FontWeight.w600,
@@ -436,7 +436,7 @@ class _AnnouncementCard extends StatelessWidget {
                 children: [
                   Text(
                     a.title,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 18,
                       height: 1.2,
                       fontWeight: FontWeight.w800,
@@ -446,7 +446,7 @@ class _AnnouncementCard extends StatelessWidget {
                   if (a.body.isNotEmpty)
                     Text(
                       a.body,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 15,
                         height: 1.3,
                         fontWeight: FontWeight.w500,
@@ -462,7 +462,7 @@ class _AnnouncementCard extends StatelessWidget {
                       ),
                       child: Text(
                         _t(lang, en: 'Open →', hi: 'खोलें →', mr: 'उघडा →'),
-                        style: GoogleFonts.mukta(fontSize: 15, fontWeight: FontWeight.w800),
+                        style: AppFonts.mukta(fontSize: 15, fontWeight: FontWeight.w800),
                       ),
                     ),
                 ],
@@ -540,7 +540,7 @@ class _InAppInboxCardState extends State<_InAppInboxCard> {
                     children: [
                       Text(
                         n.title,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 18,
                           height: 1.2,
                           fontWeight: FontWeight.w800,
@@ -550,7 +550,7 @@ class _InAppInboxCardState extends State<_InAppInboxCard> {
                       if (n.body.isNotEmpty)
                         Text(
                           n.body,
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 15,
                             height: 1.3,
                             fontWeight: FontWeight.w500,
@@ -562,7 +562,7 @@ class _InAppInboxCardState extends State<_InAppInboxCard> {
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
                             'Tap to open →',
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: MandirTheme.primarySaffron,

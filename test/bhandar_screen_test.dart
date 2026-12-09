@@ -12,6 +12,7 @@ import 'package:nitya_aarti/presentation/screens/kundali_screen.dart';
 import 'package:nitya_aarti/presentation/screens/panchang_screen.dart';
 import 'package:nitya_aarti/presentation/screens/puja_book_screen.dart';
 import 'package:nitya_aarti/presentation/widgets/akhand_jyot_bar.dart';
+import 'package:nitya_aarti/presentation/widgets/nav_tab_icon.dart';
 import 'package:nitya_aarti/presentation/widgets/app_banner_ad.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -88,8 +89,8 @@ void main() {
         final navBar = tester.widget<BottomNavigationBar>(
           find.byType(BottomNavigationBar),
         );
-        expect(navBar.items[2].label, 'राशिफल');
-        expect(navBar.items[3].label, 'भंडार');
+        expect((navBar.items[2].icon as NavTabIcon).label, 'राशिफल');
+        expect((navBar.items[3].icon as NavTabIcon).label, 'भंडार');
 
         await tester.tap(find.text('भंडार'));
         await tester.pump();
@@ -98,19 +99,29 @@ void main() {
         expect(find.byKey(const Key('bhandar-screen')), findsOneWidget);
         expect(find.text('भक्ति भंडार'), findsOneWidget);
         expect(find.text('पूजा विधि, व्रत व आरती'), findsOneWidget);
-        expect(find.byKey(const Key('bhandar-card-pooja-book')), findsOneWidget);
-        expect(find.byKey(const Key('bhandar-card-panchang')), findsOneWidget);
         expect(
-          find.byKey(const Key('bhandar-card-panchang-calendar')),
+          find.byKey(const Key('bhandar-card-pooja-book')),
           findsOneWidget,
         );
-        expect(find.byKey(const Key('bhandar-card-kundali')), findsOneWidget);
+        expect(
+          find.byKey(const Key('bhandar-card-panchang'), skipOffstage: false),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(
+            const Key('bhandar-card-panchang-calendar'),
+            skipOffstage: false,
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('bhandar-card-kundali'), skipOffstage: false),
+          findsOneWidget,
+        );
 
         // Home is offstage now (IndexedStack), and Bhandar mounts NO banner ad
         // inside Scaffold.bottomNavigationBar.
-        final scaffold = tester.widget<Scaffold>(
-          find.byType(Scaffold).first,
-        );
+        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
         final bottomBarWidgets = find.descendant(
           of: find.byWidget(scaffold.bottomNavigationBar!),
           matching: find.byType(AppBannerAd),
@@ -142,7 +153,9 @@ void main() {
         expect(find.byType(PujaBookScreen), findsOneWidget);
 
         // Verify reader opens with larger text controls (A- / A+)
-        await tester.tap(find.byKey(const Key('puja-book-item-vrat-nitya-puja')));
+        await tester.tap(
+          find.byKey(const Key('puja-book-item-vrat-nitya-puja')),
+        );
         await tester.pumpAndSettle();
         expect(find.byType(PujaBookReaderScreen), findsOneWidget);
         expect(find.text('A+'), findsOneWidget);
@@ -157,14 +170,18 @@ void main() {
         await tester.ensureVisible(
           find.byKey(const Key('bhandar-card-panchang-calendar')),
         );
-        await tester.tap(find.byKey(const Key('bhandar-card-panchang-calendar')));
+        await tester.tap(
+          find.byKey(const Key('bhandar-card-panchang-calendar')),
+        );
         await _pumpFrames(tester, 600);
         expect(find.byType(CalendarScreen), findsOneWidget);
         await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
         await tester.pumpAndSettle();
 
         // 3. Janma Kundali
-        await tester.ensureVisible(find.byKey(const Key('bhandar-card-kundali')));
+        await tester.ensureVisible(
+          find.byKey(const Key('bhandar-card-kundali')),
+        );
         await tester.tap(find.byKey(const Key('bhandar-card-kundali')));
         await tester.pumpAndSettle();
         expect(find.byType(KundaliScreen), findsOneWidget);

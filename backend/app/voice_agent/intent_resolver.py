@@ -275,6 +275,22 @@ MEDIA_ALIASES = {
     "शनि देव आरती": "shani_aarti", "शनिदेव आरती": "shani_aarti",
     "शनी देव आरती": "shani_aarti", "शनीची आरती": "shani_aarti",
     "शनिदेवाची आरती": "shani_aarti", "शनि देव की आरती": "shani_aarti",
+    "ashtavinayak": "ganesh_ashtavinayak_aarti",
+    "ashtavinayak aarti": "ganesh_ashtavinayak_aarti",
+    "ashtavinayakachi aarti": "ganesh_ashtavinayak_aarti",
+    "ashtavinayak ki aarti": "ganesh_ashtavinayak_aarti",
+    "अष्टविनायक": "ganesh_ashtavinayak_aarti",
+    "अष्टविनायक aarti": "ganesh_ashtavinayak_aarti",
+    "अष्टविनायक आरती": "ganesh_ashtavinayak_aarti",
+    "अष्टविनायकाची आरती": "ganesh_ashtavinayak_aarti",
+    "अष्टविनायक की आरती": "ganesh_ashtavinayak_aarti",
+    "ashtavinayaka tujha mahima": "ganesha_yt_13",
+    "ashtavinayaka tujha mahima kasa": "ganesha_yt_13",
+    "ashtavinayak tuza mahima": "ganesha_yt_13",
+    "ashtavinayak tuza mahima kasa": "ganesha_yt_13",
+    "ashtvinayaka tujha mahima": "ganesha_yt_13",
+    "अष्टविनायका तुझा महिमा": "ganesha_yt_13",
+    "अष्टविनायका तुझा महिमा कसा": "ganesha_yt_13",
 }
 MEDIA_REQUEST_WORDS = re.compile(
     r"^(?:(?:please|could you|can you|can we|could we|i would like to|i'd like to|i d like to|i want to|please let me|mujhe|mala|मला|मुझे|कृपया|जरा|play|open|ओपन|प्ले|शो|show|read|listen to|hear|lyrics of|the) )+|"

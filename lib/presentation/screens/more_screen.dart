@@ -5,7 +5,7 @@ import '../../features/voice_agent/data/wake_audio.dart';
 import '../../features/voice_agent/domain/home_voice_commands.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../domain/entities/app_remote_config.dart';
@@ -94,7 +94,7 @@ class MoreScreen extends ConsumerWidget {
               // Screen Title
               Text(
                 l10n.navMore,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppFonts.plusJakartaSans(
                   fontSize: 34,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF1E1E1E),
@@ -126,7 +126,7 @@ class MoreScreen extends ConsumerWidget {
                   'hi' => 'दैनिक साधना',
                   _ => 'Daily practice',
                 },
-                style: GoogleFonts.plusJakartaSans(
+                style: AppFonts.plusJakartaSans(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF1E1E1E),
@@ -266,7 +266,7 @@ class MoreScreen extends ConsumerWidget {
                   'hi' => 'नया देवता या आरती जोड़ें',
                   _ => 'Add Deity or Aarti',
                 },
-                style: GoogleFonts.plusJakartaSans(
+                style: AppFonts.plusJakartaSans(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF1E1E1E),
@@ -291,7 +291,7 @@ class MoreScreen extends ConsumerWidget {
                   'hi' => 'वैदिक ज्योतिष',
                   _ => 'Vedic astrology',
                 },
-                style: GoogleFonts.plusJakartaSans(
+                style: AppFonts.plusJakartaSans(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF1E1E1E),
@@ -407,7 +407,7 @@ class MoreScreen extends ConsumerWidget {
                     'v$version',
                     key: const Key('more-app-version'),
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppFonts.plusJakartaSans(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       color: const Color(0xFF9E9D98),
@@ -530,7 +530,7 @@ class _FeedbackCardState extends State<_FeedbackCard> {
           children: [
             Text(
               _title,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppFonts.plusJakartaSans(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF1E1E1E),
@@ -546,7 +546,7 @@ class _FeedbackCardState extends State<_FeedbackCard> {
                 _ =>
                   'समस्या सांगा, सूचना द्या, किंवा आराध्या दैवत जोडण्यासाठी विनंती करा.',
               },
-              style: GoogleFonts.plusJakartaSans(
+              style: AppFonts.plusJakartaSans(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 color: const Color(0xFF7D7A75),
@@ -562,7 +562,7 @@ class _FeedbackCardState extends State<_FeedbackCard> {
               maxLength: _FeedbackCard.maxChars,
               textInputAction: TextInputAction.newline,
               onChanged: (_) => setState(() {}),
-              style: GoogleFonts.plusJakartaSans(
+              style: AppFonts.plusJakartaSans(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w500,
                 color: const Color(0xFF1E1E1E),
@@ -570,13 +570,13 @@ class _FeedbackCardState extends State<_FeedbackCard> {
               ),
               decoration: InputDecoration(
                 hintText: _hint,
-                hintStyle: GoogleFonts.plusJakartaSans(
+                hintStyle: AppFonts.plusJakartaSans(
                   fontSize: 14,
                   color: const Color(0xFFB5B3AC),
                 ),
                 filled: true,
                 fillColor: const Color(0xFFFBF9F4),
-                counterStyle: GoogleFonts.plusJakartaSans(
+                counterStyle: AppFonts.plusJakartaSans(
                   fontSize: 12,
                   color: length > _FeedbackCard.maxChars
                       ? const Color(0xFFB3261E)
@@ -627,7 +627,7 @@ class _FeedbackCardState extends State<_FeedbackCard> {
                       )
                     : Text(
                         _submitLabel,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppFonts.plusJakartaSans(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -734,6 +734,7 @@ class _IshtaDevtaHeroCard extends StatelessWidget {
                   imageUrl: deity.imageUrl,
                   fit: BoxFit.contain,
                   alignment: Alignment.centerRight,
+                  cacheHeight: 360,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
@@ -755,7 +756,7 @@ class _IshtaDevtaHeroCard extends StatelessWidget {
                               'hi' => 'इष्ट देव',
                               _ => 'ISHTA DEVTA',
                             },
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppFonts.plusJakartaSans(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 2.0,
@@ -767,7 +768,7 @@ class _IshtaDevtaHeroCard extends StatelessWidget {
                             displayName,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppFonts.plusJakartaSans(
                               fontSize: 25,
                               fontWeight: FontWeight.w800,
                               height: 1.15,
@@ -810,7 +811,7 @@ class _IshtaDevtaHeroCard extends StatelessWidget {
                                     'hi' => 'दर्शन करें',
                                     _ => 'View deity',
                                   },
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppFonts.plusJakartaSans(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: Colors.white,
@@ -892,7 +893,7 @@ class _AartiRemindersCard extends StatelessWidget {
                         'hi' => 'आरती रिमाइंडर',
                         _ => 'Aarti Reminders',
                       },
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppFonts.plusJakartaSans(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF1E1E1E),
@@ -915,6 +916,13 @@ class _AartiRemindersCard extends StatelessWidget {
                             'mr' => 'संध्या 6:30 PM',
                             'hi' => 'संध्या 6:30 PM',
                             _ => 'Sandhya 6:30 PM',
+                          },
+                        ),
+                        _ReminderPill(
+                          label: switch (lang) {
+                            'mr' => 'पंचांग 7:00 PM',
+                            'hi' => 'पंचांग 7:00 PM',
+                            _ => 'Panchang 7:00 PM',
                           },
                         ),
                       ],
@@ -950,7 +958,7 @@ class _ReminderPill extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.plusJakartaSans(
+        style: AppFonts.plusJakartaSans(
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: const Color(0xFF5F493B),
@@ -1022,7 +1030,7 @@ class _BentoActionCard extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppFonts.plusJakartaSans(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w700,
                   color: const Color(0xFF1E1E1E),
@@ -1033,7 +1041,7 @@ class _BentoActionCard extends StatelessWidget {
                 subtitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppFonts.plusJakartaSans(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
                   color: const Color(0xFF7D7A75),
@@ -1092,7 +1100,7 @@ class _AstrologyListTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppFonts.plusJakartaSans(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF1E1E1E),
@@ -1101,7 +1109,7 @@ class _AstrologyListTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppFonts.plusJakartaSans(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
                       color: const Color(0xFF7D7A75),

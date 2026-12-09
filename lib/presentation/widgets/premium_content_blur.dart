@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../providers/remote_config_provider.dart';
@@ -103,7 +103,7 @@ class BlurredContentGate extends ConsumerWidget {
                 const SizedBox(width: 5),
                 Text(
                   unlockText,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12.5,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -213,7 +213,7 @@ class PremiumContentBlur extends ConsumerWidget {
                 : (langCode == 'hi'
                       ? 'प्रीमियम अनलॉक करें'
                       : 'प्रीमियम अनलॉक करा'),
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 13,
               fontWeight: FontWeight.bold,
               color: Colors.white,
@@ -260,7 +260,7 @@ class PremiumContentBlur extends ConsumerWidget {
                     : (langCode == 'hi'
                           ? 'प्रीमियम सामग्री'
                           : 'प्रीमियम सामग्री'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: const Color(0xFF7A0C08),
@@ -272,7 +272,7 @@ class PremiumContentBlur extends ConsumerWidget {
           Text(
             copy.offerBadge,
             textAlign: TextAlign.center,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
               color: const Color(0xFF7A0C08),
@@ -306,7 +306,7 @@ class PremiumContentBlur extends ConsumerWidget {
                 Flexible(
                   child: Text(
                     copy.buttonLabel,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 13.5,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -320,7 +320,7 @@ class PremiumContentBlur extends ConsumerWidget {
           Text(
             copy.disclosure,
             textAlign: TextAlign.center,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 11,
               color: MandirTheme.textMuted,
               height: 1.25,

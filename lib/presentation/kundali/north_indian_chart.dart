@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 
@@ -36,7 +36,7 @@ class NorthIndianChart extends StatelessWidget {
           firstRashi: firstRashi,
           houses: houses,
           formatNumber: formatNumber,
-          fontFamily: GoogleFonts.mukta().fontFamily,
+          fontFamily: AppFonts.mukta().fontFamily,
           textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
         ),
       ),

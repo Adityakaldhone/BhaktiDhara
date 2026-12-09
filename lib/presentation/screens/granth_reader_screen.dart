@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/theme/theme.dart';
@@ -111,7 +111,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
           children: [
             Text(
               widget.book.titleFor(langCode),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 13,
                 color: MandirTheme.primarySaffron,
                 fontWeight: FontWeight.w700,
@@ -121,7 +121,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
               'अध्याय $_currentChapterNumber: $chTitle',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 16.5,
                 fontWeight: FontWeight.bold,
                 color: MandirTheme.textDark,
@@ -144,7 +144,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
               ),
               child: Text(
                 fontSize <= 16.0 ? 'A' : (fontSize <= 20.0 ? 'A+' : 'A++'),
-                style: GoogleFonts.mukta(
+                style: AppFonts.mukta(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                   color: MandirTheme.primarySaffron,
@@ -179,7 +179,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                   children: [
                     if (selectedLang == 'mr') const Icon(Icons.check_rounded, size: 16, color: MandirTheme.primarySaffron),
                     const SizedBox(width: 8),
-                    Text('मराठी भावार्थ', style: GoogleFonts.mukta(fontWeight: FontWeight.bold)),
+                    Text('मराठी भावार्थ', style: AppFonts.mukta(fontWeight: FontWeight.bold)),
                   ],
                 ),
               ),
@@ -189,7 +189,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                   children: [
                     if (selectedLang == 'hi') const Icon(Icons.check_rounded, size: 16, color: MandirTheme.primarySaffron),
                     const SizedBox(width: 8),
-                    Text('हिंदी भावार्थ', style: GoogleFonts.mukta(fontWeight: FontWeight.bold)),
+                    Text('हिंदी भावार्थ', style: AppFonts.mukta(fontWeight: FontWeight.bold)),
                   ],
                 ),
               ),
@@ -199,7 +199,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                   children: [
                     if (selectedLang == 'en') const Icon(Icons.check_rounded, size: 16, color: MandirTheme.primarySaffron),
                     const SizedBox(width: 8),
-                    Text('English Meaning', style: GoogleFonts.mukta(fontWeight: FontWeight.bold)),
+                    Text('English Meaning', style: AppFonts.mukta(fontWeight: FontWeight.bold)),
                   ],
                 ),
               ),
@@ -273,13 +273,13 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
               const SizedBox(height: 10),
               Text(
                 'श्लोक लोड करता आले नाहीत',
-                style: GoogleFonts.mukta(fontSize: 16, color: MandirTheme.textDark),
+                style: AppFonts.mukta(fontSize: 16, color: MandirTheme.textDark),
               ),
               TextButton(
                 onPressed: () => ref.invalidate(granthChapterDetailProvider(query)),
                 child: Text(
                   'पुन्हा प्रयत्न करा',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontWeight: FontWeight.bold,
                     color: MandirTheme.primarySaffron,
                   ),
@@ -325,7 +325,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                 ),
                 child: Text(
                   'अध्याय $_currentChapterNumber',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
                     color: MandirTheme.primarySaffron,
@@ -336,7 +336,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
               Expanded(
                 child: Text(
                   chName,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
                     color: MandirTheme.textDark,
@@ -352,7 +352,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                 ),
                 child: Text(
                   '${detail.totalVerses} श्लोक',
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: MandirTheme.chipText,
@@ -365,7 +365,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
             const SizedBox(height: 10),
             Text(
               summary,
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 13.5,
                 color: MandirTheme.textMuted,
                 height: 1.35,
@@ -438,7 +438,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                   children: [
                     Text(
                       '॥ श्लोक $vNum ॥',
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: 14.5,
                         fontWeight: FontWeight.bold,
                         color: MandirTheme.primarySaffron,
@@ -480,7 +480,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                 child: Text(
                   verse.slok,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: fontSize + 2.0,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF6B1B0B),
@@ -515,7 +515,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                         const SizedBox(width: 6),
                         Text(
                           'उच्चार (Pronunciation)',
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: MandirTheme.textMuted,
@@ -539,7 +539,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                     color: Colors.amber.shade50.withValues(alpha: 0.5),
                     child: Text(
                       verse.transliteration,
-                      style: GoogleFonts.robotoMono(
+                      style: AppFonts.robotoMono(
                         fontSize: fontSize - 3.0,
                         fontStyle: FontStyle.italic,
                         color: const Color(0xFF5D4037),
@@ -574,7 +574,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                         const SizedBox(width: 6),
                         Text(
                           'पदच्छेद व शब्दार्थ (Word Meanings)',
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: MandirTheme.textMuted,
@@ -598,7 +598,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                     color: Colors.amber.shade50.withValues(alpha: 0.35),
                     child: Text(
                       verse.wordMeanings,
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: fontSize - 3.0,
                         color: MandirTheme.textDark,
                         height: 1.45,
@@ -634,7 +634,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                           selectedLang == 'hi'
                               ? 'भावार्थ'
                               : (selectedLang == 'en' ? 'Translation' : 'भावार्थ / अर्थ'),
-                          style: GoogleFonts.mukta(
+                          style: AppFonts.mukta(
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
                             color: MandirTheme.primarySaffron,
@@ -645,7 +645,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                     const SizedBox(height: 8),
                     Text(
                       meaning.isNotEmpty ? meaning : 'अर्थ उपलब्ध होत आहे...',
-                      style: GoogleFonts.mukta(
+                      style: AppFonts.mukta(
                         fontSize: fontSize,
                         color: MandirTheme.textDark,
                         height: 1.55,
@@ -711,7 +711,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                     ? 'This Chapter is Locked'
                     : 'हा अध्याय प्रीमियम सदस्यांसाठी आहे'),
             textAlign: TextAlign.center,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: Colors.white,
@@ -725,7 +725,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                     ? 'Unlock all chapters and sacred scriptures with Premium.'
                     : 'सर्व अध्याय, संपूर्ण १८ महापुराणे व अखंड वाचनासाठी प्रीमियम अनलॉक करा.'),
             textAlign: TextAlign.center,
-            style: GoogleFonts.mukta(
+            style: AppFonts.mukta(
               fontSize: 13.5,
               color: const Color(0xFFFFE082),
               height: 1.35,
@@ -744,7 +744,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
             onPressed: () => showPremiumPaywallSheet(context, ref, langCode),
             child: Text(
               langCode == 'hi' ? 'प्रीमियम अनलॉक करें' : (langCode == 'en' ? 'Unlock VIP' : 'प्रीमियम अनलॉक करा'),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
               ),
@@ -785,7 +785,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
             icon: const Icon(Icons.arrow_back_ios_rounded, size: 14),
             label: Text(
               langCode == 'hi' ? 'पिछला अध्याय' : (langCode == 'en' ? 'Prev' : 'मागील अध्याय'),
-              style: GoogleFonts.mukta(fontWeight: FontWeight.bold, fontSize: 13.5),
+              style: AppFonts.mukta(fontWeight: FontWeight.bold, fontSize: 13.5),
             ),
           ),
           Container(
@@ -797,7 +797,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
             ),
             child: Text(
               '$_currentChapterNumber / ${widget.allChapters.length}',
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
                 color: MandirTheme.chipText,
@@ -817,7 +817,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                       ? 'अगला (अनलॉक)'
                       : (langCode == 'en' ? 'Next (VIP)' : 'पुढील (अनलॉक)'))
                   : (langCode == 'hi' ? 'अगला अध्याय' : (langCode == 'en' ? 'Next' : 'पुढील अध्याय')),
-              style: GoogleFonts.mukta(
+              style: AppFonts.mukta(
                 fontWeight: FontWeight.bold,
                 fontSize: 13.5,
                 color: isNextLocked ? const Color(0xFFD84315) : null,
@@ -849,7 +849,7 @@ class _GranthReaderScreenState extends ConsumerState<GranthReaderScreen> {
                 children: [
                   Text(
                     'फॉन्ट आकार (Font Size)',
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: MandirTheme.textDark,

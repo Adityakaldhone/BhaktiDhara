@@ -47,20 +47,52 @@ android {
         versionName = flutter.versionName
     }
 
+    val requestedPlatforms = (project.findProperty("target-platform") as String?)
+        ?.split(",")
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?: emptyList()
+    val releaseAbis = if (requestedPlatforms.isNotEmpty()) {
+        requestedPlatforms.mapNotNull {
+            when (it) {
+                "android-arm" -> "armeabi-v7a"
+                "android-arm64" -> "arm64-v8a"
+                "android-x64" -> "x86_64"
+                "android-x86" -> "x86"
+                else -> null
+            }
+        }.ifEmpty { listOf("armeabi-v7a", "arm64-v8a") }
+    } else {
+        // Phone ABIs only (drops x86/x86_64 from release while preserving 32-bit + 64-bit ARM).
+        listOf("armeabi-v7a", "arm64-v8a")
+    }
+    val excludedReleaseAbis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64", "riscv64")
+        .filterNot { releaseAbis.contains(it) }
+
+    val isSplitPerAbi = project.findProperty("split-per-abi")?.toString() == "true"
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
-            // Phone ABIs only — drops x86_64 from release (~30MB on fat APK).
-            // Play still serves one ABI per device from the AAB.
-            ndk {
-                abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+            if (!isSplitPerAbi) {
+                ndk {
+                    abiFilters.clear()
+                    abiFilters += releaseAbis
+                }
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // Ensure disallowed ABIs from prebuilt plugin AARs never leak into release packages.
+            excludes += excludedReleaseAbis.map { "**/$it/**" }
         }
     }
 }

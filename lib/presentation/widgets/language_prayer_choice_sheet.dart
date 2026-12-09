@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../domain/entities/aarti_item.dart';
@@ -112,7 +112,7 @@ Future<LanguagePrayerChoiceResult?> showLanguagePrayerChoiceSheet(
                     hi: '$name के लिए सत्यापित $targetLang आरती अभी उपलब्ध नहीं है',
                     mr: '$name साठी प्रमाणित $targetLang आरती अजून उपलब्ध नाही',
                   ),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: titleColor,
@@ -127,7 +127,7 @@ Future<LanguagePrayerChoiceResult?> showLanguagePrayerChoiceSheet(
                     hi: 'नीचे उपलब्ध प्रार्थना चुनें या अपनी भाषा में आरती का अनुरोध करें।',
                     mr: 'खालील उपलब्ध प्रार्थना निवडा किंवा तुमच्या भाषेतील आरतीची विनंती करा.',
                   ),
-                  style: GoogleFonts.mukta(
+                  style: AppFonts.mukta(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                     color: bodyColor,
@@ -170,7 +170,7 @@ Future<LanguagePrayerChoiceResult?> showLanguagePrayerChoiceSheet(
                                     children: [
                                       Text(
                                         item.localizedTitle(lang),
-                                        style: GoogleFonts.mukta(
+                                        style: AppFonts.mukta(
                                           fontSize: 15.5,
                                           fontWeight: FontWeight.w700,
                                           color: itemTitleColor,
@@ -246,7 +246,7 @@ Future<LanguagePrayerChoiceResult?> showLanguagePrayerChoiceSheet(
                       hi: '$targetLang आरती का अनुरोध करें 🙏',
                       mr: '$targetLang आरतीची विनंती करा 🙏',
                     ),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
@@ -265,7 +265,7 @@ Future<LanguagePrayerChoiceResult?> showLanguagePrayerChoiceSheet(
                       hi: 'केवल $name चुनें',
                       mr: 'फक्त $name निवडा',
                     ),
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: titleColor,
@@ -298,7 +298,7 @@ class _PillBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.mukta(
+        style: AppFonts.mukta(
           fontSize: 12,
           fontWeight: FontWeight.w700,
           color: fg,

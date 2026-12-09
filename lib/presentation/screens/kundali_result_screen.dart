@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:nitya_aarti/core/theme/app_fonts.dart';
 
 import '../../core/theme/theme.dart';
 import '../../domain/entities/birth_profile.dart';
@@ -45,7 +45,7 @@ class _KundaliResultScreenState extends ConsumerState<KundaliResultScreen> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(SnackBar(
-          content: Text(ok ? s.downloaded : s.downloadFailed, style: GoogleFonts.mukta()),
+          content: Text(ok ? s.downloaded : s.downloadFailed, style: AppFonts.mukta()),
           behavior: SnackBarBehavior.floating,
         ));
     } catch (_) {
@@ -53,7 +53,7 @@ class _KundaliResultScreenState extends ConsumerState<KundaliResultScreen> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(SnackBar(
-          content: Text(s.downloadFailed, style: GoogleFonts.mukta()),
+          content: Text(s.downloadFailed, style: AppFonts.mukta()),
           behavior: SnackBarBehavior.floating,
         ));
     } finally {
@@ -154,7 +154,7 @@ class _KundaliResultScreenState extends ConsumerState<KundaliResultScreen> {
                     children: [
                       Text(
                         p.name,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 24,
                           fontWeight: FontWeight.w800,
                           color: MandirTheme.textDark,
@@ -188,7 +188,7 @@ class _KundaliResultScreenState extends ConsumerState<KundaliResultScreen> {
                       Text(
                         s.chartNote,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.mukta(fontSize: 12.5, color: MandirTheme.textMuted),
+                        style: AppFonts.mukta(fontSize: 12.5, color: MandirTheme.textMuted),
                       ),
                       const SizedBox(height: 16),
                       _KeyFacts(data: _data, s: s),
@@ -196,7 +196,7 @@ class _KundaliResultScreenState extends ConsumerState<KundaliResultScreen> {
                       Text(
                         'BhaktiDhara',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.primarySaffron,
@@ -215,7 +215,7 @@ class _KundaliResultScreenState extends ConsumerState<KundaliResultScreen> {
                 icon: const Icon(Icons.download_rounded),
                 label: Text(
                   s.download,
-                  style: GoogleFonts.mukta(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: AppFonts.mukta(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: MandirTheme.primarySaffron,
@@ -248,7 +248,7 @@ class _BirthSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = GoogleFonts.mukta(fontSize: 14.5, color: MandirTheme.cardSubtitle, height: 1.35);
+    final style = AppFonts.mukta(fontSize: 14.5, color: MandirTheme.cardSubtitle, height: 1.35);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -297,7 +297,7 @@ class _KindSelector extends StatelessWidget {
                   child: Text(
                     labels[kind]!,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.mukta(
+                    style: AppFonts.mukta(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       color: kind == selected ? Colors.white : MandirTheme.chipText,
@@ -346,7 +346,7 @@ class _KeyFacts extends StatelessWidget {
                   Expanded(
                     child: Text(
                       facts[i].$1,
-                      style: GoogleFonts.mukta(fontSize: 15, color: MandirTheme.textMuted),
+                      style: AppFonts.mukta(fontSize: 15, color: MandirTheme.textMuted),
                     ),
                   ),
                   Column(
@@ -354,7 +354,7 @@ class _KeyFacts extends StatelessWidget {
                     children: [
                       Text(
                         facts[i].$2,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.cardTitle,
@@ -363,7 +363,7 @@ class _KeyFacts extends StatelessWidget {
                       ),
                       Text(
                         facts[i].$3,
-                        style: GoogleFonts.mukta(fontSize: 13, color: MandirTheme.cardSubtitle),
+                        style: AppFonts.mukta(fontSize: 13, color: MandirTheme.cardSubtitle),
                       ),
                     ],
                   ),
@@ -385,7 +385,7 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text,
-        style: GoogleFonts.mukta(
+        style: AppFonts.mukta(
           fontSize: 19,
           fontWeight: FontWeight.w700,
           color: MandirTheme.textDark,
@@ -401,12 +401,12 @@ class _PlanetTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final head = GoogleFonts.mukta(
+    final head = AppFonts.mukta(
       fontSize: 13,
       fontWeight: FontWeight.w700,
       color: MandirTheme.textMuted,
     );
-    final cell = GoogleFonts.mukta(fontSize: 14.5, color: MandirTheme.textDark, height: 1.25);
+    final cell = AppFonts.mukta(fontSize: 14.5, color: MandirTheme.textDark, height: 1.25);
 
     TableRow row(List<Widget> cells, {Color? color}) => TableRow(
           decoration: BoxDecoration(color: color),
@@ -515,7 +515,7 @@ class _DashaListState extends State<_DashaList> {
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Text(
                         s.antardasha,
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: MandirTheme.textMuted,
@@ -531,7 +531,7 @@ class _DashaListState extends State<_DashaList> {
                             Expanded(
                               child: Text(
                                 '${s.grahaName(_mahas[i].lord)} – ${s.grahaName(a.lord)}',
-                                style: GoogleFonts.mukta(
+                                style: AppFonts.mukta(
                                   fontSize: 14,
                                   fontWeight: a.contains(now) ? FontWeight.w800 : FontWeight.w500,
                                   color: a.contains(now)
@@ -542,7 +542,7 @@ class _DashaListState extends State<_DashaList> {
                             ),
                             Text(
                               '${s.monthYear(a.start)} – ${s.monthYear(a.end)}',
-                              style: GoogleFonts.mukta(fontSize: 13, color: MandirTheme.cardSubtitle),
+                              style: AppFonts.mukta(fontSize: 13, color: MandirTheme.cardSubtitle),
                             ),
                           ],
                         ),
@@ -577,7 +577,7 @@ class _DashaListState extends State<_DashaList> {
                     children: [
                       Text(
                         s.grahaName(m.lord),
-                        style: GoogleFonts.mukta(
+                        style: AppFonts.mukta(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w700,
                           color: isCurrent ? MandirTheme.primarySaffron : MandirTheme.textDark,
@@ -594,7 +594,7 @@ class _DashaListState extends State<_DashaList> {
                           ),
                           child: Text(
                             s.current,
-                            style: GoogleFonts.mukta(
+                            style: AppFonts.mukta(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -607,7 +607,7 @@ class _DashaListState extends State<_DashaList> {
                   Text(
                     '${s.date(m.start.isBefore(widget.data.birthUtc) ? widget.data.birthUtc : m.start)}'
                     ' – ${s.date(m.end)}',
-                    style: GoogleFonts.mukta(fontSize: 13.5, color: MandirTheme.cardSubtitle),
+                    style: AppFonts.mukta(fontSize: 13.5, color: MandirTheme.cardSubtitle),
                   ),
                 ],
               ),
