@@ -66,3 +66,7 @@ backend/private/
 
 # Local competitor analysis exports (do not commit)
 analysis/
+
+# Local QA captures and archives (do not commit)
+tmp_android_qa/
+backend/app/rights.zip

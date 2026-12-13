@@ -85,16 +85,6 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
   bool _speechEnabled = false;
   bool _isListening = false;
 
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.changing) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(AppPermissionService.requestOnboardingPermissions());
-      });
-    }
-  }
-
   static String _t(
     String lang, {
     required String en,
@@ -132,7 +122,12 @@ class _IshtaDevtaScreenState extends ConsumerState<IshtaDevtaScreen> {
             transitionsBuilder: (_, animation, _, child) =>
                 FadeTransition(opacity: animation, child: child),
           ),
-        );
+        ).then((_) async {
+          // Home is now on screen: ask for notification and location here.
+          // Wait for the Mandir's exit transition to finish first.
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          await AppPermissionService.requestOnboardingPermissions();
+        });
         return;
       }
       AppOpenAdService.instance.setOnboardingPending(false);

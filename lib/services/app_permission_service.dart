@@ -1,23 +1,27 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_open_ad_service.dart';
 import 'push_notification_service.dart';
 
 /// Coordinates application permissions cleanly:
-/// - Notification and location are asked once, on the onboarding Ishta screen.
-/// - Never prompts blindly for GPS location at startup (Panchang uses IP fallback
-///   or explicit user-triggered GPS).
-/// - Prompts for notifications at most once on startup only for returning users
-///   who have not yet seen the onboarding permission prompts.
+/// - Notification and location are asked once per install, on the Home screen
+///   reached after the Ishta screen (straight away when Ishta is skipped, on
+///   returning from the Mandir when an Ishta is selected).
+/// - Never asked on the language or Ishta screens.
 class AppPermissionService {
+  /// Legacy prompt counter; only cleared by [resetPromptCounts].
   static const String _keyNotificationPromptCount = 'pref_notification_permission_ask_count';
   static const String _keyContextualNotifPrompted = 'pref_contextual_notif_prompted';
+
+  /// Install time the prompted flag above belongs to. Android Auto Backup
+  /// restores SharedPreferences on reinstall, so a bare flag would skip the
+  /// permission popups on a fresh install where nothing has been granted.
+  static const String _keyContextualNotifPromptedInstall =
+      'pref_contextual_notif_prompted_install_ms';
 
   /// Set after the devotee leaves the onboarding Mandir the first time.
   /// The next Mandir exit offers the daily-reminder sheet.
@@ -27,9 +31,6 @@ class AppPermissionService {
 
   /// Set after the daily-reminder sheet has been offered on a later Mandir exit.
   static const String returnReminderSheetKey = 'mandir_return_reminder_shown';
-
-  /// Maximum number of times the app will automatically prompt for notifications.
-  static const int maxPromptAttempts = 2;
 
   /// Guard to ensure we only run the startup sequence once per app lifecycle session.
   static bool _hasRunThisSession = false;
@@ -44,16 +45,34 @@ class AppPermissionService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_keyContextualNotifPrompted, true);
+      final installMs = await _currentInstallMs();
+      if (installMs != null) {
+        await prefs.setInt(_keyContextualNotifPromptedInstall, installMs);
+      }
     } catch (_) {}
   }
 
   /// Whether the user has already seen the contextual onboarding notification prompt.
+  /// Only counts prompts made on this install: a flag restored from a backup
+  /// of an earlier install is ignored.
   static Future<bool> wasContextualNotificationPrompted() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return prefs.getBool(_keyContextualNotifPrompted) ?? false;
+      if (!(prefs.getBool(_keyContextualNotifPrompted) ?? false)) return false;
+      final installMs = await _currentInstallMs();
+      if (installMs == null) return true;
+      return prefs.getInt(_keyContextualNotifPromptedInstall) == installMs;
     } catch (_) {
       return false;
+    }
+  }
+
+  static Future<int?> _currentInstallMs() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      return info.installTime?.millisecondsSinceEpoch;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -100,9 +119,10 @@ class AppPermissionService {
     return Geolocator.requestPermission();
   }
 
-  /// Runs the non-intrusive startup notification check for returning users who
-  /// bypassed contextual onboarding prompts. Never prompts blindly for location.
-  static Future<void> checkAndRequestStartupPermissions(WidgetRef ref) async {
+  /// Home screen: asks for notification, then location, the first time Home
+  /// opens on this install (after the Ishta screen is completed or skipped).
+  /// Does nothing once they have been asked on this install.
+  static Future<void> checkAndRequestStartupPermissions() async {
     if (kIsWeb ||
         _hasRunThisSession ||
         AppOpenAdService.instance.isOnboardingPending) {
@@ -113,36 +133,13 @@ class AppPermissionService {
     try {
       // Give the UI breathing room on launch so initial render is smooth
       await Future<void>.delayed(const Duration(milliseconds: 700));
-
-      final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(_keyContextualNotifPrompted) ?? false) {
-        return;
-      }
-
-      // ── Notifications only (no blind GPS popup) ─────────────────────────
-      final notifGranted = await PushNotificationService.checkPermissionGranted();
-      final notifPromptCount = prefs.getInt(_keyNotificationPromptCount) ?? 0;
-
-      if (!notifGranted && _mayPrompt(notifPromptCount)) {
-        debugPrint(
-          '[AppPermissionService] Prompting notification permission '
-          '(Attempt ${notifPromptCount + 1}/$maxPromptAttempts)...',
-        );
-        await prefs.setInt(_keyNotificationPromptCount, notifPromptCount + 1);
-        await PushNotificationService.requestNotificationPermission();
-      }
+      await requestOnboardingPermissions();
     } catch (e) {
       debugPrint('[AppPermissionService] Error during permission sequence: $e');
     }
   }
 
-  /// Android itself stops showing a permission dialog after the user denies it twice,
-  /// and Auto Backup restores this app's prefs on reinstall, so a stored count would
-  /// block the prompt on a fresh install. The count is only enforced on iOS.
-  static bool _mayPrompt(int promptCount) =>
-      (!kIsWeb && Platform.isAndroid) || promptCount < maxPromptAttempts;
-
-  /// Onboarding Ishta screen: notification prompt, then location prompt.
+  /// Notification prompt, then location prompt, once per install.
   /// Does not record the Mandir visit; that happens when they leave the Mandir.
   static Future<void> requestOnboardingPermissions() {
     final existing = _onboardingPermissionFlight;
@@ -210,6 +207,7 @@ class AppPermissionService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyNotificationPromptCount);
     await prefs.remove(_keyContextualNotifPrompted);
+    await prefs.remove(_keyContextualNotifPromptedInstall);
     await prefs.remove(firstMandirExitKey);
     await prefs.remove(returnReminderSheetKey);
   }

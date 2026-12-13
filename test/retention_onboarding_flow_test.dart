@@ -16,6 +16,7 @@ import 'package:nitya_aarti/presentation/widgets/nitya_aarti_shelf.dart';
 import 'package:nitya_aarti/services/aarti_reminder_service.dart';
 import 'package:nitya_aarti/services/app_open_ad_service.dart';
 import 'package:nitya_aarti/services/app_permission_service.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _wrapOnboarding(
@@ -94,10 +95,10 @@ void main() {
         await tester.pumpWidget(_wrapOnboarding(container));
         await tester.pumpAndSettle();
 
-        // Notification and location are asked here, before the Mandir opens.
+        // Nothing is asked on the Ishta screen: Home asks after the Mandir.
         expect(
           await AppPermissionService.wasContextualNotificationPrompted(),
-          isTrue,
+          isFalse,
         );
         expect(await AppPermissionService.wasFirstMandirExitDone(), isFalse);
 
@@ -309,6 +310,58 @@ void main() {
       fakeNow = fakeNow.add(const Duration(milliseconds: 500));
       service.onAppPaused();
       expect(await service.onAppResumed(adsEnabled: true), isFalse);
+    });
+  });
+
+  group('Permission prompt flag survives only within one install', () {
+    void mockInstallTime(DateTime installTime) {
+      PackageInfo.setMockInitialValues(
+        appName: 'BhaktiDhara',
+        packageName: 'com.kaldhone.bhaktidhara',
+        version: '0.0.0',
+        buildNumber: '0',
+        buildSignature: '',
+        installTime: installTime,
+      );
+    }
+
+    tearDown(() {
+      PackageInfo.setMockInitialValues(
+        appName: 'BhaktiDhara',
+        packageName: 'com.kaldhone.bhaktidhara',
+        version: '0.0.0',
+        buildNumber: '0',
+        buildSignature: '',
+      );
+    });
+
+    test('a flag restored by Auto Backup from an older install is ignored',
+        () async {
+      mockInstallTime(DateTime.utc(2026, 1, 1));
+      await AppPermissionService.markContextualNotificationPrompted();
+      expect(
+        await AppPermissionService.wasContextualNotificationPrompted(),
+        isTrue,
+      );
+
+      // Reinstall: prefs come back from the backup, the install time is new.
+      mockInstallTime(DateTime.utc(2026, 12, 13));
+      expect(
+        await AppPermissionService.wasContextualNotificationPrompted(),
+        isFalse,
+      );
+    });
+
+    test('a bare flag from before install tracking is ignored after reinstall',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        'pref_contextual_notif_prompted': true,
+      });
+      mockInstallTime(DateTime.utc(2026, 12, 13));
+      expect(
+        await AppPermissionService.wasContextualNotificationPrompted(),
+        isFalse,
+      );
     });
   });
 }

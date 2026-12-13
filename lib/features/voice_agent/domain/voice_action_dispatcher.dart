@@ -182,6 +182,7 @@ class VoiceActionDispatcher {
           return true;
         }
         final books = await ref.read(granthBooksProvider.future);
+        if (!context.mounted) return false;
         final matched = books.where((b) => b.slug == slug);
         final book = matched.isEmpty ? null : matched.first;
         if (book == null) {

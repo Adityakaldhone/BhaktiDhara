@@ -137,7 +137,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
       // microphone prompt at launch, and Android then drops the notification prompt.
       if (!widget.deferStartupPermissions &&
           (kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST'))) {
-        AppPermissionService.checkAndRequestStartupPermissions(ref);
+        AppPermissionService.checkAndRequestStartupPermissions();
       }
       // Record the session now so first-launch paywall gating is accurate
       // before the festive popup timer fires.
