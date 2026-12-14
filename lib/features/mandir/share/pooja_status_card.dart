@@ -18,20 +18,38 @@ class PoojaStatusCard extends StatelessWidget {
   static const double logicalWidth = 360;
   static const double logicalHeight = 640;
   static const double exportPixelRatio = 3;
+  static const EdgeInsets outerMargin = EdgeInsets.fromLTRB(22, 44, 22, 40);
+  static const double outerRadius = 18;
+  static const double outerBorderWidth = 1;
+  static const EdgeInsets innerPadding = EdgeInsets.fromLTRB(14, 14, 14, 16);
+  static const Color shrineBackground = Color(0xFF140604);
+  static const Color shrineBorder = Color(0xFFC58B25);
+  static const double shrineRadius = 14;
+  static const double shrineBorderWidth = 1.2;
+  static const double shrineInset = 5;
+  static const double shrineInnerRadius = 10;
+  static const double shrineToDividerGap = 14;
+  static const double dividerHeight = 1;
+  static const double dividerToNameGap = 12;
+  static const int nameMaxLines = 2;
+  static const double nameMinFontSize = 18;
 
   final ui.Image shrine;
   final String deityName;
   final String lang;
 
-  Locale get _locale => Locale(lang == 'hi' || lang == 'mr' ? lang : 'en');
+  /// Locale for deity typography on the card (`en`, `hi`, or `mr`).
+  static Locale localeForLang(String lang) => Locale(lang == 'hi' || lang == 'mr' ? lang : 'en');
 
-  TextStyle _deityStyle() {
+  /// Base text style used for the deity title on the status card.
+  static TextStyle deityTextStyle(String lang) {
+    final locale = localeForLang(lang);
     if (lang == 'mr') {
       return AppFonts.tiroDevanagariMarathi(
         fontSize: 28,
         height: 1.35,
         color: MandirTheme.secondaryMaroon,
-        locale: _locale,
+        locale: locale,
       );
     }
     return AppFonts.mukta(
@@ -39,8 +57,43 @@ class PoojaStatusCard extends StatelessWidget {
       height: 1.3,
       fontWeight: FontWeight.w800,
       color: MandirTheme.secondaryMaroon,
-      locale: _locale,
+      locale: locale,
     );
+  }
+
+  /// Fits [text] inside [maxLines] by stepping font size down to [minFontSize].
+  static ({double fontSize, bool didOverflow}) fitDeityName({
+    required String text,
+    required TextStyle style,
+    required double availableWidth,
+    required TextDirection textDirection,
+    int maxLines = nameMaxLines,
+    double minFontSize = nameMinFontSize,
+  }) {
+    final maxWidth = (availableWidth - 1).clamp(40.0, availableWidth);
+    var size = style.fontSize ?? minFontSize;
+    TextPainter measure(double fontSize) {
+      return TextPainter(
+        text: TextSpan(text: text, style: style.copyWith(fontSize: fontSize)),
+        textAlign: TextAlign.center,
+        textDirection: textDirection,
+        maxLines: maxLines,
+        locale: style.locale,
+      )..layout(maxWidth: maxWidth);
+    }
+
+    var painter = measure(size);
+    try {
+      while (size > minFontSize && painter.didExceedMaxLines) {
+        size -= 0.5;
+        final next = measure(size);
+        painter.dispose();
+        painter = next;
+      }
+      return (fontSize: size, didOverflow: painter.didExceedMaxLines);
+    } finally {
+      painter.dispose();
+    }
   }
 
   @override
@@ -48,14 +101,17 @@ class PoojaStatusCard extends StatelessWidget {
     return ColoredBox(
       color: MandirTheme.backgroundCream,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 44, 22, 40),
+        padding: outerMargin,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: MandirTheme.goldenAccent.withValues(alpha: 0.85), width: 1),
+            borderRadius: BorderRadius.circular(outerRadius),
+            border: Border.all(
+              color: MandirTheme.goldenAccent.withValues(alpha: 0.85),
+              width: outerBorderWidth,
+            ),
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+            padding: innerPadding,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -63,14 +119,14 @@ class PoojaStatusCard extends StatelessWidget {
                   child: DecoratedBox(
                     key: const Key('pooja-card-shrine'),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF140604),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFC58B25), width: 1.2),
+                      color: shrineBackground,
+                      borderRadius: BorderRadius.circular(shrineRadius),
+                      border: Border.all(color: shrineBorder, width: shrineBorderWidth),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.all(5),
+                      padding: const EdgeInsets.all(shrineInset),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(shrineInnerRadius),
                         child: FittedBox(
                           fit: BoxFit.contain,
                           child: RawImage(
@@ -82,19 +138,19 @@ class PoojaStatusCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: shrineToDividerGap),
                 Container(
                   width: 72,
-                  height: 1,
+                  height: dividerHeight,
                   color: MandirTheme.goldenAccent.withValues(alpha: 0.9),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: dividerToNameGap),
                 _FittingLines(
                   key: const Key('pooja-card-deity-name'),
                   text: deityName,
-                  style: _deityStyle(),
-                  maxLines: 2,
-                  minFontSize: 18,
+                  style: deityTextStyle(lang),
+                  maxLines: nameMaxLines,
+                  minFontSize: nameMinFontSize,
                 ),
               ],
             ),
@@ -126,29 +182,20 @@ class _FittingLines extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final rawWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : 280.0;
-        final maxWidth = (rawWidth - 1).clamp(40.0, rawWidth);
-        var size = style.fontSize ?? minFontSize;
-        TextPainter painterAt(double fontSize) {
-          return TextPainter(
-            text: TextSpan(text: text, style: style.copyWith(fontSize: fontSize)),
-            textAlign: TextAlign.center,
-            textDirection: Directionality.of(context),
-            maxLines: maxLines,
-            locale: style.locale,
-          )..layout(maxWidth: maxWidth);
-        }
-
-        var painter = painterAt(size);
-        while (size > minFontSize && painter.didExceedMaxLines) {
-          size -= 0.5;
-          painter = painterAt(size);
-        }
+        final fit = PoojaStatusCard.fitDeityName(
+          text: text,
+          style: style,
+          availableWidth: rawWidth,
+          textDirection: Directionality.of(context),
+          maxLines: maxLines,
+          minFontSize: minFontSize,
+        );
         return Text(
           text,
           textAlign: TextAlign.center,
           maxLines: maxLines,
-          overflow: painter.didExceedMaxLines ? TextOverflow.ellipsis : TextOverflow.clip,
-          style: style.copyWith(fontSize: size),
+          overflow: fit.didOverflow ? TextOverflow.ellipsis : TextOverflow.clip,
+          style: style.copyWith(fontSize: fit.fontSize),
         );
       },
     );

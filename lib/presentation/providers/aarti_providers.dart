@@ -671,6 +671,11 @@ final filteredCatalogProvider = Provider<AsyncValue<List<AartiItem>>>((ref) {
       ishtaKey: trimmedIshta.isEmpty
           ? ''
           : _canonicalKeyInPool(trimmedIshta, allDeities),
+      featuredKeys: {
+        for (final entry in deitySort.entries)
+          if (entry.value <= kFeaturedDeitySortMax)
+            _canonicalKeyInPool(entry.key, allDeities),
+      },
     );
     return SacredCollectionOrder.arrange(
       [...split.pinned, ...rankedRest],

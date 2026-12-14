@@ -101,6 +101,8 @@ class _MandirMurtiState extends State<MandirMurti> {
         old.deity.imageAsset != widget.deity.imageAsset ||
         old.deity.imageUrl != widget.deity.imageUrl) {
       _resolve();
+    } else if (old.onArtworkReady != widget.onArtworkReady && _frame != null) {
+      _signalArtworkReady();
     }
   }
 
@@ -113,7 +115,10 @@ class _MandirMurtiState extends State<MandirMurti> {
       null,
       provider,
     ).resolve(createLocalImageConfiguration(context));
-    if (_stream?.key == next.key) return;
+    if (_stream?.key == next.key) {
+      if (_frame != null) _signalArtworkReady();
+      return;
+    }
     if (_listener != null) _stream?.removeListener(_listener!);
     _stream = next;
     _listener = ImageStreamListener(

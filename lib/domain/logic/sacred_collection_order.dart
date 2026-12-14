@@ -71,12 +71,24 @@ bool isAshtavinayakGroup(String key, List<String> group) {
 /// 5. Kartikeya
 /// 6. The eight Ashtavinayak, in yatra order
 ///
+/// Admin pins at or below this sort order mean "feature this deity": it is
+/// placed right after the devotee's Ishta (or first when there is no Ishta),
+/// ahead of the weekday deities. Regular pins (for example -120) never do.
+const int kFeaturedDeitySortMax = -200;
+
 /// Everything else keeps its previous order behind this block.
 class SacredCollectionOrder {
   final int weekday;
   final String ishtaKey;
 
-  const SacredCollectionOrder({required this.weekday, this.ishtaKey = ''});
+  /// Canonical keys the admin featured through the remote catalog.
+  final Set<String> featuredKeys;
+
+  const SacredCollectionOrder({
+    required this.weekday,
+    this.ishtaKey = '',
+    this.featuredKeys = const {},
+  });
 
   /// Slot index for [canonicalKey], or null when the deity is not promoted.
   int? rankOf(String canonicalKey) {
@@ -91,11 +103,25 @@ class SacredCollectionOrder {
       slot++;
     }
 
-    for (final dayKey in weekdayWorshippedDeityKeys(weekday)) {
-      take(_keysMatch(key, dayKey));
-    }
     final ishta = ishtaKey.trim();
-    if (ishta.isNotEmpty) take(_keysMatch(key, ishta));
+    final dayKeys = weekdayWorshippedDeityKeys(weekday);
+    bool isFeatured(String k) =>
+        featuredKeys.any((featured) => _keysMatch(k, featured));
+
+    if (featuredKeys.isNotEmpty) {
+      // Admin-featured deity: Ishta, then the featured deities, then the
+      // rest of the day's deities.
+      if (ishta.isNotEmpty) take(_keysMatch(key, ishta));
+      take(isFeatured(key));
+      for (final dayKey in dayKeys) {
+        take(_keysMatch(key, dayKey));
+      }
+    } else {
+      for (final dayKey in dayKeys) {
+        take(_keysMatch(key, dayKey));
+      }
+      if (ishta.isNotEmpty) take(_keysMatch(key, ishta));
+    }
     take(_keysMatch(key, 'Lord Ganesha'));
     take(_keysMatch(key, 'Lord Hanuman'));
     take(isKartikeyaKey(key));

@@ -26,10 +26,17 @@ class MandirClockScope extends InheritedWidget {
 /// Flat Garbhagriha stage: runs the animation clock and opens with the
 /// Mandir Dwar swinging inwards while the devotee steps in.
 class MandirStage extends StatefulWidget {
-  const MandirStage({super.key, required this.child, required this.clock, this.lightRendering = false});
+  const MandirStage({
+    super.key,
+    required this.child,
+    required this.clock,
+    this.lightRendering = false,
+    this.paused = false,
+  });
 
   final ValueNotifier<double> clock;
   final bool lightRendering;
+  final bool paused;
 
   final Widget child;
 
@@ -82,7 +89,9 @@ class _MandirStageState extends State<MandirStage> with TickerProviderStateMixin
   @override
   void didUpdateWidget(MandirStage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.lightRendering != widget.lightRendering) _syncClock();
+    if (oldWidget.lightRendering != widget.lightRendering || oldWidget.paused != widget.paused) {
+      _syncClock();
+    }
   }
 
   @override
@@ -92,7 +101,7 @@ class _MandirStageState extends State<MandirStage> with TickerProviderStateMixin
   }
 
   void _syncClock() {
-    final active = _visible && _resumed;
+    final active = _visible && _resumed && !widget.paused;
     if (!active || !widget.lightRendering) {
       _ambientTimer?.cancel();
       _ambientTimer = null;

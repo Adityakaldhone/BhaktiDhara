@@ -10,7 +10,6 @@ import '../../../services/backend_service.dart';
 import '../../../services/card_share_service.dart';
 import 'pooja_share_copy.dart';
 import 'pooja_share_renderer.dart';
-import 'pooja_status_card.dart';
 
 typedef PoojaImageShare = Future<void> Function({
   required Uint8List bytes,
@@ -46,10 +45,8 @@ class PoojaSharePreviewPage extends StatefulWidget {
 }
 
 class _PoojaSharePreviewPageState extends State<PoojaSharePreviewPage> {
-  final _cardKey = GlobalKey();
   final _shareKey = GlobalKey();
 
-  ui.Image? _shrine;
   Uint8List? _png;
   var _composing = true;
   var _failed = false;
@@ -69,12 +66,6 @@ class _PoojaSharePreviewPageState extends State<PoojaSharePreviewPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _compose());
   }
 
-  @override
-  void dispose() {
-    _shrine?.dispose();
-    super.dispose();
-  }
-
   Future<void> _compose() async {
     if (_composeLock) return;
     _composeLock = true;
@@ -88,38 +79,27 @@ class _PoojaSharePreviewPageState extends State<PoojaSharePreviewPage> {
         });
       }
       decoded = await decodeImageFromList(widget.shrinePng);
-      if (!mounted) {
-        decoded.dispose();
-        return;
-      }
-      setState(() => _shrine = decoded);
-      await WidgetsBinding.instance.endOfFrame;
-      await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
-      final png = await PoojaShareRenderer.captureCard(_cardKey);
+      final png = await PoojaShareRenderer.renderStatusCard(
+        shrine: decoded,
+        deityName: widget.deityName,
+        lang: widget.copy.lang,
+      );
       if (!mounted) return;
-      final shrine = _shrine;
       setState(() {
         _png = png;
-        _shrine = null;
         _composing = false;
         _failed = false;
       });
-      WidgetsBinding.instance.addPostFrameCallback((_) => shrine?.dispose());
     } catch (error, stack) {
       debugPrint('[PoojaShare] card render failed: $error\n$stack');
-      final image = _shrine ?? decoded;
-      if (!mounted) {
-        image?.dispose();
-        return;
-      }
+      if (!mounted) return;
       setState(() {
-        _shrine = null;
         _composing = false;
         _failed = true;
       });
-      WidgetsBinding.instance.addPostFrameCallback((_) => image?.dispose());
     } finally {
+      decoded?.dispose();
       _composeLock = false;
     }
   }
@@ -191,55 +171,26 @@ class _PoojaSharePreviewPageState extends State<PoojaSharePreviewPage> {
   @override
   Widget build(BuildContext context) {
     final copy = widget.copy;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        if (_shrine != null)
-          Positioned(
-            left: 0,
-            top: 0,
-            child: ExcludeSemantics(
-              child: MediaQuery(
-                data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
-                child: RepaintBoundary(
-                  key: _cardKey,
-                  child: SizedBox(
-                    width: PoojaStatusCard.logicalWidth,
-                    height: PoojaStatusCard.logicalHeight,
-                    child: PoojaStatusCard(
-                      shrine: _shrine!,
-                      deityName: widget.deityName,
-                      lang: copy.lang,
-                    ),
-                  ),
-                ),
-              ),
+    return Scaffold(
+      backgroundColor: MandirTheme.backgroundCream,
+      appBar: AppBar(
+        backgroundColor: MandirTheme.backgroundCream,
+        foregroundColor: MandirTheme.textDark,
+        elevation: 0,
+        title: Text(copy.previewTitle, style: AppFonts.mukta(fontWeight: FontWeight.w800, fontSize: 20)),
+      ),
+      body: Column(
+        children: [
+          Expanded(child: _body(copy)),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: _actions(copy),
             ),
           ),
-        Positioned.fill(
-          child: Scaffold(
-            backgroundColor: MandirTheme.backgroundCream,
-            appBar: AppBar(
-              backgroundColor: MandirTheme.backgroundCream,
-              foregroundColor: MandirTheme.textDark,
-              elevation: 0,
-              title: Text(copy.previewTitle, style: AppFonts.mukta(fontWeight: FontWeight.w800, fontSize: 20)),
-            ),
-            body: Column(
-              children: [
-                Expanded(child: _body(copy)),
-                SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                    child: _actions(copy),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

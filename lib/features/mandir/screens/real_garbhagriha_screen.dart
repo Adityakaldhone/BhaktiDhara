@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -517,19 +518,22 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
   Future<void> _ensureDeityArtwork() async {
     if (!mounted) throw const PoojaShareException('shrine-not-ready');
     final deity = ref.read(jyotDeityProvider);
-    final assets = <String>[
-      deity.imageAsset,
-      MandirAssets.trilokSanctum,
-      MandirAssets.prabhavaliArch,
-      MandirAssets.akhandDiya,
-      MandirAssets.gheeKalash,
-      MandirAssets.templeBell,
-      if (_naivedyaPlaced) MandirAssets.naivedyaThaliForDay(),
+    final url = deity.imageUrl.trim();
+    final providers = <ImageProvider>[
+      if (url.isNotEmpty) CachedNetworkImageProvider(url),
+      AssetImage(deity.imageAsset),
+      const AssetImage(MandirAssets.trilokSanctum),
+      const AssetImage(MandirAssets.prabhavaliArch),
+      const AssetImage(MandirAssets.akhandDiya),
+      const AssetImage(MandirAssets.gheeKalash),
+      const AssetImage(MandirAssets.templeBell),
+      if (_naivedyaPlaced) AssetImage(MandirAssets.naivedyaThaliForDay()),
     ];
     await Future.wait(
-      assets.map((asset) async {
+      providers.map((provider) async {
+        if (!mounted) return;
         try {
-          await precacheImage(AssetImage(asset), context).timeout(const Duration(seconds: 2));
+          await precacheImage(provider, context).timeout(const Duration(seconds: 2));
         } catch (_) {}
       }),
     );
@@ -601,7 +605,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     final link = BhaktiDharaShareLink.downloadUrl;
     await Navigator.of(context).push(
       PageRouteBuilder<void>(
-        opaque: false,
+        opaque: true,
         barrierDismissible: false,
         transitionDuration: const Duration(milliseconds: 180),
         reverseTransitionDuration: const Duration(milliseconds: 140),
@@ -1615,6 +1619,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
                     child: MandirStage(
                       clock: _shrineClock,
                       lightRendering: light,
+                      paused: _sharePreparing,
                       child: RepaintBoundary(
                         key: _shrineCaptureKey,
                         child: Stack(
@@ -2180,9 +2185,11 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
         Positioned.fromRect(
           rect: l.murti,
           child: IgnorePointer(
-            child: AnimatedBuilder(
-              animation: _garland,
-              builder: (_, _) => CustomPaint(painter: GarlandPainter(_garland.value)),
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _garland,
+                builder: (_, _) => CustomPaint(painter: GarlandPainter(_garland.value)),
+              ),
             ),
           ),
         ),
@@ -2203,27 +2210,33 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
           ),
         ),
         IgnorePointer(
-          child: CustomPaint(
-            painter: CharanContactGlowPainter(progress: _charan, feet: l.feet),
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: CharanContactGlowPainter(progress: _charan, feet: l.feet),
+            ),
           ),
         ),
-        IgnorePointer(child: _charanSparshHands(l)),
+        IgnorePointer(child: RepaintBoundary(child: _charanSparshHands(l))),
         IgnorePointer(
-          child: CustomPaint(
-            painter: BlessingParticlesPainter(
-              progress: _blessing,
-              origin: l.charan,
-              spread: l.feet.width,
-              count: _charanBlessingRich ? 64 : 44,
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: BlessingParticlesPainter(
+                progress: _blessing,
+                origin: l.charan,
+                spread: l.feet.width,
+                count: _charanBlessingRich ? 64 : 44,
+              ),
             ),
           ),
         ),
         IgnorePointer(
-          child: CustomPaint(
-            painter: SoundRipplePainter(
-              progress: _shankh,
-              center: l.murti.center,
-              maxRadius: l.size.longestSide * 0.75,
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: SoundRipplePainter(
+                progress: _shankh,
+                center: l.murti.center,
+                maxRadius: l.size.longestSide * 0.75,
+              ),
             ),
           ),
         ),
@@ -2443,22 +2456,24 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
         Positioned.fromRect(
           rect: l.diya.inflate(l.diya.width * 0.42),
           child: IgnorePointer(
-            child: AnimatedBuilder(
-              animation: displayed,
-              builder: (_, _) {
-                final glow = shownRatio();
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(0, -0.2),
-                      colors: [
-                        const Color(0xFFFFA726).withValues(alpha: 0.12 + 0.30 * glow + 0.22 * _surge.value),
-                        const Color(0x00FFA726),
-                      ],
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: displayed,
+                builder: (_, _) {
+                  final glow = shownRatio();
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(0, -0.2),
+                        colors: [
+                          const Color(0xFFFFA726).withValues(alpha: 0.12 + 0.30 * glow + 0.22 * _surge.value),
+                          const Color(0x00FFA726),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -2497,46 +2512,48 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
             ),
           ),
         ),
-        AnimatedBuilder(
-          animation: _pour,
-          child: Semantics(
-            button: true,
-            label: _t(_lang, en: 'Ghee kalash', hi: 'घी कलश', mr: 'तूप कलश'),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _pourGhee,
-              child: MandirAssetImage(
-                MandirAssets.gheeKalash,
-                fallback: const KalashPainter(),
-                cacheWidth: (l.size.width * 0.24 * dpr).round(),
+        RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _pour,
+            child: Semantics(
+              button: true,
+              label: _t(_lang, en: 'Ghee kalash', hi: 'घी कलश', mr: 'तूप कलश'),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _pourGhee,
+                child: MandirAssetImage(
+                  MandirAssets.gheeKalash,
+                  fallback: const KalashPainter(),
+                  cacheWidth: (l.size.width * 0.24 * dpr).round(),
+                ),
               ),
             ),
-          ),
-          builder: (context, kalashChild) {
-            final p = _pour.value;
-            final pose = l.kalashPose(pourAmount(p));
-            final rest = l.kalash;
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Positioned.fromRect(
-                  rect: rest,
-                  child: Transform.translate(
-                    offset: pose.center - rest.center,
-                    child: Transform.rotate(
-                      angle: pose.angle,
-                      child: kalashChild,
+            builder: (context, kalashChild) {
+              final p = _pour.value;
+              final pose = l.kalashPose(pourAmount(p));
+              final rest = l.kalash;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned.fromRect(
+                    rect: rest,
+                    child: Transform.translate(
+                      offset: pose.center - rest.center,
+                      child: Transform.rotate(
+                        angle: pose.angle,
+                        child: kalashChild,
+                      ),
                     ),
                   ),
-                ),
-                IgnorePointer(
-                  child: CustomPaint(
-                    painter: GheeStreamPainter(from: pose.spout, to: l.bowl, flow: flow(p), t: p * 2.6),
+                  IgnorePointer(
+                    child: CustomPaint(
+                      painter: GheeStreamPainter(from: pose.spout, to: l.bowl, flow: flow(p), t: p * 2.6),
+                    ),
                   ),
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ],
     );
@@ -2558,23 +2575,25 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
               final v = d.primaryVelocity ?? 0;
               _strikeBell(left: left, direction: v == 0 ? 1 : v, strength: 0.6 + v.abs() / 1500);
             },
-            child: AnimatedBuilder(
-              animation: ctrl,
-              child: MandirAssetImage(
-                MandirAssets.templeBell,
-                fallback: const TempleBellPainter(),
-                cacheWidth: (rect.width * dpr).round(),
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: ctrl,
+                child: MandirAssetImage(
+                  MandirAssets.templeBell,
+                  fallback: const TempleBellPainter(),
+                  cacheWidth: (rect.width * dpr).round(),
+                ),
+                builder: (_, child) {
+                  final tau = ctrl.value * 2.2;
+                  final amp = left ? _bellLeftAmp : _bellRightAmp;
+                  final hitSwing = ctrl.isAnimating ? amp * math.sin(tau * math.pi * 6) * math.exp(-3.2 * tau) : 0.0;
+                  return Transform.rotate(
+                    angle: hitSwing,
+                    alignment: Alignment.topCenter,
+                    child: child,
+                  );
+                },
               ),
-              builder: (_, child) {
-                final tau = ctrl.value * 2.2;
-                final amp = left ? _bellLeftAmp : _bellRightAmp;
-                final hitSwing = ctrl.isAnimating ? amp * math.sin(tau * math.pi * 6) * math.exp(-3.2 * tau) : 0.0;
-                return Transform.rotate(
-                  angle: hitSwing,
-                  alignment: Alignment.topCenter,
-                  child: child,
-                );
-              },
             ),
           ),
         ),
@@ -2584,13 +2603,15 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     Widget ripple(bool left) {
       final rect = left ? l.bellLeft : l.bellRight;
       return IgnorePointer(
-        child: CustomPaint(
-          painter: SoundRipplePainter(
-            progress: left ? _bellLeft : _bellRight,
-            center: rect.bottomCenter.translate(0, -rect.height * 0.08),
-            maxRadius: l.size.width * 0.24,
-            rings: 3,
-            squash: 0.55,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: SoundRipplePainter(
+              progress: left ? _bellLeft : _bellRight,
+              center: rect.bottomCenter.translate(0, -rect.height * 0.08),
+              maxRadius: l.size.width * 0.24,
+              rings: 3,
+              squash: 0.55,
+            ),
           ),
         ),
       );

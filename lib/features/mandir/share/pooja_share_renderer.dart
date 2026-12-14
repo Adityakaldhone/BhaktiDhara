@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../core/theme/theme.dart';
 import 'pooja_status_card.dart';
 
 class PoojaShareException implements Exception {
@@ -15,9 +17,12 @@ class PoojaShareException implements Exception {
   String toString() => 'PoojaShareException($code)';
 }
 
-/// Snapshots the live sanctum and the offscreen status card.
+/// Snapshots the live sanctum and builds the 1080×1920 status card.
 /// Neither path runs during a normal Mandir build.
 abstract final class PoojaShareRenderer {
+  static const int statusWidth = 1080;
+  static const int statusHeight = 1920;
+
   static Future<Uint8List> captureShrine(
     GlobalKey boundaryKey, {
     required Future<void> Function() ensureReady,
@@ -25,15 +30,148 @@ abstract final class PoojaShareRenderer {
     await ensureReady();
     final boundary = _boundary(boundaryKey, 'shrine-not-ready');
     final width = boundary.size.width;
-    if (width < 8 || boundary.size.height < 8) {
+    final height = boundary.size.height;
+    if (width < 8 || height < 8) {
       throw const PoojaShareException('shrine-not-ready');
     }
-    final pixelRatio = (1000 / width).clamp(2.0, 3.0);
+    final pixelRatio = math.min(960 / width, 1440 / height).clamp(1.5, 2.5);
     final image = await _snapshot(boundary, pixelRatio);
     try {
       return await _png(image);
     } finally {
       image.dispose();
+    }
+  }
+
+  /// Directly draws the 1080×1920 status card via [ui.PictureRecorder] so
+  /// preview composition does not depend on an occluded offscreen widget tree
+  /// and allocates only a single 1080×1920 image buffer.
+  static Future<Uint8List> renderStatusCard({
+    required ui.Image shrine,
+    required String deityName,
+    required String lang,
+  }) async {
+    const logicalSize = Size(PoojaStatusCard.logicalWidth, PoojaStatusCard.logicalHeight);
+    final outerRect = PoojaStatusCard.outerMargin.deflateRect(Offset.zero & logicalSize);
+    final contentRect = PoojaStatusCard.innerPadding.deflateRect(outerRect);
+
+    final style = PoojaStatusCard.deityTextStyle(lang);
+    final fit = PoojaStatusCard.fitDeityName(
+      text: deityName,
+      style: style,
+      availableWidth: contentRect.width,
+      textDirection: TextDirection.ltr,
+    );
+    final textPainter = TextPainter(
+      text: TextSpan(text: deityName, style: style.copyWith(fontSize: fit.fontSize)),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      maxLines: PoojaStatusCard.nameMaxLines,
+      ellipsis: fit.didOverflow ? '\u2026' : null,
+      locale: style.locale,
+    )..layout(minWidth: contentRect.width, maxWidth: contentRect.width);
+
+    ui.Picture? picture;
+    ui.Image? image;
+    try {
+      final textTop = contentRect.bottom - textPainter.height;
+      final dividerTop =
+          textTop - PoojaStatusCard.dividerToNameGap - PoojaStatusCard.dividerHeight;
+      final shrineBottom = dividerTop - PoojaStatusCard.shrineToDividerGap;
+      final shrineOuterRect = Rect.fromLTRB(
+        contentRect.left,
+        contentRect.top,
+        contentRect.right,
+        shrineBottom,
+      );
+      final shrineInnerRect = shrineOuterRect.deflate(PoojaStatusCard.shrineInset);
+
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.scale(PoojaStatusCard.exportPixelRatio);
+
+      // Card background.
+      canvas.drawRect(
+        Offset.zero & logicalSize,
+        Paint()..color = MandirTheme.backgroundCream,
+      );
+
+      // Outer golden frame (Border.all strokes inside edge).
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          outerRect,
+          const Radius.circular(PoojaStatusCard.outerRadius),
+        ).deflate(PoojaStatusCard.outerBorderWidth / 2),
+        Paint()
+          ..color = MandirTheme.goldenAccent.withValues(alpha: 0.85)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = PoojaStatusCard.outerBorderWidth,
+      );
+
+      // Shrine chamber background and border.
+      final shrineOuterRRect = RRect.fromRectAndRadius(
+        shrineOuterRect,
+        const Radius.circular(PoojaStatusCard.shrineRadius),
+      );
+      canvas.drawRRect(
+        shrineOuterRRect,
+        Paint()..color = PoojaStatusCard.shrineBackground,
+      );
+      canvas.drawRRect(
+        shrineOuterRRect.deflate(PoojaStatusCard.shrineBorderWidth / 2),
+        Paint()
+          ..color = PoojaStatusCard.shrineBorder
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = PoojaStatusCard.shrineBorderWidth,
+      );
+
+      // Clipped shrine artwork.
+      if (shrine.width > 0 && shrine.height > 0 && !shrineInnerRect.isEmpty) {
+        canvas.save();
+        canvas.clipRRect(
+          RRect.fromRectAndRadius(
+            shrineInnerRect,
+            const Radius.circular(PoojaStatusCard.shrineInnerRadius),
+          ),
+        );
+        final shrineSize = Size(shrine.width.toDouble(), shrine.height.toDouble());
+        final fitted = applyBoxFit(BoxFit.contain, shrineSize, shrineInnerRect.size);
+        final srcRect = Alignment.center.inscribe(fitted.source, Offset.zero & shrineSize);
+        final dstRect = Alignment.center.inscribe(fitted.destination, shrineInnerRect);
+        canvas.drawImageRect(
+          shrine,
+          srcRect,
+          dstRect,
+          Paint()
+            ..filterQuality = FilterQuality.high
+            ..isAntiAlias = true,
+        );
+        canvas.restore();
+      }
+
+      // Golden horizontal rule.
+      canvas.drawRect(
+        Rect.fromLTWH(
+          contentRect.left,
+          dividerTop,
+          contentRect.width,
+          PoojaStatusCard.dividerHeight,
+        ),
+        Paint()..color = MandirTheme.goldenAccent.withValues(alpha: 0.9),
+      );
+
+      // Centered deity name.
+      textPainter.paint(canvas, Offset(contentRect.left, textTop));
+
+      picture = recorder.endRecording();
+      image = await picture.toImage(statusWidth, statusHeight);
+      picture.dispose();
+      picture = null;
+      return await _png(image);
+    } finally {
+      textPainter.dispose();
+      picture?.dispose();
+      image?.dispose();
     }
   }
 
@@ -48,6 +186,9 @@ abstract final class PoojaShareRenderer {
     }
     final image = await _snapshot(boundary, PoojaStatusCard.exportPixelRatio);
     try {
+      if (image.width == statusWidth && image.height == statusHeight) {
+        return await _png(image);
+      }
       return await _exactStatusPng(image);
     } finally {
       image.dispose();
@@ -63,7 +204,8 @@ abstract final class PoojaShareRenderer {
   }
 
   static Future<ui.Image> _snapshot(RenderRepaintBoundary boundary, double pixelRatio) async {
-    for (var attempt = 0; attempt < 5 && boundary.debugNeedsPaint; attempt++) {
+    for (var attempt = 0; attempt < 15 && boundary.debugNeedsPaint; attempt++) {
+      WidgetsBinding.instance.ensureVisualUpdate();
       await WidgetsBinding.instance.endOfFrame;
     }
     if (boundary.debugNeedsPaint) {
@@ -73,10 +215,8 @@ abstract final class PoojaShareRenderer {
   }
 
   static Future<Uint8List> _exactStatusPng(ui.Image source) async {
-    const width = 1080;
-    const height = 1920;
     final sourceAspect = source.width / source.height;
-    if ((sourceAspect - width / height).abs() > 0.02) {
+    if ((sourceAspect - statusWidth / statusHeight).abs() > 0.02) {
       throw const PoojaShareException('card-aspect');
     }
     final recorder = ui.PictureRecorder();
@@ -84,15 +224,14 @@ abstract final class PoojaShareRenderer {
     canvas.drawImageRect(
       source,
       Rect.fromLTWH(0, 0, source.width.toDouble(), source.height.toDouble()),
-      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      Rect.fromLTWH(0, 0, statusWidth.toDouble(), statusHeight.toDouble()),
       Paint()..filterQuality = FilterQuality.high,
     );
     final picture = recorder.endRecording();
-    final image = await picture.toImage(width, height);
+    final image = await picture.toImage(statusWidth, statusHeight);
     picture.dispose();
     try {
-      final bytes = await _png(image);
-      return bytes;
+      return await _png(image);
     } finally {
       image.dispose();
     }
