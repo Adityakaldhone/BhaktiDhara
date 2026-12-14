@@ -21,6 +21,11 @@ class AppRemoteConfig {
   static const statusCardPhoto = 'status_card_photo';
   static const granth = 'granth';
 
+  /// Watch (YouTube + own videos) and Wallpapers. Both stay off until the
+  /// server sends them as true: there must be content to show first.
+  static const watchTab = 'watch_tab';
+  static const wallpapers = 'wallpapers';
+
   /// Off unless the server sends it explicitly (see [showFestivePopup]).
   static const festiveOfferPopup = 'festive_offer_popup';
 

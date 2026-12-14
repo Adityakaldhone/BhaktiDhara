@@ -72,9 +72,15 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump();
 
+      // Today opens first; search lives on the Aarti tab.
+      expect(find.byKey(const Key('today-nitya-puja')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('nav-tab-aarti')));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       final searchField = find.byKey(const Key('home-search-textfield'));
       expect(searchField, findsOneWidget);
-      expect(find.byKey(const Key('home-remove-ads')), findsOneWidget);
+      expect(find.text('Aarti collection'), findsOneWidget);
 
       // Tap search field and simulate a ~300dp soft keyboard opening (900px @ 3x DPR).
       await tester.tap(searchField);
@@ -82,8 +88,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      // Pre-search cards collapse so search bar & results sit above the keyboard.
-      expect(find.byKey(const Key('home-remove-ads')), findsNothing);
+      // The tab title collapses so search bar & results sit above the keyboard.
+      expect(find.text('Aarti collection'), findsNothing);
       expect(find.byKey(const Key('home-request-section-card')), findsNothing);
 
       await tester.enterText(searchField, 'Umiya');
@@ -91,7 +97,8 @@ void main() {
 
       expect(container.read(searchQueryProvider), 'Umiya');
 
-      const keyboardTopLogical = 844.0 - 300.0; // 544dp visible height above keyboard
+      const keyboardTopLogical =
+          844.0 - 300.0; // 544dp visible height above keyboard
       final searchBarBottom = tester.getBottomLeft(searchField).dy;
       expect(searchBarBottom, lessThan(keyboardTopLogical));
 

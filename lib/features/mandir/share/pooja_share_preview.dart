@@ -93,6 +93,11 @@ class _PoojaSharePreviewPageState extends State<PoojaSharePreviewPage> {
       });
     } catch (error, stack) {
       debugPrint('[PoojaShare] card render failed: $error\n$stack');
+      BackendService.trackEvent(
+        'mandir_pooja_share_failed',
+        item: widget.deityKey,
+        props: {'stage': 'card', 'reason': error.runtimeType.toString()},
+      );
       if (!mounted) return;
       setState(() {
         _composing = false;
@@ -120,6 +125,11 @@ class _PoojaSharePreviewPageState extends State<PoojaSharePreviewPage> {
       );
     } catch (error, stack) {
       debugPrint('[PoojaShare] share failed: $error\n$stack');
+      BackendService.trackEvent(
+        'mandir_pooja_share_failed',
+        item: widget.deityKey,
+        props: {'stage': 'share', 'reason': error.runtimeType.toString()},
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.copy.shareFailed)));
       }

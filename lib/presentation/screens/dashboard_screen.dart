@@ -13,15 +13,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../core/theme/theme.dart';
-import '../../domain/entities/app_remote_config.dart';
 import '../../domain/entities/aarti_item.dart';
 import '../../domain/entities/granth.dart';
 import '../../features/voice_agent/domain/home_voice_commands.dart';
 import '../providers/aarti_providers.dart';
-import '../providers/ads_provider.dart';
 import '../providers/bhakti_darshan_providers.dart';
 import '../providers/deity_affinity_provider.dart';
-import '../providers/greeting_providers.dart';
 import '../providers/locale_provider.dart';
 import '../providers/premium_provider.dart';
 import '../providers/remote_config_provider.dart';
@@ -29,25 +26,27 @@ import '../providers/review_provider.dart';
 import '../providers/subscription_provider.dart';
 import '../widgets/app_banner_ad.dart';
 import '../widgets/akhand_jyot_bar.dart' show openGarbhagriha;
+import '../../core/design/bhakti_tokens.dart';
+import '../../core/design/glass_tab_bar.dart';
+import '../../core/design/liquid_glass.dart';
+import 'today/today_view.dart';
+import 'today/hub_tabs.dart';
+import 'today/settings_sheet.dart';
 import '../widgets/bhakti/deity_cutout_image.dart';
 import '../widgets/festive_offer_popup.dart';
-import '../widgets/greeting/greeting_dashboard_card.dart';
-import '../widgets/jaap/jaap_dashboard_card.dart';
 import '../widgets/premium_blurred_gate.dart';
 import '../widgets/remote_notices.dart';
-import '../widgets/remove_ads_card.dart';
-import '../widgets/nav_tab_icon.dart';
 import '../widgets/request_deity_section.dart';
 import 'deferred_screens.dart';
 import '../../services/ad_units.dart';
 import '../../services/backend_service.dart';
 import '../../services/app_permission_service.dart';
-import '../../services/rewarded_interstitial_ad_service.dart';
 import '../providers/granth_providers.dart';
 
 /// Order must match the [IndexedStack] children in the dashboard.
 /// [mandir] never becomes the current tab: tapping it opens the Garbhagriha.
-enum _DashTab { home, mandir, horoscope, bhandar, more }
+/// The five tabs of the redesign. [home] is आज (Today).
+enum _DashTab { home, aarti, mandir, panchang, granth }
 
 /// Screen 1 — BhaktiDhara Dashboard (pixel-perfect match to UI mockup)
 class MandirDashboardScreen extends ConsumerStatefulWidget {
@@ -103,7 +102,12 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   // Search and voice recognition controllers
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+
+  /// Scrolls the Aarti tab (search and the deity grid).
   final ScrollController _homeScrollController = ScrollController();
+
+  /// Scrolls the Today tab.
+  final ScrollController _todayScrollController = ScrollController();
   final stt.SpeechToText _speechToText = stt.SpeechToText();
   bool _speechEnabled = false;
   bool _isListening = false;
@@ -197,6 +201,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
             onError: (_, _) {},
           );
         }
+        if (!mounted) return;
         // Yield briefly between decodes so UI frames stay responsive on older devices.
         await Future<void>.delayed(const Duration(milliseconds: 32));
         if (!mounted) return;
@@ -256,6 +261,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     _searchFocusNode.dispose();
     _searchController.dispose();
     _homeScrollController.dispose();
+    _todayScrollController.dispose();
     _speechToText.stop();
     super.dispose();
   }
@@ -281,8 +287,10 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
         );
       };
     }
-    if (_tab != _DashTab.home || ModalRoute.of(context)?.isCurrent != true)
+    if ((_tab != _DashTab.home && _tab != _DashTab.aarti) ||
+        ModalRoute.of(context)?.isCurrent != true) {
       return null;
+    }
     return _homeVoice;
   }
 
@@ -301,10 +309,10 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     HomeVoiceReply reply(String message, VoidCallback apply) => voiceReply(
       message,
       apply: () {
-        if (mounted &&
-            _tab == _DashTab.home &&
-            ModalRoute.of(context)?.isCurrent == true)
-          apply();
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        // Search, filters and results live on the Aarti tab.
+        if (_tab != _DashTab.aarti) _selectTab(_DashTab.aarti);
+        apply();
       },
     );
     switch (cmd) {
@@ -473,216 +481,11 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     _flushActiveSearchLog(ref.read(localeProvider).languageCode);
     ref.read(recentDeitiesProvider.notifier).recordDeityOpened(item.deity);
     final route = MaterialPageRoute<void>(
-      builder: (_) => DeferredScreens.deityAartiList(
-        deity: item.deity,
-        initialItem: item,
-      ),
+      builder: (_) =>
+          DeferredScreens.deityAartiList(deity: item.deity, initialItem: item),
     );
     _voiceResultRoute = route;
     Navigator.of(context).push(route);
-  }
-
-  Widget _buildPujaVidhiHomeCard(
-    String localeCode, {
-    bool compact = false,
-  }) {
-    final title = switch (localeCode) {
-      'mr' => 'पूजा विधी, व्रत व आरती',
-      'hi' => 'पूजा विधि, व्रत व आरती',
-      _ => 'Puja Vidhi, Vrat & Aarti',
-    };
-    final subtitle = switch (localeCode) {
-      'mr' => 'साहित्य यादी, टप्प्याटप्प्याने पूजा आणि आरत्या',
-      'hi' => 'सामग्री सूची, क्रमबद्ध पूजा विधि व आरतियाँ',
-      _ => 'Checklists, vrats & classic aartis',
-    };
-    final cta = switch (localeCode) {
-      'mr' => 'पहा →',
-      'hi' => 'खोलें →',
-      _ => 'Open →',
-    };
-
-    void onTap() {
-      HapticFeedback.selectionClick();
-      BackendService.trackEvent('home_puja_book');
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => DeferredScreens.pujaBook()),
-      );
-    }
-
-    if (compact) {
-      return Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: const Key('home-puja-vidhi-card'),
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Ink(
-            padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFFFF5DF), Color(0xFFFFE6BE)],
-              ),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: MandirTheme.primarySaffron.withValues(alpha: 0.4),
-                width: 1.15,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFD84315), Color(0xFF7B1E1E)],
-                        ),
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: const Icon(
-                        Icons.auto_stories_rounded,
-                        size: 17,
-                        color: Color(0xFFFFF9EE),
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppFonts.mukta(
-                          fontSize: 14.5,
-                          height: 1.15,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF3E1810),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: MandirTheme.primarySaffron,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Text(
-                    cta,
-                    style: AppFonts.mukta(
-                      fontSize: 12,
-                      height: 1.15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: const Key('home-puja-vidhi-card'),
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Ink(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFFFF5DF), Color(0xFFFFE8C2)],
-              ),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: MandirTheme.primarySaffron.withValues(alpha: 0.38),
-                width: 1.2,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFD84315), Color(0xFF7B1E1E)],
-                    ),
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: const Icon(
-                    Icons.auto_stories_rounded,
-                    size: 24,
-                    color: Color(0xFFFFF9EE),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: AppFonts.mukta(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF3E1810),
-                          height: 1.15,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: AppFonts.mukta(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: const Color(0xFF5D2D1E),
-                          height: 1.2,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: MandirTheme.primarySaffron,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 18,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -692,40 +495,33 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     final l10n = AppLocalizations.of(context)!;
     final localeCode = ref.watch(localeProvider).languageCode;
 
-    bool on(String flag) => ref.watch(featureEnabledProvider(flag));
-    final tabs = [
-      _DashTab.home,
-      _DashTab.mandir,
-      if (on(AppRemoteConfig.horoscope)) _DashTab.horoscope,
-      _DashTab.bhandar,
-      _DashTab.more,
-    ];
-    final currentTab = tabs.contains(_tab) ? _tab : _DashTab.home;
+    // Five fixed tabs: remote flags hide rows inside a tab, never a tab.
+    const tabs = _DashTab.values;
+    final currentTab = _tab;
     final navIndex = tabs.indexOf(currentTab);
 
     final tabStack = IndexedStack(
       index: currentTab.index,
       children: [
         for (final (tab, child) in [
-          (_DashTab.home, _buildHomeTab(catalogAsync, l10n, localeCode)),
+          (_DashTab.home, _buildTodayTab(l10n, localeCode)),
+          (
+            _DashTab.aarti,
+            _visitedTabs.contains(_DashTab.aarti)
+                ? _buildAartiTab(catalogAsync, l10n, localeCode)
+                : const SizedBox.shrink(),
+          ),
           (_DashTab.mandir, const SizedBox.shrink()),
           (
-            _DashTab.horoscope,
-            _visitedTabs.contains(_DashTab.horoscope) &&
-                    tabs.contains(_DashTab.horoscope)
-                ? DeferredScreens.horoscope()
+            _DashTab.panchang,
+            _visitedTabs.contains(_DashTab.panchang)
+                ? const PanchangHubTab()
                 : const SizedBox.shrink(),
           ),
           (
-            _DashTab.bhandar,
-            _visitedTabs.contains(_DashTab.bhandar)
-                ? DeferredScreens.bhandar()
-                : const SizedBox.shrink(),
-          ),
-          (
-            _DashTab.more,
-            _visitedTabs.contains(_DashTab.more)
-                ? DeferredScreens.more()
+            _DashTab.granth,
+            _visitedTabs.contains(_DashTab.granth)
+                ? const GranthHubTab()
                 : const SizedBox.shrink(),
           ),
         ])
@@ -734,15 +530,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
       ],
     );
 
-    // Home mounts its banner at the top side beneath the Remove All Ads card;
-    // the remaining tabs keep their banners inside Scaffold.bottomNavigationBar
-    // above BottomNavigationBar so the FAB never overlaps the AdWidget.
-    // Bhandar intentionally has no banner ad.
-    final activeBannerId = switch (currentTab) {
-      _DashTab.horoscope => AdUnits.horoscopeBanner,
-      _DashTab.more => AdUnits.moreTabBanner,
-      _ => null,
-    };
+    // The one banner ad sits inside Today, below its cards.
     final tabBody = tabStack;
 
     return PopScope(
@@ -762,7 +550,8 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
         }
 
         // 2. If search has text or focus, clear/exit search first
-        if (_searchController.text.trim().isNotEmpty || _searchFocusNode.hasFocus) {
+        if (_searchController.text.trim().isNotEmpty ||
+            _searchFocusNode.hasFocus) {
           _searchDebounce?.cancel();
           _searchLogDebounce?.cancel();
           _lastLoggedSearchQuery = '';
@@ -812,7 +601,9 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
         SystemNavigator.pop();
       },
       child: Scaffold(
-        backgroundColor: MandirTheme.backgroundCream,
+        backgroundColor: BhaktiColors.ground,
+        // Content scrolls under the floating glass tab bar.
+        extendBody: true,
         body: ref.watch(appNoticesVisibleProvider)
             ? Column(
                 children: [
@@ -831,12 +622,12 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
         // ── Floating Bhakti AI Orb & Scroll-to-Top ───────────────────────────
         floatingActionButton:
             (kEnableBhaktiAi ||
-                (currentTab == _DashTab.home && _showScrollToTop))
+                (currentTab == _DashTab.aarti && _showScrollToTop))
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  if (currentTab == _DashTab.home && _showScrollToTop) ...[
+                  if (currentTab == _DashTab.aarti && _showScrollToTop) ...[
                     FloatingActionButton(
                       onPressed: _scrollToTop,
                       mini: true,
@@ -859,180 +650,166 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
               )
             : null,
 
-        // ── Banner + Bottom Navigation ─────────────────────────────────────
-        // BottomNavigationBar needs at least two items.
-        bottomNavigationBar: tabs.length < 2
-            ? (activeBannerId != null
-                  ? AppBannerAd(
-                      key: ValueKey(currentTab),
-                      adUnitId: activeBannerId,
-                      adaptive: true,
-                    )
-                  : null)
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (activeBannerId != null)
-                    AppBannerAd(
-                      key: ValueKey(currentTab),
-                      adUnitId: activeBannerId,
-                      adaptive: true,
-                      safeArea: false,
-                    ),
-                  Container(
-                    decoration: BoxDecoration(
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.06),
-                          blurRadius: 12,
-                          offset: const Offset(0, -4),
-                        ),
-                      ],
-                    ),
-                    child: BottomNavigationBar(
-                      currentIndex: navIndex,
-                      onTap: (index) {
-                        final tapped = tabs[index];
-                        if (tapped == _DashTab.mandir) {
-                          openGarbhagriha(context, ref, source: 'nav_tab');
-                          return;
-                        }
-                        // Re-tapping Home scrolls the collection back to the top
-                        if (tapped == _DashTab.home &&
-                            currentTab == _DashTab.home &&
-                            _homeScrollController.hasClients) {
-                          _homeScrollController.animateTo(
-                            0,
-                            duration: const Duration(milliseconds: 450),
-                            curve: Curves.easeOutCubic,
-                          );
-                        }
-                        setState(() {
-                          _tab = tapped;
-                          _visitedTabs.add(tapped);
-                          if (tapped != _DashTab.home) {
-                            _showScrollToTop = false;
-                          } else if (_homeScrollController.hasClients) {
-                            _showScrollToTop =
-                                _homeScrollController.offset > 320;
-                          }
-                        });
-                        if (tapped == _DashTab.home) _maybeShowFestivePopup();
-                        if (tapped == _DashTab.horoscope) {
-                          RewardedInterstitialAdService.instance.showIfEligible(
-                            adsEnabled: ref.read(showAdsProvider),
-                            canShow: () =>
-                                mounted &&
-                                _tab == _DashTab.horoscope &&
-                                (ModalRoute.of(context)?.isCurrent ?? false),
-                          );
-                        }
-                      },
-                      type: BottomNavigationBarType.fixed,
-                      backgroundColor: MandirTheme.surfaceWhite,
-                      selectedItemColor: MandirTheme.primarySaffron,
-                      unselectedItemColor: MandirTheme.textMuted,
-                      iconSize: 26,
-                      // Labels are drawn inside [NavTabIcon] so a long word
-                      // can scale down instead of being cut off.
-                      showSelectedLabels: false,
-                      showUnselectedLabels: false,
-                      selectedFontSize: 0,
-                      unselectedFontSize: 0,
-                      selectedLabelStyle: const TextStyle(fontSize: 0, height: 1),
-                      unselectedLabelStyle: const TextStyle(fontSize: 0, height: 1),
-                      items: [
-                        for (final tab in tabs)
-                          switch (tab) {
-                            _DashTab.home => BottomNavigationBarItem(
-                              icon: NavTabIcon(
-                                NavTabIcon.home,
-                                label: l10n.navHome,
-                                key: const Key('nav-tab-home'),
-                              ),
-                              activeIcon: NavTabIcon(
-                                NavTabIcon.home,
-                                label: l10n.navHome,
-                                active: true,
-                                key: const Key('nav-tab-home'),
-                              ),
-                              label: '',
-                              tooltip: l10n.navHome,
-                            ),
-                            _DashTab.mandir => BottomNavigationBarItem(
-                              icon: NavTabIcon(
-                                NavTabIcon.mandir,
-                                label: l10n.navMandir,
-                                key: const Key('nav-tab-mandir'),
-                              ),
-                              activeIcon: NavTabIcon(
-                                NavTabIcon.mandir,
-                                label: l10n.navMandir,
-                                active: true,
-                                key: const Key('nav-tab-mandir'),
-                              ),
-                              label: '',
-                              tooltip: l10n.navMandir,
-                            ),
-                            _DashTab.horoscope => BottomNavigationBarItem(
-                              icon: NavTabIcon(
-                                NavTabIcon.horoscope,
-                                label: l10n.navHoroscope,
-                                key: const Key('nav-tab-horoscope'),
-                              ),
-                              activeIcon: NavTabIcon(
-                                NavTabIcon.horoscope,
-                                label: l10n.navHoroscope,
-                                active: true,
-                                key: const Key('nav-tab-horoscope'),
-                              ),
-                              label: '',
-                              tooltip: l10n.navHoroscope,
-                            ),
-                            _DashTab.bhandar => BottomNavigationBarItem(
-                              icon: NavTabIcon(
-                                NavTabIcon.bhandar,
-                                label: l10n.navBhandar,
-                                key: const Key('nav-tab-bhandar'),
-                              ),
-                              activeIcon: NavTabIcon(
-                                NavTabIcon.bhandar,
-                                label: l10n.navBhandar,
-                                active: true,
-                                key: const Key('nav-tab-bhandar'),
-                              ),
-                              label: '',
-                              tooltip: l10n.navBhandar,
-                            ),
-                            _DashTab.more => BottomNavigationBarItem(
-                              icon: NavTabIcon(
-                                NavTabIcon.more,
-                                label: l10n.navMore,
-                                key: const Key('nav-tab-more'),
-                              ),
-                              activeIcon: NavTabIcon(
-                                NavTabIcon.more,
-                                label: l10n.navMore,
-                                active: true,
-                                key: const Key('nav-tab-more'),
-                              ),
-                              label: '',
-                              tooltip: l10n.navMore,
-                            ),
-                          },
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+        // ── Floating Liquid Glass tab bar ─────────────────────────────────
+        bottomNavigationBar: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.only(bottom: 10),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+            child: GlassTabBar(
+              selected: navIndex,
+              onSelect: (index) => _selectTab(tabs[index]),
+              items: [for (final tab in tabs) _tabItem(tab, l10n, localeCode)],
+            ),
+          ),
+        ),
       ),
     );
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  //  HOME TAB (Simple compact AppBar + pinned search + scrolling collection)
+  //  TABS: selection and the glass tab bar items
   // ═══════════════════════════════════════════════════════════════════════════
-  Widget _buildHomeTab(
+  void _selectTab(_DashTab tapped) {
+    if (tapped == _DashTab.mandir) {
+      // The Mandir is a full-screen experience; the tab opens it.
+      openGarbhagriha(context, ref, source: 'nav_tab');
+      return;
+    }
+    // Re-tapping a tab scrolls it back to the top.
+    if (tapped == _tab) {
+      final controller = switch (tapped) {
+        _DashTab.home => _todayScrollController,
+        _DashTab.aarti => _homeScrollController,
+        _ => null,
+      };
+      if (controller != null && controller.hasClients) {
+        controller.animateTo(
+          0,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    }
+    setState(() {
+      _tab = tapped;
+      _visitedTabs.add(tapped);
+      _showScrollToTop =
+          tapped == _DashTab.aarti &&
+          _homeScrollController.hasClients &&
+          _homeScrollController.offset > 320;
+    });
+    if (tapped == _DashTab.home) _maybeShowFestivePopup();
+  }
+
+  GlassTabItem _tabItem(_DashTab tab, AppLocalizations l10n, String lang) {
+    String t(String mr, String hi, String en) =>
+        lang == 'en' ? en : (lang == 'hi' ? hi : mr);
+    return switch (tab) {
+      _DashTab.home => GlassTabItem(
+        key: const Key('nav-tab-home'),
+        icon: Icons.wb_sunny_outlined,
+        activeIcon: Icons.wb_sunny_rounded,
+        label: t('आज', 'आज', 'Today'),
+      ),
+      _DashTab.aarti => GlassTabItem(
+        key: const Key('nav-tab-aarti'),
+        icon: Icons.menu_book_outlined,
+        activeIcon: Icons.menu_book_rounded,
+        label: t('आरती', 'आरती', 'Aarti'),
+      ),
+      _DashTab.mandir => GlassTabItem(
+        key: const Key('nav-tab-mandir'),
+        icon: Icons.temple_hindu_outlined,
+        activeIcon: Icons.temple_hindu_rounded,
+        label: l10n.navMandir,
+      ),
+      _DashTab.panchang => GlassTabItem(
+        key: const Key('nav-tab-panchang'),
+        icon: Icons.calendar_month_outlined,
+        activeIcon: Icons.calendar_month_rounded,
+        label: t('पंचांग', 'पंचांग', 'Panchang'),
+      ),
+      _DashTab.granth => GlassTabItem(
+        key: const Key('nav-tab-granth'),
+        icon: Icons.auto_stories_outlined,
+        activeIcon: Icons.auto_stories_rounded,
+        label: t('ग्रंथ', 'ग्रंथ', 'Granth'),
+      ),
+    };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  TODAY TAB (redesign B1): sadhana, greeting, aarti, day, festivals
+  // ═══════════════════════════════════════════════════════════════════════════
+  Widget _buildTodayTab(AppLocalizations l10n, String localeCode) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return ColoredBox(
+      color: BhaktiColors.ground,
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            TodayHeader(
+              actions: [
+                const HomeNotificationsButton(glass: true),
+                const SizedBox(width: 10),
+                LiquidGlass(
+                  key: const Key('today-settings'),
+                  kind: GlassKind.circle,
+                  width: 52,
+                  height: 52,
+                  semanticsLabel: localeCode == 'en'
+                      ? 'Settings'
+                      : (localeCode == 'hi' ? 'सेटिंग्स' : 'सेटिंग्ज'),
+                  onTap: () => showBhaktiSettingsSheet(context),
+                  child: const Icon(
+                    Icons.settings_outlined,
+                    size: 25,
+                    color: Color(0xFF3E2723),
+                  ),
+                ),
+              ],
+            ),
+            Expanded(
+              child: CustomScrollView(
+                controller: _todayScrollController,
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: TodayContent(
+                      onShowAllDeities: () => _selectTab(_DashTab.aarti),
+                    ),
+                  ),
+                  // ── The one ad on Today, below its cards ──────────────────
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(16, 20, 16, 0),
+                      child: AppBannerAd(
+                        key: ValueKey(_DashTab.home),
+                        adUnitId: AdUnits.homeBanner,
+                        adaptive: true,
+                        safeArea: false,
+                        initialDelay: Duration(milliseconds: 1600),
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(child: SizedBox(height: bottom + 24)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  AARTI TAB: title, pinned search, request card, state chips, deity grid
+  // ═══════════════════════════════════════════════════════════════════════════
+  Widget _buildAartiTab(
     AsyncValue<List<AartiItem>> catalogAsync,
     AppLocalizations l10n,
     String localeCode,
@@ -1043,214 +820,138 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
         currentSearchQuery.trim().isNotEmpty ||
         _searchController.text.trim().isNotEmpty;
 
-    return SafeArea(
-      child: Column(
-        children: [
-          _buildHomeAppBar(l10n, localeCode),
-          const AppBannerAd(
-            key: ValueKey(_DashTab.home),
-            adUnitId: AdUnits.homeBanner,
-            adaptive: true,
-            safeArea: false,
-            initialDelay: Duration(milliseconds: 1600),
+    final bottom = MediaQuery.paddingOf(context).bottom;
+
+    return ColoredBox(
+      color: BhaktiColors.ground,
+      child: SafeArea(
+        bottom: false,
+        child: CustomScrollView(
+          key: const Key('aarti-tab'),
+          controller: _homeScrollController,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
           ),
-          Expanded(
-            child: CustomScrollView(
-              controller: _homeScrollController,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
-              slivers: [
-                // ── Remove All Ads & Puja Vidhi compact row ──────────────
-                if (!isSearchActive)
-                  SliverToBoxAdapter(
-                    child: Builder(
-                      builder: (context) {
-                        final isPremium = ref.watch(isPremiumProvider);
-                        final paywallEnabled = ref.watch(
-                          featureEnabledProvider(AppRemoteConfig.premiumPaywall),
-                        );
-                        final showRemoveAds = !isPremium && paywallEnabled;
-                        if (!showRemoveAds) {
-                          return _buildPujaVidhiHomeCard(localeCode);
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
-                          child: IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                const Expanded(
-                                  child: RemoveAdsCard(
-                                    key: Key('home-remove-ads'),
-                                    compact: true,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: _buildPujaVidhiHomeCard(
-                                    localeCode,
-                                    compact: true,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-
-                // ── Naam Jaap & Greetings compact row ────────────────────
-                if (!isSearchActive)
-                  SliverToBoxAdapter(
-                    child: Builder(
-                      builder: (context) {
-                        final showJaap = ref.watch(
-                          featureEnabledProvider(AppRemoteConfig.jaap),
-                        );
-                        final showGreetings = ref.watch(greetingsEnabledProvider);
-                        if (!showJaap && !showGreetings) {
-                          return const SizedBox.shrink();
-                        }
-                        if (showJaap && showGreetings) {
-                          return const Padding(
-                            padding: EdgeInsets.fromLTRB(16, 4, 16, 2),
-                            child: IntrinsicHeight(
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(
-                                    child: JaapDashboardCard(compact: true),
-                                  ),
-                                  SizedBox(width: 10),
-                                  Expanded(
-                                    child: GreetingDashboardCard(compact: true),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }
-                        return showJaap
-                            ? const JaapDashboardCard()
-                            : const GreetingDashboardCard();
-                      },
-                    ),
-                  ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 4)),
-
-                // ── Search Bar ───────────────────────────────────────────
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _PinnedSearchBarDelegate(
-                    hasQuery: _searchController.text.isNotEmpty,
-                    hasFocus: _isSearchFocused,
-                    isListening: _isListening,
-                    localeCode: localeCode,
-                    child: _buildSearchBar(l10n, localeCode),
-                  ),
+          slivers: [
+            if (!isSearchActive)
+              SliverToBoxAdapter(
+                child: TabTitle(
+                  title: localeCode == 'en'
+                      ? 'Aarti collection'
+                      : (localeCode == 'hi' ? 'आरती संग्रह' : 'आरती संग्रह'),
                 ),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: 4)),
 
-                // ── 24-Hour Deity / Aarti Request Quick Banner ───────────
-                if (!isSearchActive)
-                  SliverToBoxAdapter(child: _buildDeityRequestBanner(localeCode)),
+            // ── Search Bar ───────────────────────────────────────────
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _PinnedSearchBarDelegate(
+                hasQuery: _searchController.text.isNotEmpty,
+                hasFocus: _isSearchFocused,
+                isListening: _isListening,
+                localeCode: localeCode,
+                child: _buildSearchBar(l10n, localeCode),
+              ),
+            ),
 
-                // ── Multi-Category Search: Matching Scriptures ───────────
-                if (currentSearchQuery.trim().isNotEmpty)
-                  ..._buildMatchingGranthsSlivers(context, ref, localeCode),
+            // ── 24-Hour Deity / Aarti Request Quick Banner ───────────
+            if (!isSearchActive)
+              SliverToBoxAdapter(child: _buildDeityRequestBanner(localeCode)),
 
-                // ── State Filter Chips ───────────────────────────────────
-                SliverToBoxAdapter(child: _buildRegionChips(localeCode)),
+            // ── Multi-Category Search: Matching Scriptures ───────────
+            if (currentSearchQuery.trim().isNotEmpty)
+              ..._buildMatchingGranthsSlivers(context, ref, localeCode),
 
-                // ── Catalog List ─────────────────────────────────────────
-                ...catalogAsync.when(
-                  loading: () => [
-                    const SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          color: MandirTheme.primarySaffron,
-                        ),
-                      ),
+            // ── State Filter Chips ───────────────────────────────────
+            SliverToBoxAdapter(child: _buildRegionChips(localeCode)),
+
+            // ── Catalog List ─────────────────────────────────────────
+            ...catalogAsync.when(
+              loading: () => [
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: MandirTheme.primarySaffron,
                     ),
-                  ],
-                  error: (err, stack) => [
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(
-                        child: Text(
-                          l10n.loadingError,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-                      ),
-                    ),
-                  ],
-                  data: (catalog) => [
-                    if (catalog.isEmpty)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: _buildEmptyCatalog(l10n, localeCode),
-                      )
-                    else ...[
-                      Builder(
-                        builder: (context) {
-                          final deities = ref.watch(allBhaktiDeitiesProvider);
-                          final portraitCache =
-                              <String, ({String asset, String url})>{};
-                          return SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-                            sliver: SliverGrid.builder(
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 3,
-                                    mainAxisSpacing: 10,
-                                    crossAxisSpacing: 10,
-                                    childAspectRatio: 0.72,
-                                  ),
-                              itemCount: catalog.length,
-                              itemBuilder: (context, index) {
-                                final item = catalog[index];
-                                final portrait = portraitCache.putIfAbsent(
-                                  item.deity,
-                                  () => resolveDeityPortrait(
-                                    item.deity,
-                                    deities: deities,
-                                  ),
-                                );
-                                return _buildAartiCard(
-                                  item,
-                                  l10n,
-                                  localeCode,
-                                  portrait: portrait,
-                                );
-                              },
-                            ),
-                          );
-                        },
-                      ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                          child: DeityAartiRequestSection(
-                            key: const Key('home-request-deity-section'),
-                            lang: localeCode,
-                            source: 'home_bottom_section',
-                            inputKey: const Key('home-request-name-input'),
-                            submitKey: const Key('home-request-submit'),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
               ],
+              error: (err, stack) => [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Text(
+                      l10n.loadingError,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  ),
+                ),
+              ],
+              data: (catalog) => [
+                if (catalog.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _buildEmptyCatalog(l10n, localeCode),
+                  )
+                else ...[
+                  Builder(
+                    builder: (context) {
+                      final deities = ref.watch(allBhaktiDeitiesProvider);
+                      final portraitCache =
+                          <String, ({String asset, String url})>{};
+                      return SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                        sliver: SliverGrid.builder(
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 3,
+                                mainAxisSpacing: 10,
+                                crossAxisSpacing: 10,
+                                childAspectRatio: 0.72,
+                              ),
+                          itemCount: catalog.length,
+                          itemBuilder: (context, index) {
+                            final item = catalog[index];
+                            final portrait = portraitCache.putIfAbsent(
+                              item.deity,
+                              () => resolveDeityPortrait(
+                                item.deity,
+                                deities: deities,
+                              ),
+                            );
+                            return _buildAartiCard(
+                              item,
+                              l10n,
+                              localeCode,
+                              portrait: portrait,
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                      child: DeityAartiRequestSection(
+                        key: const Key('home-request-deity-section'),
+                        lang: localeCode,
+                        source: 'home_bottom_section',
+                        inputKey: const Key('home-request-name-input'),
+                        submitKey: const Key('home-request-submit'),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
-          ),
-        ],
+            SliverToBoxAdapter(child: SizedBox(height: bottom + 24)),
+          ],
+        ),
       ),
     );
   }
@@ -1507,10 +1208,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 _ => 'Don’t worry! We will add this aarti within 24 hours.',
               },
               textAlign: TextAlign.center,
-              style: AppFonts.mukta(
-                fontSize: 14,
-                color: MandirTheme.textMuted,
-              ),
+              style: AppFonts.mukta(fontSize: 14, color: MandirTheme.textMuted),
             ),
             const SizedBox(height: 18),
             ElevatedButton.icon(
@@ -1720,54 +1418,6 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
         ];
       },
       orElse: () => const [],
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  //  HOME APP BAR (Compact Om + BhaktiDhara + Notifications + Language bar)
-  // ═══════════════════════════════════════════════════════════════════════════
-  static const double _homeAppBarHeight = 56;
-
-  Widget _buildHomeAppBar(AppLocalizations l10n, String localeCode) {
-    return Container(
-      height: _homeAppBarHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: MandirTheme.backgroundCream,
-        border: Border(
-          bottom: BorderSide(
-            color: MandirTheme.goldenAccent.withValues(alpha: 0.45),
-            width: 1,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Image.asset(
-            'assets/decorations/om.webp',
-            height: 26,
-            width: 26,
-            cacheWidth: 96,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'भक्तिधारा',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppFonts.yatraOne(
-                fontSize: 20.5,
-                color: MandirTheme.secondaryMaroon,
-                height: 1.0,
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          const HomeNotificationsButton(compact: true),
-          const SizedBox(width: 6),
-          _buildLanguageDropdown(localeCode, l10n, compact: true),
-        ],
-      ),
     );
   }
 
@@ -3252,114 +2902,6 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
   // ═══════════════════════════════════════════════════════════════════════════
   //  LANGUAGE DROPDOWN & SELECTOR
   // ═══════════════════════════════════════════════════════════════════════════
-  Widget _buildLanguageDropdown(
-    String localeCode,
-    AppLocalizations l10n, {
-    bool compact = false,
-  }) {
-    final currentLocale = ref.watch(localeProvider);
-    final String labelPrefix = localeCode == 'en' ? 'Language' : 'भाषा';
-    final String currentLangName = switch (localeCode) {
-      'en' => 'English',
-      'hi' => 'हिंदी',
-      _ => 'मराठी',
-    };
-
-    return PopupMenuButton<Locale>(
-      tooltip: l10n.navLanguage,
-      onSelected: (Locale newLocale) {
-        selectAppLanguage(ref, newLocale);
-      },
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFD4AF37), width: 1.2),
-      ),
-      color: MandirTheme.surfaceWhite,
-      elevation: 6,
-      position: PopupMenuPosition.under,
-      itemBuilder: (context) => [
-        _buildLanguagePopupItem('हिंदी', const Locale('hi'), currentLocale),
-        _buildLanguagePopupItem('मराठी', const Locale('mr'), currentLocale),
-        _buildLanguagePopupItem('English', const Locale('en'), currentLocale),
-      ],
-      child: Container(
-        height: compact ? 34 : 38,
-        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFD4AF37), width: 1.3),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, 1.5),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.language,
-              size: compact ? 15 : 18,
-              color: MandirTheme.primarySaffron,
-            ),
-            SizedBox(width: compact ? 4 : 6),
-            Text(
-              '$labelPrefix: $currentLangName',
-              style: AppFonts.mukta(
-                fontSize: compact ? 13 : 15,
-                fontWeight: FontWeight.bold,
-                color: MandirTheme.secondaryMaroon,
-              ),
-            ),
-            SizedBox(width: compact ? 2 : 4),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: compact ? 18 : 20,
-              color: MandirTheme.primarySaffron,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  PopupMenuItem<Locale> _buildLanguagePopupItem(
-    String label,
-    Locale locale,
-    Locale currentLocale,
-  ) {
-    final isSelected = currentLocale.languageCode == locale.languageCode;
-    return PopupMenuItem<Locale>(
-      value: locale,
-      child: Row(
-        children: [
-          Icon(
-            isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-            color: isSelected
-                ? MandirTheme.primarySaffron
-                : MandirTheme.textMuted,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Text(
-            label,
-            style: AppFonts.mukta(
-              fontSize: 16,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-              color: isSelected
-                  ? MandirTheme.secondaryMaroon
-                  : MandirTheme.textDark,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ═══════════════════════════════════════════════════════════════════════════
   //  DEITY IMAGE ASSETS
   // ═══════════════════════════════════════════════════════════════════════════

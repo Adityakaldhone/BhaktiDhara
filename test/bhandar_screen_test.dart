@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nitya_aarti/core/design/glass_tab_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:nitya_aarti/l10n/app_localizations.dart';
 import 'package:nitya_aarti/presentation/providers/locale_provider.dart';
@@ -12,7 +13,6 @@ import 'package:nitya_aarti/presentation/screens/kundali_screen.dart';
 import 'package:nitya_aarti/presentation/screens/panchang_screen.dart';
 import 'package:nitya_aarti/presentation/screens/puja_book_screen.dart';
 import 'package:nitya_aarti/presentation/widgets/akhand_jyot_bar.dart';
-import 'package:nitya_aarti/presentation/widgets/nav_tab_icon.dart';
 import 'package:nitya_aarti/presentation/widgets/app_banner_ad.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -58,7 +58,7 @@ void main() {
 
   group('Bhandar Tab & Spotlight Sacred Grid Hub', () {
     testWidgets(
-      'Dashboard keeps Horoscope on 3rd tab, puts Bhandar on 4th tab without banner ad, and removes AkhandJyotBar from Home',
+      'Dashboard moves Bhandar into the Panchang and Granth tabs, with no ad in the tab bar',
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(360, 780));
         addTearDown(() async => await tester.binding.setSurfaceSize(null));
@@ -69,65 +69,59 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        // Home no longer shows AkhandJyotBar or NityaAartiShelf, and shows the Puja Vidhi card.
+        // Home is the Today screen: no AkhandJyotBar or NityaAartiShelf, and
+        // today's sadhana comes first.
         expect(find.byType(AkhandJyotBar), findsNothing);
         expect(find.byKey(const Key('home-akhand-jyot-bar')), findsNothing);
         expect(find.byKey(const Key('home-nitya-aarti-shelf')), findsNothing);
-        expect(find.byKey(const Key('home-puja-vidhi-card')), findsOneWidget);
+        expect(find.byKey(const Key('today-nitya-puja')), findsOneWidget);
 
-        // Tapping Home's Puja Vidhi card opens PujaBookScreen.
-        await tester.ensureVisible(
-          find.byKey(const Key('home-puja-vidhi-card')),
+        final bar = tester.widget<GlassTabBar>(find.byType(GlassTabBar));
+        expect(bar.items.map((i) => i.label), [
+          'आज',
+          'आरती',
+          'मंदिर',
+          'पंचांग',
+          'ग्रंथ',
+        ]);
+
+        // पंचांग: the almanac half of Bhandar.
+        await tester.tap(find.byKey(const Key('nav-tab-panchang')));
+        await _pumpFrames(tester, 600);
+        expect(find.byKey(const Key('panchang-tab')), findsOneWidget);
+        expect(find.byKey(const Key('hub-panchang-today')), findsOneWidget);
+        expect(find.byKey(const Key('hub-panchang-calendar')), findsOneWidget);
+        expect(
+          find.byKey(const Key('hub-panchang-kundali'), skipOffstage: false),
+          findsOneWidget,
         );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('home-puja-vidhi-card')));
+
+        // ग्रंथ: granths and puja vidhi; Puja Vidhi opens the Puja Book.
+        await tester.tap(find.byKey(const Key('nav-tab-granth')));
+        await _pumpFrames(tester, 600);
+        expect(find.byKey(const Key('granth-tab')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('hub-granth-puja-vidhi')));
         await tester.pumpAndSettle();
         expect(find.byType(PujaBookScreen), findsOneWidget);
         await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
         await tester.pumpAndSettle();
 
-        final navBar = tester.widget<BottomNavigationBar>(
-          find.byType(BottomNavigationBar),
-        );
-        expect((navBar.items[2].icon as NavTabIcon).label, 'राशिफल');
-        expect((navBar.items[3].icon as NavTabIcon).label, 'भंडार');
-
-        await tester.tap(find.text('भंडार'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-
-        expect(find.byKey(const Key('bhandar-screen')), findsOneWidget);
-        expect(find.text('भक्ति भंडार'), findsOneWidget);
-        expect(find.text('पूजा विधि, व्रत व आरती'), findsOneWidget);
-        expect(
-          find.byKey(const Key('bhandar-card-pooja-book')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const Key('bhandar-card-panchang'), skipOffstage: false),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(
-            const Key('bhandar-card-panchang-calendar'),
-            skipOffstage: false,
-          ),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const Key('bhandar-card-kundali'), skipOffstage: false),
-          findsOneWidget,
-        );
-
-        // Home is offstage now (IndexedStack), and Bhandar mounts NO banner ad
-        // inside Scaffold.bottomNavigationBar.
+        // The floating tab bar never carries a banner ad.
         final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-        final bottomBarWidgets = find.descendant(
-          of: find.byWidget(scaffold.bottomNavigationBar!),
-          matching: find.byType(AppBannerAd),
+        expect(
+          find.descendant(
+            of: find.byWidget(scaffold.bottomNavigationBar!),
+            matching: find.byType(AppBannerAd),
+          ),
+          findsNothing,
         );
-        expect(bottomBarWidgets, findsNothing);
 
+        // Unmount, then let delayed timers run out: the analytics flush the
+        // hub tap started (5 s, then a 5 s request timeout).
+        await tester.pumpWidget(const SizedBox.shrink());
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
         await _drainFonts(tester);
       },
     );

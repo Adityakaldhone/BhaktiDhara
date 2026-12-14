@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repositories/deity_affinity_repository.dart';
 import '../../domain/entities/bhakti_deity.dart';
-import '../../domain/entities/remote_devotional_catalog.dart';
 import '../../domain/logic/deity_affinity_ranker.dart';
 import '../../domain/logic/festival_featured_deities.dart';
 import '../../services/backend_service.dart';

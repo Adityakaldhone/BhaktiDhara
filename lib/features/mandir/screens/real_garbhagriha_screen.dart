@@ -1,3 +1,5 @@
+import '../../../domain/logic/nitya_puja.dart';
+import '../../../presentation/providers/today_providers.dart' show nityaPujaProvider;
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
@@ -42,15 +44,12 @@ import '../widgets/sanctum_lighting_engine.dart';
 
 /// Shown once: the aarti thali demo-sweeps a half circle so devotees learn it moves.
 const _kThaliCoachSeenKey = 'mandir_thali_coach_seen';
-const _kDailySevasDateKey = 'mandir_sevas_date';
-const _kDailySevasListKey = 'mandir_sevas_today';
+const _kDailySevasDateKey = kNityaSevasDateKey;
+const _kDailySevasListKey = kNityaSevasListKey;
 const _kNaivedyaOffsetKey = 'mandir_naivedya_offset';
 const _kJalOffsetKey = 'mandir_jal_offset';
 
-String _todayKey() {
-  final d = DateTime.now();
-  return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-}
+String _todayKey() => nityaDayKey(DateTime.now());
 
 String _t(String lang, {required String en, required String hi, required String mr}) => switch (lang) {
   'hi' => hi,
@@ -467,15 +466,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
   // Honour today's saved progress from versions that offered tilak.
   bool get _hasAdornedMurti => _dailySevas.any(const {'pushpanjali', 'jalabhishek', 'dugdhabhishek', 'tilak'}.contains);
 
-  int get _completedSankalpCount {
-    var count = 0;
-    if (_dailySevas.contains('ghee')) count++;
-    if (_hasAdornedMurti) count++;
-    if (_dailySevas.contains('ghanta') || _dailySevas.contains('shankh')) count++;
-    if (_dailySevas.contains('aarti')) count++;
-    if (_dailySevas.contains('naivedya')) count++;
-    return count;
-  }
+  int get _completedSankalpCount => nityaPujaCount(_dailySevas);
 
   Future<void> _recordDailySeva(String sevaKey) async {
     final added = _dailySevas.add(sevaKey);
@@ -483,6 +474,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kDailySevasDateKey, _todayKey());
     await prefs.setStringList(_kDailySevasListKey, _dailySevas.toList());
+    if (mounted) ref.read(nityaPujaProvider.notifier).set(_dailySevas);
     if (!_sankalpCelebratedToday && _completedSankalpCount >= 5 && mounted) {
       _sankalpCelebratedToday = true;
       _petals.trigger(count: 42);
@@ -596,6 +588,18 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
       );
     } catch (error, stack) {
       debugPrint('[PoojaShare] capture failed: $error\n$stack');
+      // Release builds have no console: record why, so failures on users'
+      // phones can be diagnosed.
+      BackendService.trackEvent(
+        'mandir_pooja_share_failed',
+        item: deity.key,
+        props: {
+          'stage': 'capture',
+          'reason': error is PoojaShareException
+              ? error.code
+              : error.runtimeType.toString(),
+        },
+      );
       if (mounted) setState(() => _sharePreparing = false);
       return _PoojaShareResult.failed;
     }

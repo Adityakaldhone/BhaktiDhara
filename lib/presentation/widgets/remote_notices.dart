@@ -1,3 +1,4 @@
+import '../../core/design/liquid_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nitya_aarti/core/theme/app_fonts.dart';
@@ -179,18 +180,77 @@ class _Banner extends StatelessWidget {
 
 /// Compact bell on the home header; opens the inbox sheet.
 class HomeNotificationsButton extends ConsumerWidget {
-  const HomeNotificationsButton({super.key, this.compact = false});
+  const HomeNotificationsButton({
+    super.key,
+    this.compact = false,
+    this.glass = false,
+  });
 
   final bool compact;
+
+  /// Draws the bell as a round Liquid Glass button (redesigned Today header).
+  final bool glass;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final count = ref.watch(homeInboxBadgeCountProvider);
     final lang = ref.watch(localeProvider).languageCode;
     final size = compact ? 36.0 : 40.0;
+    final message = _t(lang, en: 'Notifications', hi: 'सूचनाएं', mr: 'सूचना');
+
+    if (glass) {
+      return Tooltip(
+        message: message,
+        child: LiquidGlass(
+          kind: GlassKind.circle,
+          width: 52,
+          height: 52,
+          semanticsLabel: message,
+          onTap: () => showHomeNotificationsSheet(context, ref),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Icon(
+                count > 0
+                    ? Icons.notifications_rounded
+                    : Icons.notifications_none_rounded,
+                color: const Color(0xFF3E2723),
+                size: 25,
+              ),
+              if (count > 0)
+                Positioned(
+                  top: 7,
+                  right: 7,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 18),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFB3360E),
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: Colors.white, width: 1.4),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      count > 9 ? '9+' : '$count',
+                      style: AppFonts.mukta(
+                        fontSize: 11,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Tooltip(
-      message: _t(lang, en: 'Notifications', hi: 'सूचनाएं', mr: 'सूचना'),
+      message: message,
       child: Material(
         color: MandirTheme.surfaceWhite,
         shape: const CircleBorder(),

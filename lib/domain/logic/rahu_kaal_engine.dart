@@ -8,7 +8,8 @@ class RahuKaalEngine {
   /// Rahu Kaal slot number (1–8) for each weekday.
   /// Index: 0=Sunday, 1=Monday, ... 6=Saturday.
   /// Slot 1 = first 1/8 of daytime from sunrise.
-  static const List<int> rahuSlot = [4, 2, 7, 5, 6, 3, 8];
+  /// Sun 8, Mon 2, Tue 7, Wed 5, Thu 6, Fri 4, Sat 3.
+  static const List<int> rahuSlot = [8, 2, 7, 5, 6, 4, 3];
 
   /// Gulika Kaal slot number (1–8) for each weekday.
   static const List<int> gulikaSlot = [7, 6, 5, 4, 3, 2, 1];

@@ -11,6 +11,7 @@ import 'l10n/app_localizations.dart';
 
 import 'core/theme/theme.dart';
 import 'domain/entities/panchang_city.dart';
+import 'presentation/providers/display_prefs_provider.dart';
 import 'presentation/providers/ads_provider.dart';
 import 'presentation/providers/locale_provider.dart';
 import 'presentation/providers/panchang_provider.dart';
@@ -217,6 +218,8 @@ class _NityaAartiAppState extends ConsumerState<NityaAartiApp>
     ref.listen(selectedRashiProvider, (_, _) => _syncPushTopics());
     ref.listen(morningReminderEnabledProvider, (_, _) => _syncPushTopics());
 
+    final textScale = ref.watch(textScaleProvider);
+
     return MaterialApp(
       title: 'BhaktiDhara: Aarti & Chalisa',
       debugShowCheckedModeBanner: false,
@@ -235,14 +238,25 @@ class _NityaAartiAppState extends ConsumerState<NityaAartiApp>
         Locale('hi'), // Hindi
         Locale('mr'), // Marathi
       ],
-      builder: (context, child) => ForceUpdateGate(
-        child: kEnableBhaktiAi
-            ? BhaktiWakeHost(
-                navigator: PushNotificationService.navigatorKey,
-                child: child!,
-              )
-            : child!,
-      ),
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        // The text size chosen in Settings multiplies the phone's own size.
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: TextScaler.linear(
+              media.textScaler.scale(1) * textScale,
+            ),
+          ),
+          child: ForceUpdateGate(
+            child: kEnableBhaktiAi
+                ? BhaktiWakeHost(
+                    navigator: PushNotificationService.navigatorKey,
+                    child: child!,
+                  )
+                : child!,
+          ),
+        );
+      },
       home: const _StartupGate(),
     );
   }
