@@ -52,6 +52,23 @@ void main() {
     );
   });
 
+  test('the tab bar glass is clear, like the Dock, with a graded lens', () {
+    final dock = GlassStyle.of(GlassKind.dock, GlassTone.warm);
+    final bar = GlassStyle.of(GlassKind.bar, GlassTone.warm);
+    expect(dock.blur, lessThan(1));
+    expect(dock.tintTop.a, lessThan(bar.tintTop.a));
+    expect(dock.lensBand, greaterThan(bar.lensBand));
+    // A smooth bend: enough rings that each step is under 2 px.
+    expect(dock.lensDepth, isNotNull);
+    expect(dock.lensDepth! / dock.lensRings, lessThan(2));
+    expect(bar.lensDepth, isNull);
+    // The round header buttons use the same clear glass, with a smaller lens.
+    final button = GlassStyle.of(GlassKind.dockButton, GlassTone.warm);
+    expect(button.blur, lessThan(1));
+    expect(button.tintTop, dock.tintTop);
+    expect(button.lensDepth!, lessThan(dock.lensDepth!));
+  });
+
   testWidgets('pressing glass swells it with a spring, then it settles', (
     tester,
   ) async {

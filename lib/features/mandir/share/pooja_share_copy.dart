@@ -84,6 +84,12 @@ class PoojaShareCopy {
     mr: 'चित्र तयार झाले नाही. तुमची पूजा तशीच आहे.',
   );
 
+  String get artworkLoading => _t(
+    en: 'The deity picture is still loading. Check your internet and try again.',
+    hi: 'देवता का चित्र अभी आ रहा है। इंटरनेट देखें और फिर कोशिश करें।',
+    mr: 'देवाचे चित्र अजून येत आहे. इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.',
+  );
+
   String get retry => _t(en: 'Try again', hi: 'फिर कोशिश करें', mr: 'पुन्हा प्रयत्न करा');
 
   String get close => _t(en: 'Close', hi: 'बंद करें', mr: 'बंद करा');

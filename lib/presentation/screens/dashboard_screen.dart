@@ -49,6 +49,10 @@ import '../providers/granth_providers.dart';
 enum _DashTab { home, aarti, mandir, panchang, granth }
 
 /// Screen 1 — BhaktiDhara Dashboard (pixel-perfect match to UI mockup)
+/// Space below a tab's last row so it can scroll clear of the floating tab
+/// bar: the bar, the gap under it, and some air above it.
+const double _tabBarClearance = GlassTabBar.height + 16 + 24;
+
 class MandirDashboardScreen extends ConsumerStatefulWidget {
   const MandirDashboardScreen({
     super.key,
@@ -651,17 +655,48 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
             : null,
 
         // ── Floating Liquid Glass tab bar ─────────────────────────────────
-        bottomNavigationBar: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.only(bottom: 10),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-            child: GlassTabBar(
-              selected: navIndex,
-              onSelect: (index) => _selectTab(tabs[index]),
-              items: [for (final tab in tabs) _tabItem(tab, l10n, localeCode)],
+        bottomNavigationBar: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Soft scroll edge: content fades as it goes under the clear
+            // bar, so text behind never fights the tab labels.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: -44,
+              bottom: 0,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        BhaktiColors.ground.withValues(alpha: 0),
+                        BhaktiColors.ground.withValues(alpha: .6),
+                        BhaktiColors.ground.withValues(alpha: .6),
+                      ],
+                      stops: const [0, .42, 1],
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.only(bottom: 10),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                child: GlassTabBar(
+                  selected: navIndex,
+                  onSelect: (index) => _selectTab(tabs[index]),
+                  items: [
+                    for (final tab in tabs) _tabItem(tab, l10n, localeCode),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -756,7 +791,7 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 const SizedBox(width: 10),
                 LiquidGlass(
                   key: const Key('today-settings'),
-                  kind: GlassKind.circle,
+                  kind: GlassKind.dockButton,
                   width: 52,
                   height: 52,
                   semanticsLabel: localeCode == 'en'
@@ -796,7 +831,9 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                       ),
                     ),
                   ),
-                  SliverToBoxAdapter(child: SizedBox(height: bottom + 24)),
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: bottom + _tabBarClearance),
+                  ),
                 ],
               ),
             ),
@@ -949,7 +986,9 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
                 ],
               ],
             ),
-            SliverToBoxAdapter(child: SizedBox(height: bottom + 24)),
+            SliverToBoxAdapter(
+              child: SizedBox(height: bottom + _tabBarClearance),
+            ),
           ],
         ),
       ),

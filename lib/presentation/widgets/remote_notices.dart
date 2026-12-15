@@ -202,7 +202,7 @@ class HomeNotificationsButton extends ConsumerWidget {
       return Tooltip(
         message: message,
         child: LiquidGlass(
-          kind: GlassKind.circle,
+          kind: GlassKind.dockButton,
           width: 52,
           height: 52,
           semanticsLabel: message,

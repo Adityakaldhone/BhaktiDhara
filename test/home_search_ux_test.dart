@@ -73,7 +73,7 @@ void main() {
       await tester.pump();
 
       // Today opens first; search lives on the Aarti tab.
-      expect(find.byKey(const Key('today-nitya-puja')), findsOneWidget);
+      expect(find.byKey(const Key('today-shortcut-puja-vidhi')), findsOneWidget);
       await tester.tap(find.byKey(const Key('nav-tab-aarti')));
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 100));

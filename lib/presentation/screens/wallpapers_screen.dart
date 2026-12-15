@@ -18,6 +18,7 @@ import '../providers/bhakti_darshan_providers.dart';
 import '../providers/locale_provider.dart';
 import '../providers/media_feed_providers.dart';
 import '../providers/ads_provider.dart';
+import '../../core/image_decode.dart';
 
 String _t(String lang, {required String en, required String hi, required String mr}) => switch (lang) {
   'en' => en,
@@ -342,11 +343,14 @@ class _WallpaperViewerScreenState extends ConsumerState<WallpaperViewerScreen> {
               onPageChanged: (i) => setState(() => _index = i),
               itemBuilder: (context, i) {
                 final w = widget.wallpapers[i];
+                // Thumbnails reuse the grid's 360 px decode.
+                final thumb = CachedNetworkImage(imageUrl: w.thumbUrl, fit: BoxFit.cover, memCacheWidth: 360);
                 return CachedNetworkImage(
                   imageUrl: w.hdUrl,
                   fit: BoxFit.cover,
-                  placeholder: (_, _) => CachedNetworkImage(imageUrl: w.thumbUrl, fit: BoxFit.cover),
-                  errorWidget: (_, _, _) => CachedNetworkImage(imageUrl: w.thumbUrl, fit: BoxFit.cover),
+                  memCacheWidth: screenDecodeWidth(context),
+                  placeholder: (_, _) => thumb,
+                  errorWidget: (_, _, _) => thumb,
                 );
               },
             ),

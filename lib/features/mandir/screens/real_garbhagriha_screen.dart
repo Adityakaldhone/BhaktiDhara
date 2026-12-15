@@ -4,7 +4,6 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +13,7 @@ import 'package:nitya_aarti/core/theme/app_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../../core/device_tier.dart';
 import '../../../core/theme/motion.dart';
 import '../../../domain/entities/bhakti_deity.dart';
 import '../widgets/mandir_murti.dart';
@@ -290,6 +290,9 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
   bool _shareOpen = false;
   bool _sharePreparing = false;
   bool _deityArtReady = false;
+
+  /// Why the last share capture failed, to pick the retry dialog's wording.
+  String? _lastShareFailure;
   String _artworkDeityKey = '';
   final _shrineCaptureKey = GlobalKey(debugLabel: 'pooja-shrine');
   double _bellLeftAmp = 0;
@@ -510,9 +513,9 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
   Future<void> _ensureDeityArtwork() async {
     if (!mounted) throw const PoojaShareException('shrine-not-ready');
     final deity = ref.read(jyotDeityProvider);
-    final url = deity.imageUrl.trim();
+    // The murti loads its own (resized) picture; precaching the full-size
+    // remote image here only doubled the download and memory.
     final providers = <ImageProvider>[
-      if (url.isNotEmpty) CachedNetworkImageProvider(url),
       AssetImage(deity.imageAsset),
       const AssetImage(MandirAssets.trilokSanctum),
       const AssetImage(MandirAssets.prabhavaliArch),
@@ -529,8 +532,10 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
         } catch (_) {}
       }),
     );
-    for (var i = 0; i < 90 && mounted && !_deityArtReady; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 32));
+    // On a slow connection a deity's picture can take several seconds the
+    // first time; the "preparing" spinner stays up meanwhile.
+    for (var i = 0; i < 200 && mounted && !_deityArtReady; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     if (!mounted || !_deityArtReady) {
       throw const PoojaShareException('artwork-not-ready');
@@ -545,6 +550,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
       while (mounted) {
         final result = await _presentPoojaShare();
         if (result != _PoojaShareResult.failed || !mounted) break;
+        final artworkLoading = _lastShareFailure == 'artwork-not-ready';
         final retry = await showDialog<bool>(
           context: context,
           builder: (dialogContext) {
@@ -552,7 +558,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
             return AlertDialog(
               backgroundColor: const Color(0xFFFCF6E8),
               content: Text(
-                copy.captureFailed,
+                artworkLoading ? copy.artworkLoading : copy.captureFailed,
                 style: AppFonts.mukta(fontSize: 17, height: 1.35, color: const Color(0xFF3E2723)),
               ),
               actions: [
@@ -582,11 +588,14 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     Uint8List shrine;
     try {
       await WidgetsBinding.instance.endOfFrame;
+      _lastShareFailure = null;
       shrine = await PoojaShareRenderer.captureShrine(
         _shrineCaptureKey,
         ensureReady: _ensureDeityArtwork,
+        lowMemory: DeviceTier.current.isLowEnd,
       );
     } catch (error, stack) {
+      _lastShareFailure = error is PoojaShareException ? error.code : 'error';
       debugPrint('[PoojaShare] capture failed: $error\n$stack');
       // Release builds have no console: record why, so failures on users'
       // phones can be diagnosed.
@@ -598,6 +607,7 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
           'reason': error is PoojaShareException
               ? error.code
               : error.runtimeType.toString(),
+          'low_end': DeviceTier.current.isLowEnd,
         },
       );
       if (mounted) setState(() => _sharePreparing = false);

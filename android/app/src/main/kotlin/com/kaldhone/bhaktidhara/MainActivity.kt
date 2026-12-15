@@ -1,6 +1,7 @@
 package com.kaldhone.bhaktidhara
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
@@ -47,6 +48,29 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+
+    // Device facts for Dart's DeviceTier, read before the first frame without a
+    // platform channel: old, small or 32-bit phones get lighter visuals and
+    // skip session recording.
+    override fun getDartEntrypointArgs(): List<String> {
+        val args = mutableListOf("sdk=${Build.VERSION.SDK_INT}")
+        try {
+            val am = getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            if (am != null) {
+                val info = ActivityManager.MemoryInfo()
+                am.getMemoryInfo(info)
+                args += "ram_mb=${info.totalMem / (1024 * 1024)}"
+                args += "low_ram=${am.isLowRamDevice}"
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                args += "is64=${android.os.Process.is64Bit()}"
+            } else {
+                args += "is64=false"
+            }
+        } catch (_: Throwable) {
+        }
+        return super.getDartEntrypointArgs()?.plus(args) ?: args
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

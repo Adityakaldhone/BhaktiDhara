@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/analytics/analytics_service.dart';
 import 'core/analytics/clarity_service.dart';
+import 'core/device_tier.dart';
 import 'core/theme/theme.dart';
+import 'domain/entities/app_remote_config.dart';
 import 'domain/entities/panchang_city.dart';
 import 'l10n/app_localizations.dart';
 import 'presentation/providers/horoscope_provider.dart';
@@ -26,8 +28,9 @@ import 'services/push_notification_service.dart';
 
 /// Entry point for the standalone "Sampurna Panchang & Rashifal" app.
 /// Package: com.kaldhone.panchang
-void main() {
+void main([List<String> args = const []]) {
   WidgetsFlutterBinding.ensureInitialized();
+  DeviceTier.init(args);
   AnalyticsService.init();
 
   runApp(
@@ -78,6 +81,13 @@ class _SampurnaPanchangAppState extends ConsumerState<SampurnaPanchangApp>
         locale: resolveStartupLocale(userLang).languageCode,
       );
       BackendService.getAnonymousDeviceId().then(ClarityService.setUserId);
+      ClarityService.setRemoteEnabled(
+        ref.read(remoteConfigProvider).isEnabled(AppRemoteConfig.sessionReplay),
+      );
+      ref.listenManual<bool>(
+        remoteConfigProvider.select((c) => c.isEnabled(AppRemoteConfig.sessionReplay)),
+        (_, on) => ClarityService.setRemoteEnabled(on),
+      );
       AnalyticsService.logAppLaunch();
       BackendService.syncAppInstanceId(trigger: 'panchang_app_launch');
 
@@ -90,10 +100,14 @@ class _SampurnaPanchangAppState extends ConsumerState<SampurnaPanchangApp>
       await PushNotificationService.init();
       if (!mounted) return;
       _syncPushTopics();
-      PanchangReminderService.reapply(
-        lang: ref.read(localeProvider).languageCode,
-        city: ref.read(selectedPanchangCityProvider),
-      );
+      // Each reminder call runs on Android's main thread; see main.dart.
+      Future.delayed(DeviceTier.current.startupUpkeepDelay, () {
+        if (!mounted) return;
+        PanchangReminderService.reapplyIfChanged(
+          lang: ref.read(localeProvider).languageCode,
+          city: ref.read(selectedPanchangCityProvider),
+        );
+      });
       PushNotificationService.onPermissionGranted = () {
         if (!mounted) return;
         PanchangReminderService.reapply(

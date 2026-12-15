@@ -12,6 +12,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/analytics/analytics_service.dart';
+import '../core/background_work.dart';
 import '../domain/entities/app_remote_config.dart';
 import '../domain/entities/horoscope.dart';
 import '../domain/entities/panchang.dart';
@@ -471,38 +472,11 @@ class BackendService {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_remoteCatalogKey);
       if (raw == null || raw.isEmpty) return;
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) return;
-      final map = Map<String, dynamic>.from(decoded);
-      final aartis = map['aartis'];
-      if (aartis is! List) return;
-      var changed = false;
-      final kept = <Object?>[];
-      for (final entry in aartis) {
-        if (entry is! Map) {
-          kept.add(entry);
-          continue;
-        }
-        final item = AartiItem.fromJson(Map<String, dynamic>.from(entry));
-        final verdict = policy.verdictForItem(item);
-        if (!verdict.pageAvailable) {
-          changed = true;
-          continue;
-        }
-        var gated = policy.gateItem(item);
-        if (!verdict.offlineAllowed && gated.lyrics.isNotEmpty) {
-          gated = gated.copyWithRights(lyrics: const [], lyricsWithheld: true);
-        }
-        if (identical(gated, item)) {
-          kept.add(entry);
-        } else {
-          changed = true;
-          kept.add(gated.toJson());
-        }
-      }
-      if (!changed) return;
-      map['aartis'] = kept;
-      await prefs.setString(_remoteCatalogKey, jsonEncode(map));
+      // Parsing and hashing every cached aarti stalls the UI thread at
+      // launch, so the pure part runs on a background isolate.
+      final scrubbed = await offUiThread(scrubCatalogJson, (raw, policy));
+      if (scrubbed == null) return;
+      await prefs.setString(_remoteCatalogKey, scrubbed);
       // Forces a full refetch instead of a 304 against the scrubbed copy.
       await prefs.remove(_remoteCatalogEtagKey);
     } catch (_) {}
@@ -708,7 +682,9 @@ class BackendService {
         final prefs = await SharedPreferences.getInstance();
         final raw = prefs.getString(_remoteCatalogKey);
         if (raw != null && raw.isNotEmpty) {
-          final decoded = jsonDecode(raw);
+          // A large catalog takes tens of ms to parse on a fast phone and far
+          // longer on old ones, so it is parsed off the UI thread.
+          final Object? decoded = await offUiThread<String, Object?>(jsonDecode, raw);
           if (decoded is Map) {
             remoteCatalog = RemoteDevotionalCatalog.fromJson(
               Map<String, dynamic>.from(decoded),
@@ -1041,4 +1017,44 @@ class BackendService {
     }
     return null;
   }
+}
+
+/// The cached catalog JSON [args].$1 with text the rights policy [args].$2
+/// withholds (or does not clear for offline use) removed, or null when
+/// nothing changes. Pure, so it can run on a background isolate.
+@visibleForTesting
+String? scrubCatalogJson((String, ContentRightsPolicy) args) {
+  final (raw, policy) = args;
+  final decoded = jsonDecode(raw);
+  if (decoded is! Map) return null;
+  final map = Map<String, dynamic>.from(decoded);
+  final aartis = map['aartis'];
+  if (aartis is! List) return null;
+  var changed = false;
+  final kept = <Object?>[];
+  for (final entry in aartis) {
+    if (entry is! Map) {
+      kept.add(entry);
+      continue;
+    }
+    final item = AartiItem.fromJson(Map<String, dynamic>.from(entry));
+    final verdict = policy.verdictForItem(item);
+    if (!verdict.pageAvailable) {
+      changed = true;
+      continue;
+    }
+    var gated = policy.gateItem(item);
+    if (!verdict.offlineAllowed && gated.lyrics.isNotEmpty) {
+      gated = gated.copyWithRights(lyrics: const [], lyricsWithheld: true);
+    }
+    if (identical(gated, item)) {
+      kept.add(entry);
+    } else {
+      changed = true;
+      kept.add(gated.toJson());
+    }
+  }
+  if (!changed) return null;
+  map['aartis'] = kept;
+  return jsonEncode(map);
 }

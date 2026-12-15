@@ -45,6 +45,43 @@ String originalDigestOf(List<LyricStanza> lyrics) {
   );
 }
 
+/// Fills the digest caches for [lists] in one batch, hashing with [run]
+/// (a background isolate in the app), so the first rights check on a large
+/// catalog doesn't hash every lyric on the UI thread.
+Future<void> warmLyricDigests(
+  Iterable<List<LyricStanza>> lists,
+  Future<List<List<String>>> Function(
+    List<List<String>> Function(List<List<List<String>>>) fn,
+    List<List<List<String>>> input,
+  ) run,
+) async {
+  final pending = [
+    for (final l in lists)
+      if (l.isNotEmpty && (_originalDigestCache[l] == null || _romanDigestCache[l] == null)) l,
+  ];
+  if (pending.isEmpty) return;
+  final input = [
+    for (final l in pending)
+      [
+        [for (final s in l) s.devanagari],
+        [for (final s in l) s.transliteration],
+      ],
+  ];
+  try {
+    final digests = await run(_digestBatch, input);
+    for (var i = 0; i < pending.length; i++) {
+      _originalDigestCache[pending[i]] ??= digests[i][0];
+      _romanDigestCache[pending[i]] ??= digests[i][1];
+    }
+  } catch (_) {
+    // The lazy per-item path computes anything left uncached.
+  }
+}
+
+List<List<String>> _digestBatch(List<List<List<String>>> pages) => [
+  for (final p in pages) [lyricPageDigest(p[0]), lyricPageDigest(p[1])],
+];
+
 /// Digest of the Roman (transliteration) text of [lyrics], cached per list.
 String romanDigestOf(List<LyricStanza> lyrics) {
   if (lyrics.isEmpty) return '';

@@ -21,6 +21,10 @@ class GlassTabItem {
 
 /// The floating Liquid Glass tab bar from the redesign canvas.
 ///
+/// Clear glass, like the macOS Dock: the screen shows through and bends
+/// at the rim. Labels and icons carry a soft halo so they stay readable
+/// over any content.
+///
 /// The selected tab sits under a smaller glass "droplet". Changing tabs
 /// slides the droplet with a spring, stretching it sideways as it moves.
 /// Dragging along the bar carries the droplet under the finger; letting go
@@ -157,9 +161,10 @@ class _GlassTabBarState extends State<GlassTabBar>
     final dark = widget.dark;
     final accent = dark ? const Color(0xFFFFB27A) : const Color(0xFFB3360E);
     final idle = dark ? const Color(0xFFF5EDE3) : const Color(0xFF4A3B33);
+    final halo = _halo(dark);
 
     return LiquidGlass(
-      kind: GlassKind.bar,
+      kind: GlassKind.dock,
       tone: dark ? GlassTone.dark : GlassTone.warm,
       swell: false,
       height: GlassTabBar.height,
@@ -212,6 +217,7 @@ class _GlassTabBarState extends State<GlassTabBar>
                             item: widget.items[i],
                             active: i == widget.selected,
                             color: i == widget.selected ? accent : idle,
+                            halo: halo,
                           ),
                         ),
                     ],
@@ -224,6 +230,15 @@ class _GlassTabBarState extends State<GlassTabBar>
       ),
     );
   }
+}
+
+/// Vibrancy for labels on clear glass: a soft glow in the opposite tone.
+List<Shadow> _halo(bool dark) {
+  final c = dark ? const Color(0xE60A0818) : const Color(0xF2FFFBF4);
+  return [
+    Shadow(color: c, blurRadius: 2),
+    Shadow(color: c.withValues(alpha: c.a * .9), blurRadius: 9),
+  ];
 }
 
 class _Droplet extends StatelessWidget {
@@ -241,12 +256,14 @@ class _Droplet extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: dark
               ? [
-                  Colors.white.withValues(alpha: .26),
-                  Colors.white.withValues(alpha: .08),
+                  Colors.white.withValues(alpha: .40),
+                  Colors.white.withValues(alpha: .24),
                 ]
               : [
-                  Colors.white.withValues(alpha: .86),
-                  Colors.white.withValues(alpha: .5),
+                  // Nearly solid, so the selected tab stands out even when
+                  // busy content passes under the clear bar.
+                  Colors.white.withValues(alpha: .90),
+                  const Color(0xBDFFF8EE),
                 ],
         ),
         border: Border.all(
@@ -255,7 +272,7 @@ class _Droplet extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: dark ? const Color(0x73000000) : const Color(0x385C2814),
+            color: dark ? const Color(0x73000000) : const Color(0x4D5C2814),
             offset: const Offset(0, 4),
             blurRadius: 12,
             spreadRadius: -4,
@@ -267,11 +284,17 @@ class _Droplet extends StatelessWidget {
 }
 
 class _Tab extends StatelessWidget {
-  const _Tab({required this.item, required this.active, required this.color});
+  const _Tab({
+    required this.item,
+    required this.active,
+    required this.color,
+    required this.halo,
+  });
 
   final GlassTabItem item;
   final bool active;
   final Color color;
+  final List<Shadow> halo;
 
   @override
   Widget build(BuildContext context) {
@@ -292,6 +315,7 @@ class _Tab extends StatelessWidget {
               active ? item.activeIcon : item.icon,
               size: 26,
               color: color,
+              shadows: halo,
             ),
           ),
           const SizedBox(height: 2),
@@ -305,7 +329,7 @@ class _Tab extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 color: color,
                 height: 1.1,
-              ),
+              ).copyWith(shadows: halo),
             ),
           ),
         ],

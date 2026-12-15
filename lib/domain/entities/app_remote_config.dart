@@ -29,6 +29,10 @@ class AppRemoteConfig {
   /// Off unless the server sends it explicitly (see [showFestivePopup]).
   static const festiveOfferPopup = 'festive_offer_popup';
 
+  /// Microsoft Clarity session recording. On unless the server sends false,
+  /// so it can be switched off in production without an app update.
+  static const sessionReplay = 'session_replay';
+
   final String minSupportedVersion;
   final String latestVersion;
   final String updateUrl;

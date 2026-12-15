@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -15,7 +16,7 @@ import '../../presentation/providers/display_prefs_provider.dart';
 ///  1. a soft drop shadow, drawn outside the shape only
 ///  2. the backdrop, strongly blurred, brightened and made more vivid
 ///  3. a lens along the inner edge: the backdrop there is magnified a little
-///     more in two steps, so content bends as it meets the rim
+///     more toward the rim, so content bends as it meets the edge
 ///  4. an almost clear tint (glass, not frosting)
 ///  5. depth: a faint shade just inside the rim and light pooled at the top
 ///  6. a thick specular rim, brightest at the top-left and bottom-right
@@ -27,7 +28,12 @@ import '../../presentation/providers/display_prefs_provider.dart';
 ///
 /// "साधे दिसणे" (simple display) in Settings, and the system high-contrast
 /// setting, turn the see-through layers off and keep a solid surface.
-enum GlassKind { pill, circle, bar, panel, sheet }
+///
+/// [GlassKind.dock] is the clear glass of the macOS Dock and the iOS tab bar:
+/// almost no tint and no frost, and a wide lens that bends the content behind
+/// across the whole bar, strongest at the rim. [GlassKind.dockButton] is the
+/// same clear glass as a round button, with a lens sized for it.
+enum GlassKind { pill, circle, bar, dock, dockButton, panel, sheet }
 
 enum GlassTone { light, warm, dark, clear }
 
@@ -49,6 +55,8 @@ class GlassStyle {
     required this.glow,
     required this.lensBand,
     required this.lensZoom,
+    this.lensDepth,
+    this.lensRings = 8,
     required this.shadows,
     required this.solid,
   });
@@ -71,6 +79,14 @@ class GlassStyle {
   /// Width of the lens band along the edge, and how much it magnifies.
   final double lensBand;
   final double lensZoom;
+
+  /// For clear glass: how far (in px) the lens pulls the backdrop in at the
+  /// rim. The pull fades smoothly to nothing across [lensBand], drawn as
+  /// [lensRings] thin rings so no step between them is large enough to see.
+  /// When set, it replaces [lensZoom] with a bend of the same size all
+  /// around the shape.
+  final double? lensDepth;
+  final int lensRings;
   final List<BoxShadow> shadows;
 
   /// The surface used when glass is turned off.
@@ -85,6 +101,7 @@ class GlassStyle {
     final blur = switch (kind) {
       GlassKind.pill || GlassKind.circle => clear ? 6.0 : 10.0,
       GlassKind.bar => 12.0,
+      GlassKind.dock || GlassKind.dockButton => .6,
       GlassKind.panel => 18.0,
       GlassKind.sheet => 26.0,
     };
@@ -92,7 +109,13 @@ class GlassStyle {
     // Clear glass, as in macOS Control Center. Sheets carry text, so they
     // stay milkier for reading.
     late Color t1, t2;
-    if (dark) {
+    final dockButton = kind == GlassKind.dockButton;
+    final dock = kind == GlassKind.dock || dockButton;
+    if (dock) {
+      (t1, t2) = dark
+          ? (const Color(0x29201814), const Color(0x0F140E0A))
+          : (w(.08), w(.02));
+    } else if (dark) {
       (t1, t2) = kind == GlassKind.sheet
           ? (const Color(0xC71E1814), const Color(0xB8150F0C))
           : (const Color(0x52281E18), const Color(0x3D140E0A));
@@ -117,22 +140,30 @@ class GlassStyle {
       tintTop: t1,
       tintBottom: t2,
       blur: blur,
-      saturation: dark ? 1.6 : 1.8,
-      brightness: dark ? .9 : 1.08,
-      rimBright: dark ? w(.55) : w(.95),
-      rimDim: dark ? w(.08) : w(.22),
-      rimWidth: big ? 1.6 : 1.4,
+      // The header buttons sit on the plain cream ground: boosting it only
+      // tints them lime, so they show it as it is.
+      saturation: dockButton ? 1.0 : (dock ? 1.3 : (dark ? 1.6 : 1.8)),
+      brightness: dockButton
+          ? 1.0
+          : (dock ? (dark ? .97 : 1.04) : (dark ? .9 : 1.08)),
+      rimBright: dark ? w(dock ? .85 : .55) : w(dock ? 1 : .95),
+      rimDim: dark ? w(dock ? .2 : .08) : w(dock ? .34 : .22),
+      rimWidth: dock ? (dockButton ? 1.5 : 1.8) : (big ? 1.6 : 1.4),
       shade: dark
-          ? Colors.black.withValues(alpha: .18)
-          : const Color(0x14301A0A),
-      glow: dark ? w(.10) : w(clear ? .25 : .45),
+          ? Colors.black.withValues(alpha: dock ? .12 : .18)
+          : Color(dock ? 0x0D301A0A : 0x14301A0A),
+      glow: dark ? w(.10) : w(dock ? .32 : (clear ? .25 : .45)),
       lensBand: switch (kind) {
         GlassKind.circle => 7,
         GlassKind.pill => 8,
         GlassKind.bar => 10,
+        GlassKind.dock => 24,
+        GlassKind.dockButton => 13,
         GlassKind.panel || GlassKind.sheet => 12,
       },
       lensZoom: kind == GlassKind.sheet ? 1.04 : 1.10,
+      lensDepth: dock ? (dockButton ? 6 : 12) : null,
+      lensRings: dockButton ? 6 : 8,
       shadows: dark
           ? const [
               BoxShadow(
@@ -169,6 +200,8 @@ class GlassStyle {
       r * (1 - s) * l, g * (1 - s) * l, (b * (1 - s) + s) * l, 0, 0, //
       0, 0, 0, 1, 0, //
     ];
+    // Clear glass is barely blurred at all: skip the blur pass.
+    if (blur < .3) return ui.ColorFilter.matrix(matrix);
     return ui.ImageFilter.compose(
       outer: ui.ColorFilter.matrix(matrix),
       inner: ui.ImageFilter.blur(
@@ -282,6 +315,8 @@ class _LiquidGlassState extends ConsumerState<LiquidGlass>
           radius: radius,
           band: style.lensBand,
           zoom: style.lensZoom,
+          depth: style.lensDepth,
+          rings: style.lensRings,
           child: surface,
         ),
       );
@@ -328,33 +363,52 @@ class _LiquidGlassState extends ConsumerState<LiquidGlass>
   }
 }
 
-/// The lens: two rings along the inner edge, each showing the (already
-/// blurred) backdrop magnified about the glass's centre, more at the rim.
+/// The lens: rings along the inner edge, each showing the (already blurred)
+/// backdrop magnified about the glass's centre, more toward the rim.
+///
+/// By default there are two rings and the zoom is the same on both axes.
+/// With [depth] (clear glass) the pull follows a smooth curve, strongest at
+/// the rim, over [rings] rings that are thinnest where the curve is steepest,
+/// so each step between rings is the same small size. Each ring is scaled
+/// separately on each axis so the backdrop shifts inward by the same
+/// distance at every edge: a long bar bends as much at its top as at its ends.
 class _EdgeLens extends SingleChildRenderObjectWidget {
   const _EdgeLens({
     required this.radius,
     required this.band,
     required this.zoom,
+    this.depth,
+    this.rings = 8,
     required super.child,
   });
 
   final BorderRadius radius;
   final double band;
   final double zoom;
+  final double? depth;
+  final int rings;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderEdgeLens(radius, band, zoom);
+      _RenderEdgeLens(radius, band, zoom, depth, rings);
 
   @override
   void updateRenderObject(BuildContext context, _RenderEdgeLens r) => r
     ..radius = radius
     ..band = band
-    ..zoom = zoom;
+    ..zoom = zoom
+    ..depth = depth
+    ..rings = rings;
 }
 
 class _RenderEdgeLens extends RenderProxyBox {
-  _RenderEdgeLens(this._radius, this._band, this._zoom);
+  _RenderEdgeLens(
+    this._radius,
+    this._band,
+    this._zoom,
+    this._depth,
+    this._ringCount,
+  );
 
   BorderRadius _radius;
   set radius(BorderRadius v) {
@@ -377,27 +431,41 @@ class _RenderEdgeLens extends RenderProxyBox {
     markNeedsPaint();
   }
 
-  final _outer = LayerHandle<BackdropFilterLayer>();
-  final _inner = LayerHandle<BackdropFilterLayer>();
-  final _outerClip = LayerHandle<ClipPathLayer>();
-  final _innerClip = LayerHandle<ClipPathLayer>();
+  double? _depth;
+  set depth(double? v) {
+    if (v == _depth) return;
+    _depth = v;
+    markNeedsPaint();
+  }
+
+  int _ringCount;
+  set rings(int v) {
+    if (v == _ringCount) return;
+    _ringCount = v;
+    markNeedsPaint();
+  }
+
+  final _lenses = <LayerHandle<BackdropFilterLayer>>[];
+  final _clips = <LayerHandle<ClipPathLayer>>[];
 
   @override
   bool get alwaysNeedsCompositing => true;
 
   @override
   void dispose() {
-    _outer.layer = null;
-    _inner.layer = null;
-    _outerClip.layer = null;
-    _innerClip.layer = null;
+    for (final h in _lenses) {
+      h.layer = null;
+    }
+    for (final h in _clips) {
+      h.layer = null;
+    }
     super.dispose();
   }
 
-  ui.ImageFilter _magnify(Offset centre, double z) {
+  ui.ImageFilter _magnify(Offset centre, double zx, double zy) {
     final m = Matrix4.identity()
       ..translateByDouble(centre.dx, centre.dy, 0, 1)
-      ..scaleByDouble(z, z, 1, 1)
+      ..scaleByDouble(zx, zy, 1, 1)
       ..translateByDouble(-centre.dx, -centre.dy, 0, 1);
     return ui.ImageFilter.matrix(m.storage, filterQuality: FilterQuality.low);
   }
@@ -410,6 +478,40 @@ class _RenderEdgeLens extends RenderProxyBox {
       ..addRRect(rrect.deflate(to));
   }
 
+  /// The rings to draw: (from, to) inset from the rim, and the filter.
+  List<(double, double, ui.ImageFilter)> _rings(Offset centre, double band) {
+    final depth = _depth;
+    final n = _ringCount;
+    if (depth == null || depth <= 0 || n < 1) {
+      final half = band / 2;
+      final inner = 1 + (_zoom - 1) * .45;
+      return [
+        // Inner half of the band: a gentle bend.
+        (half, band, _magnify(centre, inner, inner)),
+        // Outer half, at the rim: the strongest bend.
+        (0, half, _magnify(centre, _zoom, _zoom)),
+      ];
+    }
+    final hw = size.width / 2, hh = size.height / 2;
+    // The pull at [t] px in from the rim: depth at the rim, easing to 0 at
+    // the inner edge of the band.
+    double pull(double t) => depth * math.pow(1 - t / band, 2);
+    // Ring k ends where the pull has dropped by k/n of the depth, so every
+    // step between neighbouring rings is depth/n.
+    double edge(int k) => k >= n ? band : band * (1 - math.sqrt(1 - k / n));
+    // Scale about the centre so a point [t] px in samples [d] px further in.
+    double z(double half, double t, double d) =>
+        1 / (1 - (d / (half - t)).clamp(0.0, .8));
+    return [
+      for (var k = 0; k < n; k++)
+        () {
+          final from = edge(k), to = edge(k + 1);
+          final mid = (from + to) / 2, d = pull(mid);
+          return (from, to, _magnify(centre, z(hw, mid, d), z(hh, mid, d)));
+        }(),
+    ];
+  }
+
   @override
   void paint(PaintingContext context, Offset offset) {
     final band = _band.clamp(0.0, size.shortestSide / 3);
@@ -417,35 +519,30 @@ class _RenderEdgeLens extends RenderProxyBox {
       super.paint(context, offset);
       return;
     }
-    final centre = offset + size.center(Offset.zero);
-    final half = band / 2;
-
-    // Inner half of the band: a gentle bend.
-    _innerClip.layer = context.pushClipPath(
-      needsCompositing,
-      Offset.zero,
-      offset & size,
-      _ring(offset, half, band),
-      (ctx, _) {
-        _inner.layer = (_inner.layer ?? BackdropFilterLayer())
-          ..filter = _magnify(centre, 1 + (_zoom - 1) * .45);
-        ctx.pushLayer(_inner.layer!, (_, _) {}, Offset.zero);
-      },
-      oldLayer: _innerClip.layer,
-    );
-    // Outer half, at the rim: the strongest bend.
-    _outerClip.layer = context.pushClipPath(
-      needsCompositing,
-      Offset.zero,
-      offset & size,
-      _ring(offset, 0, half),
-      (ctx, _) {
-        _outer.layer = (_outer.layer ?? BackdropFilterLayer())
-          ..filter = _magnify(centre, _zoom);
-        ctx.pushLayer(_outer.layer!, (_, _) {}, Offset.zero);
-      },
-      oldLayer: _outerClip.layer,
-    );
+    final rings = _rings(offset + size.center(Offset.zero), band);
+    while (_lenses.length < rings.length) {
+      _lenses.add(LayerHandle<BackdropFilterLayer>());
+      _clips.add(LayerHandle<ClipPathLayer>());
+    }
+    while (_lenses.length > rings.length) {
+      _lenses.removeLast().layer = null;
+      _clips.removeLast().layer = null;
+    }
+    for (var i = 0; i < rings.length; i++) {
+      final (from, to, filter) = rings[i];
+      _clips[i].layer = context.pushClipPath(
+        needsCompositing,
+        Offset.zero,
+        offset & size,
+        _ring(offset, from, to),
+        (ctx, _) {
+          _lenses[i].layer = (_lenses[i].layer ?? BackdropFilterLayer())
+            ..filter = filter;
+          ctx.pushLayer(_lenses[i].layer!, (_, _) {}, Offset.zero);
+        },
+        oldLayer: _clips[i].layer,
+      );
+    }
     super.paint(context, offset);
   }
 }

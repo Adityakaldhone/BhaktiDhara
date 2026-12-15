@@ -11,6 +11,7 @@ import '../providers/granth_providers.dart';
 import '../providers/locale_provider.dart';
 import '../providers/remote_config_provider.dart';
 import '../widgets/premium_blurred_gate.dart';
+import '../../core/image_decode.dart';
 
 class GranthPothiReaderScreen extends ConsumerStatefulWidget {
   final GranthBook book;
@@ -598,6 +599,7 @@ class _GranthPothiReaderScreenState
               child: CachedNetworkImage(
                 imageUrl: pageUrl,
                 fit: BoxFit.contain,
+                memCacheWidth: screenDecodeWidth(context, scale: 1.5, max: 1600),
                 placeholder: (context, url) => Container(
                   width: double.infinity,
                   height: 480,

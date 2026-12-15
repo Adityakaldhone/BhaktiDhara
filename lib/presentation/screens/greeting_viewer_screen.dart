@@ -16,6 +16,7 @@ import '../providers/locale_provider.dart';
 import '../providers/remote_config_provider.dart';
 import '../widgets/greeting/greeting_tile.dart';
 import '../widgets/premium_blurred_gate.dart';
+import '../../core/image_decode.dart';
 
 const _whatsAppGreen = Color(0xFF1B7F3B);
 const _viewerBackground = Color(0xFF1A1410);
@@ -100,6 +101,8 @@ class _ViewerPage extends ConsumerWidget {
     final thumb = CachedNetworkImage(
       imageUrl: image.thumbUrl,
       fit: BoxFit.cover,
+      // Same size as the grid tile, so the decoded thumbnail is reused.
+      memCacheWidth: 520,
       placeholder: (_, _) => const ColoredBox(color: Color(0xFF2A221C)),
       errorWidget: (_, _, _) => const ColoredBox(color: Color(0xFF2A221C)),
     );
@@ -122,6 +125,7 @@ class _ViewerPage extends ConsumerWidget {
                     CachedNetworkImage(
                       imageUrl: image.hdUrl ?? image.thumbUrl,
                       fit: BoxFit.cover,
+                      memCacheWidth: screenDecodeWidth(context),
                       fadeInDuration: const Duration(milliseconds: 150),
                       placeholder: (_, _) => Stack(
                         fit: StackFit.expand,

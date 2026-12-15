@@ -135,12 +135,12 @@ void main() {
         expect(await AppPermissionService.wasFirstMandirExitDone(), isTrue);
         expect((await AartiReminderService.load()).evening, isFalse);
 
-        // Home hides AkhandJyotBar and NityaAartiShelf; it opens on today's sadhana.
+        // Home hides AkhandJyotBar and NityaAartiShelf; it opens on Today.
         expect(find.byKey(const Key('home-akhand-jyot-bar')), findsNothing);
         expect(find.byKey(const Key('home-nitya-aarti-shelf')), findsNothing);
         expect(find.byType(AkhandJyotBar), findsNothing);
         expect(find.byType(NityaAartiShelf), findsNothing);
-        expect(find.byKey(const Key('today-nitya-puja')), findsOneWidget);
+        expect(find.byKey(const Key('today-shortcut-puja-vidhi')), findsOneWidget);
 
         await _drainWidgetTree(tester);
       },

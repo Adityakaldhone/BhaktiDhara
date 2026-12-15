@@ -12,6 +12,7 @@ import '../../domain/entities/granth.dart';
 import '../providers/granth_providers.dart';
 import '../providers/locale_provider.dart';
 import 'granth_pdf_reader_screen.dart';
+import '../../core/image_decode.dart';
 
 const _backdrop = Color(0xFFEDE6DA);
 
@@ -98,7 +99,14 @@ class _GranthPageReaderScreenState extends ConsumerState<GranthPageReaderScreen>
     if (!mounted) return;
     for (final p in [page + 1, page + 2, page - 1]) {
       if (p < 1 || p > _count) continue;
-      precacheImage(CachedNetworkImageProvider(widget.book.pageImageUrl(p)), context)
+      precacheImage(
+        ResizeImage.resizeIfNeeded(
+          granthPageDecodeWidth(context),
+          null,
+          CachedNetworkImageProvider(widget.book.pageImageUrl(p)),
+        ),
+        context,
+      )
           .catchError((_) {});
     }
   }
@@ -281,6 +289,12 @@ class _GranthPageReaderScreenState extends ConsumerState<GranthPageReaderScreen>
   }
 }
 
+/// Pages zoom up to 4×, so they decode at 1.5× the screen for sharp text
+/// while keeping a page and its three prefetched neighbours in memory.
+@visibleForTesting
+int granthPageDecodeWidth(BuildContext context) =>
+    screenDecodeWidth(context, scale: 1.5, max: 1600);
+
 class _PageImage extends StatefulWidget {
   const _PageImage({
     required this.url,
@@ -320,6 +334,7 @@ class _PageImageState extends State<_PageImage> {
             key: ValueKey('${widget.url}#$_attempt'),
             imageUrl: widget.url,
             fit: BoxFit.contain,
+            memCacheWidth: granthPageDecodeWidth(context),
             fadeInDuration: const Duration(milliseconds: 120),
             imageBuilder: (context, image) => DecoratedBox(
               decoration: const BoxDecoration(

@@ -2,6 +2,7 @@ import 'core/analytics/analytics_service.dart';
 import 'features/voice_agent/domain/home_voice_commands.dart';
 import 'features/voice_agent/presentation/widgets/bhakti_wake_host.dart';
 import 'core/analytics/clarity_service.dart';
+import 'core/device_tier.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 
 import 'core/theme/theme.dart';
+import 'domain/entities/app_remote_config.dart';
 import 'domain/entities/panchang_city.dart';
 import 'presentation/providers/display_prefs_provider.dart';
 import 'presentation/providers/ads_provider.dart';
@@ -33,12 +35,13 @@ import 'services/panchang_city_storage.dart';
 import 'services/panchang_reminder_service.dart';
 import 'services/push_notification_service.dart';
 
-void main() {
+void main([List<String> args = const []]) {
   WidgetsFlutterBinding.ensureInitialized();
+  DeviceTier.init(args);
   // Keep decoded image memory bounded on Android 11 and lower-RAM devices.
   PaintingBinding.instance.imageCache
-    ..maximumSize = 120
-    ..maximumSizeBytes = 40 << 20;
+    ..maximumSize = DeviceTier.current.isLowEnd ? 80 : 120
+    ..maximumSizeBytes = (DeviceTier.current.isLowEnd ? 28 : 40) << 20;
   AnalyticsService.init();
 
   // Instant launch: Render widget tree immediately on frame 0 without blocking on disk/network I/O
@@ -109,6 +112,13 @@ class _NityaAartiAppState extends ConsumerState<NityaAartiApp>
         locale: resolveStartupLocale(userLang).languageCode,
       );
       BackendService.getAnonymousDeviceId().then(ClarityService.setUserId);
+      ClarityService.setRemoteEnabled(
+        ref.read(remoteConfigProvider).isEnabled(AppRemoteConfig.sessionReplay),
+      );
+      ref.listenManual<bool>(
+        remoteConfigProvider.select((c) => c.isEnabled(AppRemoteConfig.sessionReplay)),
+        (_, on) => ClarityService.setRemoteEnabled(on),
+      );
       AnalyticsService.logAppLaunch();
       BackendService.syncAppInstanceId(trigger: 'app_launch');
 
@@ -121,11 +131,21 @@ class _NityaAartiAppState extends ConsumerState<NityaAartiApp>
       await PushNotificationService.init();
       if (!mounted) return;
       _syncPushTopics();
-      final startupLang = ref.read(localeProvider).languageCode;
-      final startupCity = ref.read(selectedPanchangCityProvider);
-      AartiReminderService.reapply(startupLang);
-      AkhandDiyaService.reapply(startupLang);
-      PanchangReminderService.reapply(lang: startupLang, city: startupCity);
+      // Each reminder call runs on Android's main thread, so the upkeep waits
+      // until the first screen has settled and the user can scroll freely.
+      Future.delayed(DeviceTier.current.startupUpkeepDelay, () {
+        if (!mounted) return;
+        final lang = ref.read(localeProvider).languageCode;
+        AartiReminderService.reapply(lang);
+        AkhandDiyaService.reapply(lang);
+        // Reschedules only when the date, language, city, permission or
+        // setting changed: at most once a day instead of ~50 plugin calls at
+        // every launch.
+        PanchangReminderService.reapplyIfChanged(
+          lang: lang,
+          city: ref.read(selectedPanchangCityProvider),
+        );
+      });
       PushNotificationService.onPermissionGranted = () {
         if (!mounted) return;
         PanchangReminderService.reapply(

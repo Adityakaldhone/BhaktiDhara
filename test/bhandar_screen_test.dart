@@ -70,11 +70,28 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         // Home is the Today screen: no AkhandJyotBar or NityaAartiShelf, and
-        // today's sadhana comes first.
+        // the Today shortcuts are there.
         expect(find.byType(AkhandJyotBar), findsNothing);
         expect(find.byKey(const Key('home-akhand-jyot-bar')), findsNothing);
         expect(find.byKey(const Key('home-nitya-aarti-shelf')), findsNothing);
-        expect(find.byKey(const Key('today-nitya-puja')), findsOneWidget);
+        expect(find.byKey(const Key('today-shortcut-puja-vidhi')), findsOneWidget);
+        expect(find.byKey(const Key('today-shortcut-panchang')), findsOneWidget);
+        // The horoscope card never names a rashi the devotee hasn't picked.
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('today-shortcut-rashi')),
+            matching: find.textContaining('मेष'),
+          ),
+          findsNothing,
+        );
+
+        // The Aarti shortcut opens the Aarti tab directly.
+        final aarti = find.byKey(const Key('today-shortcut-aarti'));
+        await tester.ensureVisible(aarti);
+        await tester.pump();
+        await tester.tap(aarti);
+        await _pumpFrames(tester, 600);
+        expect(find.byKey(const Key('home-search-textfield')), findsOneWidget);
 
         final bar = tester.widget<GlassTabBar>(find.byType(GlassTabBar));
         expect(bar.items.map((i) => i.label), [

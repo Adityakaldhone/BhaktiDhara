@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/background_work.dart';
+
 import '../../data/repositories/aarti_repository_impl.dart';
 import '../../domain/entities/aarti_item.dart';
 import '../../domain/entities/bhakti_deity.dart';
@@ -7,6 +9,7 @@ import '../../domain/entities/remote_devotional_catalog.dart';
 import '../../domain/logic/deity_affinity_ranker.dart';
 import '../../domain/logic/sacred_collection_order.dart';
 import '../../domain/repositories/aarti_repository.dart';
+import '../../domain/rights/lyric_fingerprint.dart';
 import 'bhakti_darshan_providers.dart';
 import 'content_rights_provider.dart';
 import 'deity_affinity_provider.dart';
@@ -27,7 +30,11 @@ final aartiCatalogProvider = FutureProvider<List<AartiItem>>((ref) async {
   ref.watch(remoteCatalogProvider);
   final rights = ref.watch(contentRightsProvider);
   final repository = ref.watch(aartiRepositoryProvider);
-  return rights.applyToCatalog(await repository.fetchCatalog());
+  final items = await repository.fetchCatalog();
+  if (!rights.isNeutral) {
+    await warmLyricDigests(items.map((i) => i.lyrics), (fn, input) => offUiThread(fn, input));
+  }
+  return rights.applyToCatalog(items);
 });
 
 /// StateProvider for filtering the catalog by deity.

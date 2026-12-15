@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -5,10 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:tithi_engine/tithi_engine.dart';
 
+import '../../../core/design/bhakti_glyphs.dart';
 import '../../../core/design/bhakti_tokens.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/theme.dart';
-import '../../../data/datasources/jaap_mantra_catalog.dart';
 import '../../../domain/entities/aarti_item.dart';
 import '../../../domain/entities/app_remote_config.dart';
 import '../../../domain/logic/nitya_puja.dart';
@@ -16,14 +17,12 @@ import '../../../domain/logic/sacred_collection_order.dart';
 import '../../../domain/logic/today_summary.dart';
 import '../../../services/tithi_engine_names.dart';
 import '../../providers/aarti_providers.dart';
-import '../../providers/akhand_diya_provider.dart';
 import '../../providers/greeting_providers.dart';
 import '../../providers/jaap_providers.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/nitya_onboarding_providers.dart';
 import '../../providers/remote_config_provider.dart';
 import '../../providers/today_providers.dart';
-import '../../widgets/akhand_jyot_bar.dart' show openGarbhagriha;
 import '../deferred_screens.dart';
 
 String _t(String lang, String mr, String hi, String en) =>
@@ -196,8 +195,9 @@ class TodayHeader extends ConsumerWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 // Body
 
-/// The Today sections in B1 order: sadhana, greeting, today's aarti, the day,
-/// festivals and ishta devata. [onShowAllDeities] scrolls to the deity list.
+/// The Today sections: today's aarti; नामजप and राशीभविष्य; पूजा विधी and
+/// आरती संग्रह; पंचांग; then the greeting, festivals and ishta devata.
+/// [onShowAllDeities] opens the Aarti tab.
 class TodayContent extends ConsumerWidget {
   const TodayContent({super.key, required this.onShowAllDeities});
 
@@ -207,21 +207,35 @@ class TodayContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = ref.watch(localeProvider).languageCode;
     final greetings = ref.watch(greetingsEnabledProvider);
-    final showPanchang = ref.watch(
-      featureEnabledProvider(AppRemoteConfig.panchang),
-    );
+    bool on(String flag) => ref.watch(featureEnabledProvider(flag));
+    final showPanchang = on(AppRemoteConfig.panchang);
+    final showJaap = on(AppRemoteConfig.jaap);
+    final showRashi = on(AppRemoteConfig.horoscope);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SadhanaCard(lang: lang),
+          // Today's aarti, then the cards, then the rest of the day.
+          _TodayAartiCard(lang: lang),
+          const SizedBox(height: 16),
+          _TilePair([
+            if (showJaap) _NaamjapCard(lang: lang),
+            if (showRashi) _RashiCard(lang: lang),
+          ]),
+          const SizedBox(height: 12),
+          _TilePair([
+            _PujaVidhiCard(lang: lang),
+            _AartiCollectionCard(lang: lang, onOpen: onShowAllDeities),
+          ]),
+          if (showPanchang) ...[
+            const SizedBox(height: 12),
+            _PanchangCard(lang: lang),
+          ],
           if (greetings) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             _GreetingCard(lang: lang),
           ],
-          _TodayAartiCard(lang: lang),
-          if (showPanchang) TodayDayCard(lang: lang),
           _FestivalsRow(lang: lang),
           const SizedBox(height: 24),
           _IshtaRow(lang: lang, onShowAll: onShowAllDeities),
@@ -231,236 +245,89 @@ class TodayContent extends ConsumerWidget {
   }
 }
 
-// ── Sadhana ──────────────────────────────────────────────────────────────────
+// ── Today's cards ────────────────────────────────────────────────────────────
 
-class _SadhanaCard extends ConsumerWidget {
-  const _SadhanaCard({required this.lang});
+const _naamInk = Color(0xFF7B1E1E);
+const _rashiInk = Color(0xFF9A6A12);
+const _vidhiInk = Color(0xFF8A5A0E);
+const _panchangInk = Color(0xFF2E6B4F);
+const _gold = Color(0xFFF2B33D);
+const _flame = Color(0xFFE8591E);
+const _softInk = Color(0xFF4A3B33);
 
-  final String lang;
+/// A card on the Today grid: a soft tint, a hairline in a deeper tint, and a
+/// glyph and title along the top.
+class _TodayTile extends StatelessWidget {
+  const _TodayTile({
+    super.key,
+    required this.background,
+    required this.border,
+    required this.glyph,
+    required this.glyphColor,
+    this.glyphTone,
+    this.glyphFilled = false,
+    required this.title,
+    required this.semantics,
+    required this.onTap,
+    required this.child,
+  });
+
+  final Color background;
+  final Color border;
+  final BhaktiGlyphKind glyph;
+  final Color glyphColor;
+  final Color? glyphTone;
+  final bool glyphFilled;
+  final String title;
+  final String semantics;
+  final VoidCallback onTap;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sevas = ref.watch(nityaPujaProvider) ?? const <String>{};
-    final done = nityaPujaCount(sevas);
-    final next = nextNityaStep(sevas);
-    final showJaap = ref.watch(featureEnabledProvider(AppRemoteConfig.jaap));
-    final jaap = ref.watch(jaapProvider);
-    final streak = ref.watch(akhandDiyaProvider)?.streakDays ?? 0;
-
-    void openMandir() => openGarbhagriha(context, ref, source: 'today_sadhana');
-
-    final pujaTile = _RingTile(
-      key: const Key('today-nitya-puja'),
-      progress: done / nityaPujaSteps,
-      color: BhaktiColors.ringPuja,
-      center: '$done/$nityaPujaSteps',
-      title: _t(lang, 'नित्य पूजा', 'नित्य पूजा', 'Daily puja'),
-      subtitle: next == null
-          ? _t(lang, 'आजची पूजा पूर्ण', 'आज की पूजा पूर्ण', 'Done for today')
-          : '${_t(lang, 'पुढे', 'अगला', 'Next')}: ${nityaStepLabel(next, lang)}',
-      onTap: openMandir,
-    );
-
-    Widget? jaapTile;
-    if (showJaap) {
-      final progress = jaap.progress;
-      final goal = progress.dailyGoalMalas * 108;
-      final count = jaap.todayCount;
-      final mantra = JaapMantraCatalog.all
-          .where((m) => m.id == progress.mantraId)
-          .firstOrNull;
-      jaapTile = _RingTile(
-        key: const Key('today-naamjap'),
-        progress: goal > 0 ? count / goal : 0,
-        color: BhaktiColors.deepSaffron,
-        center: '$count',
-        centerSub: goal > 0 ? '/$goal' : null,
-        title: _t(lang, 'नामजप', 'नामजप', 'Naam jaap'),
-        subtitle: mantra != null
-            ? (mantra.name[lang] ?? mantra.name['mr'] ?? mantra.devanagari)
-            : _t(lang, 'मंत्र निवडा', 'मंत्र चुनें', 'Choose a mantra'),
-        onTap: () => _push(context, DeferredScreens.jaapCounter),
-      );
-    }
-
-    return _Surface(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-      shadow: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Text(
-                  _t(lang, 'आजची साधना', 'आज की साधना', "Today's sadhana"),
-                  style: _heading(23),
-                ),
-              ),
-              if (streak > 0)
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(30);
+    return Semantics(
+      button: true,
+      label: semantics,
+      excludeSemantics: true,
+      child: Material(
+        color: background,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.local_fire_department_rounded,
-                      size: 18,
-                      color: BhaktiColors.deepSaffron,
+                    BhaktiGlyph(
+                      glyph,
+                      size: 24,
+                      color: glyphColor,
+                      tone: glyphTone,
+                      filled: glyphFilled,
                     ),
-                    const SizedBox(width: 2),
-                    Text(
-                      _t(
-                        lang,
-                        'सलग $streak दिवस',
-                        'लगातार $streak दिन',
-                        '$streak-day streak',
-                      ),
-                      style: _body(
-                        14.5,
-                        weight: FontWeight.w700,
-                        color: BhaktiColors.deepSaffron,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _body(18, weight: FontWeight.w700),
                       ),
                     ),
                   ],
                 ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: pujaTile),
-              if (jaapTile != null) ...[
-                const SizedBox(width: 12),
-                Expanded(child: jaapTile),
+                const SizedBox(height: 10),
+                Expanded(child: child),
               ],
-            ],
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 56,
-            child: FilledButton.icon(
-              key: const Key('today-continue-puja'),
-              onPressed: openMandir,
-              style: FilledButton.styleFrom(
-                backgroundColor: BhaktiColors.ink,
-                foregroundColor: BhaktiColors.surface,
-                shape: const StadiumBorder(),
-                textStyle: _body(
-                  18,
-                  weight: FontWeight.w700,
-                  color: BhaktiColors.surface,
-                ),
-              ),
-              icon: const Icon(Icons.play_arrow_rounded, size: 24),
-              label: Text(
-                next == null
-                    ? _t(
-                        lang,
-                        'मंदिरात जा',
-                        'मंदिर में जाएँ',
-                        'Go to the Mandir',
-                      )
-                    : done == 0
-                    ? _t(
-                        lang,
-                        'आजची पूजा सुरू करा',
-                        'आज की पूजा शुरू करें',
-                        "Start today's puja",
-                      )
-                    : _t(
-                        lang,
-                        'पूजा पुढे सुरू करा',
-                        'पूजा जारी रखें',
-                        'Continue the puja',
-                      ),
-              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RingTile extends StatelessWidget {
-  const _RingTile({
-    super.key,
-    required this.progress,
-    required this.color,
-    required this.center,
-    this.centerSub,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final double progress;
-  final Color color;
-  final String center;
-  final String? centerSub;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: BhaktiColors.surfaceWarm,
-      borderRadius: BorderRadius.circular(BhaktiRadii.tile),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(BhaktiRadii.tile),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 16, 8, 14),
-          child: Column(
-            children: [
-              SizedBox(
-                width: 96,
-                height: 96,
-                child: CustomPaint(
-                  painter: _RingPainter(progress: progress, color: color),
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          center,
-                          style: _body(
-                            22,
-                            weight: FontWeight.w800,
-                            height: 1.1,
-                          ),
-                        ),
-                        if (centerSub != null)
-                          Text(
-                            centerSub!,
-                            style: _body(
-                              12.5,
-                              color: BhaktiColors.inkMuted,
-                              height: 1.1,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: _body(18, weight: FontWeight.w700),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: _body(14.5, color: BhaktiColors.inkMuted),
-              ),
-            ],
           ),
         ),
       ),
@@ -468,35 +335,709 @@ class _RingTile extends StatelessWidget {
   }
 }
 
-class _RingPainter extends CustomPainter {
-  _RingPainter({required this.progress, required this.color});
+/// Two cards side by side at the same height; one alone takes the row.
+/// Each card is as tall as its content needs, so a card's own footer can sit
+/// at its bottom edge.
+class _TilePair extends StatelessWidget {
+  const _TilePair(this.tiles);
 
-  final double progress;
-  final Color color;
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    if (tiles.isEmpty) return const SizedBox.shrink();
+    if (tiles.length == 1) return IntrinsicHeight(child: tiles.first);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: tiles[0]),
+          const SizedBox(width: 12),
+          Expanded(child: tiles[1]),
+        ],
+      ),
+    );
+  }
+}
+
+/// A short call to action at the foot of a card.
+Widget _cta(String text, Color color) => Text(
+  '$text ›',
+  textAlign: TextAlign.center,
+  style: _body(16, weight: FontWeight.w700, color: color),
+);
+
+class _NaamjapCard extends ConsumerWidget {
+  const _NaamjapCard({required this.lang});
+
+  final String lang;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final jaap = ref.watch(jaapProvider);
+    final goal = math.max(1, jaap.progress.dailyGoalMalas) * 108;
+    final count = jaap.todayCount;
+    final done = count >= goal;
+    final title = _t(lang, 'नामजप', 'नामजप', 'Naam jaap');
+    final action = done
+        ? _t(lang, 'आजचा जप पूर्ण', 'आज का जप पूरा', 'Done for today')
+        : count > 0
+        ? _t(lang, 'जप पुढे करा', 'जप जारी रखें', 'Carry on')
+        : _t(lang, 'माळ सुरू करा', 'माला शुरू करें', 'Start the mala');
+    return _TodayTile(
+      key: const Key('today-shortcut-naamjap'),
+      background: const Color(0xFFFFF4F1),
+      border: const Color(0xFFF1DCD6),
+      glyph: BhaktiGlyphKind.mala,
+      glyphColor: _naamInk,
+      title: title,
+      semantics: '$title, $count / $goal, $action',
+      onTap: () => _push(context, DeferredScreens.jaapCounter),
+      child: Column(
+        children: [
+          SizedBox.square(
+            dimension: 104,
+            child: CustomPaint(
+              painter: _RingPainter(
+                progress: count / goal,
+                color: _naamInk,
+                track: const Color(0xFFF3DCD8),
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$count',
+                      style: _body(26, weight: FontWeight.w800, height: 1.1)
+                          .copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                    ),
+                    Text(
+                      '/ $goal',
+                      style: _body(15, color: BhaktiColors.inkMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          _cta(action, _naamInk),
+        ],
+      ),
+    );
+  }
+}
+
+/// Points to the horoscope without naming a rashi: the app has no rashi of
+/// the devotee's own until they pick one there, and showing मेष by default
+/// reads as if it were theirs.
+class _RashiCard extends StatelessWidget {
+  const _RashiCard({required this.lang});
+
+  final String lang;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = _t(lang, 'राशीभविष्य', 'राशिफल', 'Horoscope');
+    final line = _t(
+      lang,
+      'तुमची रास निवडा व आजचे भविष्य वाचा',
+      'अपनी राशि चुनें और आज का राशिफल पढ़ें',
+      "Pick your sign and read today's forecast",
+    );
+    return _TodayTile(
+      key: const Key('today-shortcut-rashi'),
+      background: const Color(0xFFFFF8EA),
+      border: const Color(0xFFF1E2C2),
+      glyph: BhaktiGlyphKind.rashi,
+      glyphColor: _rashiInk,
+      glyphTone: _gold,
+      title: title,
+      semantics: '$title, $line',
+      onTap: () => _push(context, DeferredScreens.horoscope),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 58,
+                height: 58,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFBE7BF),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const BhaktiGlyph(
+                  BhaktiGlyphKind.rashi,
+                  size: 34,
+                  color: _rashiInk,
+                  tone: _gold,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _t(lang, '12 राशी', '12 राशियाँ', '12 signs'),
+                  style: _body(20, weight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(line, style: _body(16, color: _softInk, height: 1.35)),
+          const Spacer(),
+          const SizedBox(height: 8),
+          _cta(_t(lang, 'भविष्य पाहा', 'राशिफल देखें', 'Read'), _rashiInk),
+        ],
+      ),
+    );
+  }
+}
+
+/// Today's nitya puja in the Mandir, step by step: what is done and what is
+/// next. Opens the Puja Vidhi book, which explains each step.
+class _PujaVidhiCard extends ConsumerWidget {
+  const _PujaVidhiCard({required this.lang});
+
+  final String lang;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sevas = ref.watch(nityaPujaProvider) ?? const <String>{};
+    final done = completedNityaSteps(sevas).toSet();
+    final next = nextNityaStep(sevas);
+    final steps = NityaStep.values;
+    // Three steps around the next one: the last two done and the next.
+    final nextIndex = next == null ? steps.length : steps.indexOf(next);
+    final start = (nextIndex - 2).clamp(0, steps.length - 3);
+    final shown = steps.sublist(start, start + 3);
+    final title = _t(lang, 'पूजा विधी', 'पूजा विधि', 'Puja vidhi');
+    final status = next == null
+        ? _t(lang, 'आजची पूजा पूर्ण', 'आज की पूजा पूर्ण', 'Puja done today')
+        : '${_t(lang, 'आजची पूजा', 'आज की पूजा', "Today's puja")} · '
+              '${done.length} / $nityaPujaSteps';
+    return _TodayTile(
+      key: const Key('today-shortcut-puja-vidhi'),
+      background: const Color(0xFFFFF8EA),
+      border: const Color(0xFFF1E2C2),
+      glyph: BhaktiGlyphKind.kalash,
+      glyphColor: _vidhiInk,
+      glyphTone: _flame,
+      glyphFilled: true,
+      title: title,
+      semantics:
+          '$title, $status, '
+          '${next == null ? '' : nityaStepLabel(next, lang)}',
+      onTap: () => _push(context, DeferredScreens.pujaBook),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            status,
+            style: _body(15, weight: FontWeight.w700, color: _vidhiInk),
+          ),
+          const SizedBox(height: 8),
+          for (final step in shown) ...[
+            _CheckRow(
+              label: nityaStepLabel(step, lang),
+              done: done.contains(step),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CheckRow extends StatelessWidget {
+  const _CheckRow({required this.label, required this.done});
+
+  final String label;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: done ? BhaktiColors.success : null,
+            border: done
+                ? null
+                : Border.all(color: const Color(0xFFD2B48C), width: 2.5),
+          ),
+          child: done
+              ? const Icon(Icons.check_rounded, size: 15, color: Colors.white)
+              : null,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _body(
+              16,
+              weight: FontWeight.w600,
+              color: done ? BhaktiColors.success : BhaktiColors.ink,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AartiCollectionCard extends StatelessWidget {
+  const _AartiCollectionCard({required this.lang, required this.onOpen});
+
+  final String lang;
+  final VoidCallback onOpen;
+
+  static const _faces = ['Lord Ganesha', 'Lord Shiva', 'Lord Krishna'];
+
+  @override
+  Widget build(BuildContext context) {
+    final title = _t(lang, 'आरती संग्रह', 'आरती संग्रह', 'Aarti collection');
+    final line = _t(
+      lang,
+      'सर्व देवांच्या आरत्या',
+      'सभी देवताओं की आरतियाँ',
+      'Aartis of every deity',
+    );
+    return _TodayTile(
+      key: const Key('today-shortcut-aarti'),
+      background: const Color(0xFFFFF4EC),
+      border: const Color(0xFFF4DCCB),
+      glyph: BhaktiGlyphKind.aarti,
+      glyphColor: BhaktiColors.saffronText,
+      glyphFilled: true,
+      title: title,
+      semantics: '$title, $line',
+      onTap: onOpen,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 56,
+            child: Stack(
+              children: [
+                for (var i = 0; i < _faces.length; i++)
+                  Positioned(
+                    left: i * 36.0,
+                    child: Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFFFFE2C4),
+                        border: Border.all(
+                          color: const Color(0xFFFFF4EC),
+                          width: 3,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: OverflowBox(
+                        maxHeight: 84,
+                        alignment: Alignment.topCenter,
+                        child: Image.asset(
+                          MandirTheme.getDeityImageAsset(_faces[i]),
+                          height: 84,
+                          fit: BoxFit.fitHeight,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(line, style: _body(16, color: _softInk, height: 1.35)),
+          const Spacer(),
+          const SizedBox(height: 8),
+          _cta(_t(lang, 'उघडा', 'खोलें', 'Open'), BhaktiColors.saffronText),
+        ],
+      ),
+    );
+  }
+}
+
+/// Rebuilds its child once a minute, for countdowns.
+class _MinuteTick extends StatefulWidget {
+  const _MinuteTick({required this.builder});
+
+  final WidgetBuilder builder;
+
+  @override
+  State<_MinuteTick> createState() => _MinuteTickState();
+}
+
+class _MinuteTickState extends State<_MinuteTick> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    // Line up with the start of the next minute, then tick every minute.
+    _timer = Timer(Duration(seconds: 60 - now.second), () {
+      if (!mounted) return;
+      setState(() {});
+      _timer = Timer.periodic(const Duration(minutes: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
+}
+
+/// "राहू काळ · 17 मिनिटे बाकी" while it runs, its hours before and after.
+@visibleForTesting
+String rahuKaalStatus((DateTime, DateTime) rahu, DateTime now, String lang) {
+  final hm = DateFormat('HH:mm');
+  final name = _t(lang, 'राहू काळ', 'राहु काल', 'Rahu Kaal');
+  final span = '${hm.format(rahu.$1)}–${hm.format(rahu.$2)}';
+  if (now.isBefore(rahu.$1)) return '$name $span';
+  if (!now.isBefore(rahu.$2)) {
+    return '$name ${_t(lang, 'संपला', 'समाप्त', 'over')} · $span';
+  }
+  // Whole minutes, rounded up: 30 seconds left still reads as 1 minute.
+  final left = (rahu.$2.difference(now).inSeconds + 59) ~/ 60;
+  final h = left ~/ 60, m = left % 60;
+  final parts = [
+    if (h > 0) '$h ${_t(lang, 'तास', 'घंटे', 'h')}',
+    if (m > 0 || h == 0) '$m ${_t(lang, 'मिनिटे', 'मिनट', 'min')}',
+  ].join(' ');
+  return '$name · $parts ${_t(lang, 'बाकी', 'बाकी', 'left')}';
+}
+
+class _PanchangCard extends ConsumerWidget {
+  const _PanchangCard({required this.lang});
+
+  final String lang;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summary = ref.watch(todaySummaryProvider).valueOrNull;
+    final snapshot = ref.watch(todaySnapshotProvider).valueOrNull;
+    final info = snapshot == null
+        ? null
+        : (snapshot.currentTithi ?? snapshot.sunriseTithi);
+    final tithi = info == null ? null : TithiEngineNames(lang).tithiLabel(info);
+    final title = _t(lang, 'पंचांग', 'पंचांग', 'Panchang');
+    final hm = DateFormat('HH:mm');
+
+    return Semantics(
+      key: const Key('today-shortcut-panchang'),
+      button: true,
+      label: [title, ?tithi].join(', '),
+      child: Material(
+        color: const Color(0xFFF1F7F3),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(30),
+          side: const BorderSide(color: Color(0xFFD5E8DC)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _push(context, DeferredScreens.panchang),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    if (info != null) ...[
+                      _MoonPhase(tithiNumber: info.tithiNumber),
+                      const SizedBox(width: 14),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const BhaktiGlyph(
+                                BhaktiGlyphKind.panchang,
+                                size: 20,
+                                color: _panchangInk,
+                                tone: _gold,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                title,
+                                style: _body(
+                                  16,
+                                  weight: FontWeight.w700,
+                                  color: _panchangInk,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            tithi ??
+                                _t(
+                                  lang,
+                                  'आजची तिथी व मुहूर्त',
+                                  'आज की तिथि व मुहूर्त',
+                                  "Today's tithi & muhurat",
+                                ),
+                            style: _heading(22),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 28,
+                      color: _panchangInk,
+                    ),
+                  ],
+                ),
+                if (summary != null) ...[
+                  const SizedBox(height: 14),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _MinuteTick(
+                      builder: (context) => _DayBar(
+                        summary: summary,
+                        status: rahuKaalStatus(
+                          summary.rahuKaal,
+                          DateTime.now(),
+                          lang,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Row(
+                      children: [
+                        _InlineTime(
+                          label: _t(lang, 'सूर्योदय', 'सूर्योदय', 'Sunrise'),
+                          time: hm.format(summary.sunrise),
+                        ),
+                        const Spacer(),
+                        _InlineTime(
+                          label: _t(lang, 'सूर्यास्त', 'सूर्यास्त', 'Sunset'),
+                          time: hm.format(summary.sunset),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sunrise to sunset as a bar, with Rahu Kaal hatched and a dot for now.
+class _DayBar extends StatelessWidget {
+  const _DayBar({required this.summary, required this.status});
+
+  final TodaySummary summary;
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final span = summary.sunset.difference(summary.sunrise).inSeconds;
+    double frac(DateTime t) => span <= 0
+        ? 0
+        : (t.difference(summary.sunrise).inSeconds / span).clamp(0.0, 1.0);
+    final rahuStart = frac(summary.rahuKaal.$1);
+    final rahuEnd = frac(summary.rahuKaal.$2);
+    final now = dayFraction(summary, DateTime.now());
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          status,
+          key: const Key('today-rahu-status'),
+          textAlign: TextAlign.center,
+          style: _body(16, weight: FontWeight.w700, color: BhaktiColors.rahu),
+        ),
+        const SizedBox(height: 8),
+        LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth;
+            return SizedBox(
+              height: 24,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 6,
+                    height: 12,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.all(Radius.circular(6)),
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(0xFFFFD27A),
+                            Color(0xFFFFB25C),
+                            Color(0xFFE9733A),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: rahuStart * w,
+                    width: math.max((rahuEnd - rahuStart) * w, 10),
+                    top: 3,
+                    height: 18,
+                    child: const _RahuBlock(),
+                  ),
+                  if (now != null)
+                    Positioned(
+                      left: (now * w - 12).clamp(-4.0, w - 20),
+                      top: 0,
+                      child: const _NowDot(),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _InlineTime extends StatelessWidget {
+  const _InlineTime({required this.label, required this.time});
+
+  final String label;
+  final String time;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: '$label '),
+          TextSpan(
+            text: time,
+            style: _body(
+              17,
+              weight: FontWeight.w800,
+            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ],
+      ),
+      style: _body(16, color: BhaktiColors.inkMuted),
+    );
+  }
+}
+
+/// Tonight's moon for [tithiNumber] (1–30): waxing through Shukla paksha,
+/// full at Purnima (15), waning through Krishna paksha to Amavasya (30).
+class _MoonPhase extends StatelessWidget {
+  const _MoonPhase({required this.tithiNumber});
+
+  final int tithiNumber;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: CustomPaint(
+        size: const Size.square(64),
+        painter: _MoonPainter(tithiNumber),
+      ),
+    );
+  }
+}
+
+class _MoonPainter extends CustomPainter {
+  _MoonPainter(this.tithiNumber);
+
+  final int tithiNumber;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const stroke = 8.0;
-    final rect = Offset.zero & size;
-    final arc = rect.deflate(stroke / 2);
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2 - 2;
+    canvas.drawCircle(c, r, Paint()..color = const Color(0xFF2F3A5C));
+    // Phase angle at the middle of the tithi: 0 new, π full.
+    final phase = ((tithiNumber.clamp(1, 30) - .5) * 12) * math.pi / 180;
+    final lit = (1 - math.cos(phase)) / 2;
+    if (lit <= .01) return;
+    final waxing = tithiNumber <= 15;
+    // The lit limb is a half disc; the terminator is a half ellipse whose
+    // width runs from r (crescent) through 0 (half) to r again (gibbous).
+    final t = (1 - 2 * lit).abs() * r;
+    final rect = Rect.fromCircle(center: c, radius: r);
+    final path = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..arcTo(rect, -math.pi / 2, waxing ? math.pi : -math.pi, false);
+    final ellipse = Rect.fromCenter(center: c, width: t * 2, height: r * 2);
+    final gibbous = lit > .5;
+    // Back from the bottom to the top along the terminator.
+    final sweep = (waxing == gibbous) ? math.pi : -math.pi;
+    path.arcTo(ellipse, math.pi / 2, sweep, false);
+    path.close();
+    canvas.drawPath(path, Paint()..color = const Color(0xFFFFF3D0));
+  }
+
+  @override
+  bool shouldRepaint(_MoonPainter old) => old.tithiNumber != tithiNumber;
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({
+    required this.progress,
+    required this.color,
+    required this.track,
+  });
+
+  final double progress;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 10.0;
+    final rect = (Offset.zero & size).deflate(stroke / 2);
     canvas.drawArc(
-      arc,
+      rect,
       0,
       math.pi * 2,
       false,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
-        ..color = BhaktiColors.ringTrack,
+        ..color = track,
     );
     final p = progress.clamp(0.0, 1.0);
     if (p <= 0) return;
-    // A started ring always shows at least a dot of colour.
-    final sweep = math.max(p * math.pi * 2, 0.08);
     canvas.drawArc(
-      arc,
+      rect,
       -math.pi / 2,
-      sweep,
+      math.pi * 2 * p,
       false,
       Paint()
         ..style = PaintingStyle.stroke
@@ -555,7 +1096,7 @@ class _GreetingCard extends ConsumerWidget {
                       Text(
                         '${_t(lang, 'शुभेच्छा', 'शुभकामनाएँ', 'Greetings')} · $occasion',
                         style: _body(
-                          14,
+                          15,
                           weight: FontWeight.w700,
                           color: BhaktiColors.ember,
                         ),
@@ -568,11 +1109,11 @@ class _GreetingCard extends ConsumerWidget {
                           'अपने नाम से शुभकामनाएँ भेजें',
                           'Send greetings with your name',
                         ),
-                        style: _heading(20),
+                        style: _heading(21).copyWith(height: 1.4),
                       ),
                       const SizedBox(height: 12),
                       Container(
-                        height: 46,
+                        height: 48,
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                         decoration: const ShapeDecoration(
                           color: BhaktiColors.send,
@@ -678,7 +1219,7 @@ class _GreetingPreview extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: _body(
-                  11.5,
+                  14,
                   weight: FontWeight.w700,
                   color: BhaktiColors.festiveGold,
                   height: 1.2,
@@ -717,31 +1258,35 @@ class _TodayAartiCard extends ConsumerWidget {
     }
     if (aarti == null || deityKey == null) return const SizedBox.shrink();
     final item = aarti;
-    final deityName = _deityName(catalog, deityKey, lang);
+    final duration = item.durationText.trim();
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 24),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(BhaktiRadii.hero),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x80C45A1E),
+            blurRadius: 48,
+            spreadRadius: -28,
+            offset: Offset(0, 28),
+          ),
+        ],
+      ),
       child: Material(
         key: const Key('today-aarti-card'),
         borderRadius: BorderRadius.circular(BhaktiRadii.hero),
         clipBehavior: Clip.antiAlias,
-        elevation: 0,
         child: Ink(
-          height: 236,
+          height: 252,
           decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment(-0.3, -1),
-              end: Alignment(0.3, 1),
-              colors: [
-                BhaktiColors.sunriseTop,
-                BhaktiColors.sunriseMid,
-                BhaktiColors.sunriseLow,
-              ],
-              stops: [0, 0.52, 1],
+            gradient: RadialGradient(
+              center: Alignment(0.56, -0.4),
+              radius: 1.05,
+              colors: [Color(0xFFFFE7BD), Color(0xFFFBB874), Color(0xFFE0743A)],
+              stops: [0, 0.45, 1],
             ),
           ),
-          // The card (and the deity) opens this deity's aarti list; only the
-          // "आरती करा" button plays the aarti straight away.
+          // The card opens this deity's aarti list; the pill plays it.
           child: InkWell(
             onTap: () => _push(
               context,
@@ -750,115 +1295,103 @@ class _TodayAartiCard extends ConsumerWidget {
             child: Stack(
               children: [
                 Positioned(
-                  right: 18,
-                  top: 16,
-                  child: Container(
-                    width: 120,
-                    height: 120,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          Color(0xFFFFF6DF),
-                          Color(0xB3FFECBE),
-                          Color(0x00FFECBE),
-                        ],
-                        stops: [0, 0.4, 1],
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: -8,
+                  right: 0,
                   bottom: 0,
-                  top: 18,
-                  width: 138,
+                  height: 232,
+                  width: 168,
                   child: Image.asset(
                     MandirTheme.getDeityImageAsset(deityKey),
                     fit: BoxFit.contain,
-                    alignment: Alignment.bottomCenter,
+                    alignment: Alignment.bottomRight,
                     errorBuilder: (_, _, _) => const SizedBox.shrink(),
                   ),
                 ),
                 Positioned(
                   left: 20,
                   top: 20,
-                  bottom: 20,
-                  right: 124,
+                  right: 150,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Text(
-                          weekdayDeityHeading(weekday, deityName, lang),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: _body(
-                            13,
-                            weight: FontWeight.w700,
-                            color: BhaktiColors.ember,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
                       Text(
-                        _aartiTitle(item, lang),
+                        '${_t(lang, 'आजची आरती', 'आज की आरती', "Today's aarti")}'
+                        ' · ${weekdayName(weekday, lang)}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: _heading(22),
-                      ),
-                      const Spacer(),
-                      Material(
-                        key: const Key('today-aarti-play'),
-                        color: BhaktiColors.ink,
-                        shape: const StadiumBorder(),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () =>
-                              _push(context, () => DeferredScreens.altar(item)),
-                          child: Container(
-                            height: 50,
-                            padding: const EdgeInsets.fromLTRB(14, 0, 20, 0),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.play_arrow_rounded,
-                                  color: BhaktiColors.surface,
-                                  size: 24,
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    _t(
-                                      lang,
-                                      'आरती करा',
-                                      'आरती करें',
-                                      'Play aarti',
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: _body(
-                                      17,
-                                      weight: FontWeight.w700,
-                                      color: BhaktiColors.surface,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        style: _body(
+                          15,
+                          weight: FontWeight.w700,
+                          color: const Color(0xFF6E2409),
                         ),
                       ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _aartiTitle(item, lang),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: _heading(27).copyWith(height: 1.35),
+                      ),
                     ],
+                  ),
+                ),
+                Positioned(
+                  left: 16,
+                  bottom: 16,
+                  child: Material(
+                    key: const Key('today-aarti-play'),
+                    color: const Color(0xE0FFFCF6),
+                    shape: const StadiumBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    elevation: 0,
+                    child: InkWell(
+                      onTap: () =>
+                          _push(context, () => DeferredScreens.altar(item)),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 8, 20, 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 56,
+                              height: 56,
+                              decoration: const BoxDecoration(
+                                color: BhaktiColors.ink,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.play_arrow_rounded,
+                                size: 32,
+                                color: BhaktiColors.surface,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _t(
+                                    lang,
+                                    'ऐका व सोबत गा',
+                                    'सुनें और साथ गाएँ',
+                                    'Listen & sing along',
+                                  ),
+                                  style: _body(18, weight: FontWeight.w700),
+                                ),
+                                if (duration.isNotEmpty)
+                                  Text(
+                                    duration,
+                                    style: _body(
+                                      15,
+                                      color: BhaktiColors.inkMuted,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -1165,7 +1698,7 @@ class _FestivalsRow extends ConsumerWidget {
               Expanded(
                 child: Text(
                   _t(lang, 'येणारे सण', 'आने वाले त्योहार', 'Coming up'),
-                  style: _heading(22),
+                  style: _heading(23),
                 ),
               ),
               TextButton(
@@ -1236,7 +1769,9 @@ class _FestivalTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = highlight ? Colors.white : BhaktiColors.ink;
-    final muted = highlight ? const Color(0xFFFFE1C7) : BhaktiColors.inkMuted;
+    final accent = highlight
+        ? const Color(0xFFFFE1C7)
+        : BhaktiColors.saffronText;
     return Material(
       color: highlight ? BhaktiColors.saffronFill : BhaktiColors.surface,
       shape: RoundedRectangleBorder(
@@ -1255,17 +1790,17 @@ class _FestivalTile extends StatelessWidget {
             children: [
               Text(
                 '$day',
-                style: _heading(32).copyWith(color: fg, height: 1.2),
+                style: _heading(30).copyWith(color: fg, height: 1.25),
               ),
               Text(
                 when,
-                style: _body(13.5, weight: FontWeight.w700, color: muted),
+                style: _body(15, weight: FontWeight.w700, color: accent),
               ),
               const SizedBox(height: 2),
               Text(
                 name,
                 style: _body(
-                  15.5,
+                  17,
                   weight: FontWeight.w600,
                   color: fg,
                   height: 1.25,
@@ -1302,7 +1837,7 @@ class _IshtaRow extends ConsumerWidget {
       children: [
         Text(
           _t(lang, 'माझे देव', 'मेरे देव', 'My deities'),
-          style: _heading(22),
+          style: _heading(23),
         ),
         const SizedBox(height: 12),
         Row(
@@ -1394,7 +1929,7 @@ class _DeityTile extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: _body(16, weight: FontWeight.w700),
+            style: _body(17, weight: FontWeight.w700),
           ),
         ],
       ),
@@ -1410,42 +1945,25 @@ class _Surface extends StatelessWidget {
     required this.child,
     required this.padding,
     this.onTap,
-    this.shadow = false,
   });
 
   final Widget child;
   final EdgeInsets padding;
   final VoidCallback? onTap;
-  final bool shadow;
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(BhaktiRadii.card);
-    return DecoratedBox(
-      decoration: BoxDecoration(
+    return Material(
+      color: BhaktiColors.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: radius,
-        boxShadow: shadow
-            ? const [
-                BoxShadow(
-                  color: Color(0x33964614),
-                  blurRadius: 40,
-                  spreadRadius: -24,
-                  offset: Offset(0, 20),
-                ),
-              ]
-            : null,
+        side: const BorderSide(color: BhaktiColors.hairline),
       ),
-      child: Material(
-        color: BhaktiColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: const BorderSide(color: BhaktiColors.hairline),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
-        ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
       ),
     );
   }

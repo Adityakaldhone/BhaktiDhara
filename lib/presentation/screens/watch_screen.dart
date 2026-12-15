@@ -24,6 +24,7 @@ import '../../services/card_share_service.dart';
 import '../providers/bhakti_darshan_providers.dart';
 import '../providers/locale_provider.dart';
 import '../providers/media_feed_providers.dart';
+import '../../core/image_decode.dart';
 
 const String _kEmbedOrigin = 'https://com.kaldhone.bhaktidhara';
 
@@ -289,6 +290,7 @@ class _VideoPage extends ConsumerWidget {
                   CachedNetworkImage(
                     imageUrl: poster,
                     fit: BoxFit.cover,
+                    memCacheWidth: screenDecodeWidth(context),
                     errorWidget: (_, _, _) =>
                         const ColoredBox(color: Color(0xFF1A1A1A)),
                   )
@@ -317,9 +319,11 @@ class _VideoPage extends ConsumerWidget {
                   imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                   child: Opacity(
                     opacity: 0.45,
+                    // Blurred at sigma 24, so a small decode looks the same.
                     child: CachedNetworkImage(
                       imageUrl: poster,
                       fit: BoxFit.cover,
+                      memCacheWidth: 160,
                     ),
                   ),
                 ),

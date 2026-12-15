@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/device_tier.dart';
+
 /// "साधे दिसणे" (simple display): glass surfaces become solid and clearer.
 const kPlainGlassKey = 'display_plain_glass';
 
@@ -39,10 +41,13 @@ class _PrefNotifier<T> extends StateNotifier<T> {
 typedef PlainGlassNotifier = _PrefNotifier<bool>;
 typedef TextScaleNotifier = _PrefNotifier<double>;
 
+/// Older, smaller and 32-bit phones start with plain glass: live blur through
+/// many backdrop layers is the costliest thing they draw. People can still
+/// switch it either way in Settings, and their choice is kept.
 final plainGlassProvider = StateNotifierProvider<PlainGlassNotifier, bool>(
   (ref) => _PrefNotifier<bool>(
     kPlainGlassKey,
-    false,
+    DeviceTier.current.isLowEnd,
     (p, k) => p.getBool(k),
     (p, k, v) => p.setBool(k, v),
   ),

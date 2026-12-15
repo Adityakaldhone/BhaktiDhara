@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/device_tier.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/theme.dart';
 import '../../../services/app_open_ad_service.dart';
@@ -96,7 +97,11 @@ class _PoojaSharePreviewPageState extends State<PoojaSharePreviewPage> {
       BackendService.trackEvent(
         'mandir_pooja_share_failed',
         item: widget.deityKey,
-        props: {'stage': 'card', 'reason': error.runtimeType.toString()},
+        props: {
+          'stage': 'card',
+          'reason': error is PoojaShareException ? error.code : error.runtimeType.toString(),
+          'low_end': DeviceTier.current.isLowEnd,
+        },
       );
       if (!mounted) return;
       setState(() {

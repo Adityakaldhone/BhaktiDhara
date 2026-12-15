@@ -26,6 +26,7 @@ abstract final class PoojaShareRenderer {
   static Future<Uint8List> captureShrine(
     GlobalKey boundaryKey, {
     required Future<void> Function() ensureReady,
+    bool lowMemory = false,
   }) async {
     await ensureReady();
     final boundary = _boundary(boundaryKey, 'shrine-not-ready');
@@ -34,7 +35,25 @@ abstract final class PoojaShareRenderer {
     if (width < 8 || height < 8) {
       throw const PoojaShareException('shrine-not-ready');
     }
-    final pixelRatio = math.min(960 / width, 1440 / height).clamp(1.5, 2.5);
+    final ratio = shrinePixelRatio(width, height, lowMemory: lowMemory);
+    try {
+      return await _capturePng(boundary, ratio);
+    } catch (_) {
+      // Phones short on graphics memory can fail the full-size snapshot;
+      // a smaller one still makes a good card.
+      final smaller = math.max(1.0, ratio * 0.6);
+      if (smaller >= ratio) rethrow;
+      return _capturePng(boundary, smaller);
+    }
+  }
+
+  /// Snapshot scale for the shrine: about 960×1440 px, less on low-memory
+  /// phones where large GPU images fail to allocate.
+  @visibleForTesting
+  static double shrinePixelRatio(double width, double height, {bool lowMemory = false}) =>
+      math.min(960 / width, 1440 / height).clamp(lowMemory ? 1.0 : 1.5, lowMemory ? 1.75 : 2.5);
+
+  static Future<Uint8List> _capturePng(RenderRepaintBoundary boundary, double pixelRatio) async {
     final image = await _snapshot(boundary, pixelRatio);
     try {
       return await _png(image);
@@ -203,12 +222,31 @@ abstract final class PoojaShareRenderer {
     return boundary;
   }
 
+  /// Whether [boundary] still needs painting, checked in debug builds only.
+  ///
+  /// debugNeedsPaint may only be read inside an assert: on the Flutter that
+  /// builds production (Shorebird, 3.44.8) it reads a `late` variable set only
+  /// in an assert, so release builds threw LateInitializationError here and
+  /// every pooja share failed at once. Release builds answer false.
+  @visibleForTesting
+  static bool debugUnpainted(RenderRepaintBoundary boundary) {
+    var dirty = false;
+    assert(() {
+      dirty = boundary.debugNeedsPaint;
+      return true;
+    }());
+    return dirty;
+  }
+
   static Future<ui.Image> _snapshot(RenderRepaintBoundary boundary, double pixelRatio) async {
-    for (var attempt = 0; attempt < 15 && boundary.debugNeedsPaint; attempt++) {
+    // An attached, on-screen boundary is painted by the end of the next frame.
+    WidgetsBinding.instance.ensureVisualUpdate();
+    await WidgetsBinding.instance.endOfFrame;
+    for (var attempt = 0; attempt < 15 && debugUnpainted(boundary); attempt++) {
       WidgetsBinding.instance.ensureVisualUpdate();
       await WidgetsBinding.instance.endOfFrame;
     }
-    if (boundary.debugNeedsPaint) {
+    if (debugUnpainted(boundary)) {
       throw const PoojaShareException('not-painted');
     }
     return boundary.toImage(pixelRatio: pixelRatio);
