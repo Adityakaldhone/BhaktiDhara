@@ -777,6 +777,9 @@ class _RealGarbhagrihaScreenState extends ConsumerState<RealGarbhagrihaScreen> w
     }
     final firstDone = await AppPermissionService.wasFirstMandirExitDone();
     final sheetShown = await AppPermissionService.wasReturnReminderSheetShown();
+    // New devotees now start on Today, so their first visit here is the one
+    // that is only recorded; the reminder sheet waits for the next exit.
+    _needsMarkFirstExit = !firstDone;
     _needsReturnSheet = firstDone && !sheetShown;
     _exitPrefsLoaded = true;
     if (mounted) setState(() {});

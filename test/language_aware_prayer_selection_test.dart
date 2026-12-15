@@ -209,8 +209,9 @@ void main() {
 
       expect(container.read(ishtaDevtaProvider), 'Lord Hanuman');
       expect(container.read(aartiFavoritesProvider), ['aarti_hanuman_lala_ki']);
-      expect(find.byType(RealGarbhagrihaScreen), findsOneWidget);
-      expect(find.byType(MandirDashboardScreen, skipOffstage: false), findsOneWidget);
+      // New devotees land on Home (Today), not in the Mandir.
+      expect(find.byType(RealGarbhagrihaScreen), findsNothing);
+      expect(find.byType(MandirDashboardScreen), findsOneWidget);
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );

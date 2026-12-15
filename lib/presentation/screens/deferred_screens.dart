@@ -29,6 +29,7 @@ import 'more_screen.dart' deferred as more_lib;
 import 'panchang_screen.dart' deferred as panchang_lib;
 import 'puja_book_screen.dart' deferred as puja_lib;
 import 'request_deity_aarti_screen.dart' deferred as request_deity_lib;
+import 'wallpapers_screen.dart' deferred as wallpapers_lib;
 
 /// Canonical deferred library loaders & builders so multiple call sites share
 /// one `deferred as` prefix per screen.
@@ -134,6 +135,11 @@ abstract final class DeferredScreens {
           initialItem: initialItem,
         ),
       );
+
+  static Widget wallpapers({String source = 'today'}) => DeferredWidget(
+    loader: wallpapers_lib.loadLibrary,
+    builder: () => wallpapers_lib.WallpaperCategoriesScreen(source: source),
+  );
 
   static Widget requestDeityAarti({
     required String initialText,

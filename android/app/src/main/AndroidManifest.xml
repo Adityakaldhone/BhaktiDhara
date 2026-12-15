@@ -4,6 +4,8 @@
 
     <!-- Required: YouTube iframe WebView network access -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Set wallpaper from the Wallpapers section (normal permission, no prompt). -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER"/>
     <!-- Required: WakelockPlus — keeps screen on during pooja -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- Required: Naam Jaap bead / mala vibration -->

@@ -99,8 +99,9 @@ void main() {
       expect(prefs.getString('ishta_devta_key'), 'Lord Ganesha');
 
       expect(find.byType(AartiAltarScreen), findsNothing);
-      expect(find.byType(RealGarbhagrihaScreen), findsOneWidget);
-      expect(find.byType(MandirDashboardScreen, skipOffstage: false), findsOneWidget);
+      // New devotees land on Home (Today), not in the Mandir.
+      expect(find.byType(RealGarbhagrihaScreen), findsNothing);
+      expect(find.byType(MandirDashboardScreen), findsOneWidget);
       final catalog = await AartiRepositoryImpl().fetchCatalog();
       final ganesha = kBhaktiDeities.firstWhere((d) => d.key == 'Lord Ganesha');
       expect(container.read(aartiFavoritesProvider), [

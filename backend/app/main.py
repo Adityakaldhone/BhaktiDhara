@@ -109,6 +109,7 @@ from app.push_service import (
 )
 from app.gemini_service import consult_vedic_ai, get_cached_horoscope
 from app.greetings import init_greetings_db, public_router as greetings_public_router, build_admin_router as build_greetings_admin_router
+from app.wallpapers import init_wallpapers_db, public_router as wallpapers_public_router, build_admin_router as build_wallpapers_admin_router
 from app.granth import router as granth_router
 from app.voice_agent.router import router as voice_router
 from app.rights.inventory import WEB_LYRIC_PAGES
@@ -163,6 +164,7 @@ async def lifespan(app: FastAPI):
     # 1. Initialize SQLite Database
     await init_db()
     await init_greetings_db()
+    await init_wallpapers_db()
     try:
         logger.info("Copyright review index: %s", await init_rights())
     except Exception:
@@ -355,6 +357,8 @@ async def require_admin(
 
 app.include_router(greetings_public_router)
 app.include_router(build_greetings_admin_router(require_admin))
+app.include_router(wallpapers_public_router)
+app.include_router(build_wallpapers_admin_router(require_admin))
 app.include_router(granth_router)
 app.include_router(voice_router)
 app.include_router(build_rights_router(require_admin))

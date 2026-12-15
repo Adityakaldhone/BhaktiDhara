@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -20,6 +21,7 @@ import '../../providers/aarti_providers.dart';
 import '../../providers/greeting_providers.dart';
 import '../../providers/jaap_providers.dart';
 import '../../providers/locale_provider.dart';
+import '../../providers/media_feed_providers.dart';
 import '../../providers/nitya_onboarding_providers.dart';
 import '../../providers/remote_config_provider.dart';
 import '../../providers/today_providers.dart';
@@ -228,6 +230,7 @@ class TodayContent extends ConsumerWidget {
             _PujaVidhiCard(lang: lang),
             _AartiCollectionCard(lang: lang, onOpen: onShowAllDeities),
           ]),
+          _WallpaperCard(lang: lang),
           if (showPanchang) ...[
             const SizedBox(height: 12),
             _PanchangCard(lang: lang),
@@ -246,6 +249,129 @@ class TodayContent extends ConsumerWidget {
 }
 
 // ── Today's cards ────────────────────────────────────────────────────────────
+
+/// "देवांचे वॉलपेपर": opens the deity grid. Shown only when the admin has
+/// switched wallpapers on and at least one category has wallpapers.
+class _WallpaperCard extends ConsumerWidget {
+  const _WallpaperCard({required this.lang});
+
+  final String lang;
+
+  static const _fan = [(-10.0, 0.0, 14.0), (10.0, 70.0, 14.0), (0.0, 34.0, 4.0)];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(wallpapersEnabledProvider)) return const SizedBox.shrink();
+    final catalog = ref.watch(wallpaperCatalogProvider).valueOrNull;
+    if (catalog == null || catalog.isEmpty) return const SizedBox.shrink();
+    final names = [for (final c in catalog.categories.take(3)) c.name(lang)];
+    final more = catalog.categories.length - names.length;
+    final line = more > 0
+        ? '${names.join(', ')} ${_t(lang, 'व $more देवता', 'और $more देवता', 'and $more more')}'
+        : names.join(', ');
+    final title = _t(lang, 'देवांचे वॉलपेपर', 'देवताओं के वॉलपेपर', 'Deity wallpapers');
+    // Oldest of the three at the back, newest in front and in the middle.
+    final faces = catalog.latest.take(3).toList().reversed.toList();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Semantics(
+        button: true,
+        label: '$title, $line',
+        excludeSemantics: true,
+        child: Material(
+          color: BhaktiColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(BhaktiRadii.card),
+            side: const BorderSide(color: BhaktiColors.hairline),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const Key('today-wallpapers'),
+            onTap: () => _push(context, () => DeferredScreens.wallpapers(source: 'today')),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.wallpaper_rounded, size: 17, color: BhaktiColors.deepSaffron),
+                            const SizedBox(width: 6),
+                            Text(
+                              _t(lang, 'वॉलपेपर', 'वॉलपेपर', 'Wallpapers'),
+                              style: _body(14, weight: FontWeight.w800, color: BhaktiColors.deepSaffron),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(title, style: _heading(21)),
+                        const SizedBox(height: 2),
+                        Text(line, style: _body(15, color: BhaktiColors.inkMuted, height: 1.35)),
+                        const SizedBox(height: 10),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: BhaktiColors.ink,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                            child: Text(
+                              _t(lang, 'पाहा', 'देखें', 'View'),
+                              style: _body(15, weight: FontWeight.w700, color: BhaktiColors.surface),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 136,
+                    height: 130,
+                    child: Stack(
+                      children: [
+                        for (var i = 0; i < faces.length; i++)
+                          Positioned(
+                            left: _fan[3 - faces.length + i].$2,
+                            top: _fan[3 - faces.length + i].$3,
+                            child: Transform.rotate(
+                              angle: _fan[3 - faces.length + i].$1 * math.pi / 180,
+                              child: Container(
+                                width: 64,
+                                height: 112,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: BhaktiColors.surface, width: 3),
+                                  boxShadow: const [
+                                    BoxShadow(color: Color(0x55501E0A), blurRadius: 18, offset: Offset(0, 10), spreadRadius: -10),
+                                  ],
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: CachedNetworkImage(
+                                  imageUrl: faces[i].thumbUrl,
+                                  fit: BoxFit.cover,
+                                  memCacheWidth: 200,
+                                  placeholder: (_, _) => const ColoredBox(color: BhaktiColors.surfaceWarm),
+                                  errorWidget: (_, _, _) => const ColoredBox(color: BhaktiColors.surfaceWarm),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 const _naamInk = Color(0xFF7B1E1E);
 const _rashiInk = Color(0xFF9A6A12);

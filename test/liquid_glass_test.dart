@@ -29,7 +29,7 @@ void main() {
         : UncontrolledProviderScope(container: container, child: app);
   }
 
-  testWidgets('glass blurs what is behind it; simple display turns it solid', (
+  testWidgets('simple display is on by default; turning it off shows glass', (
     tester,
   ) async {
     final container = ProviderContainer();
@@ -40,16 +40,29 @@ void main() {
         container: container,
       ),
     );
-    expect(find.byType(BackdropFilter), findsOneWidget);
-
-    await container.read(plainGlassProvider.notifier).set(true);
     await tester.pump();
+    expect(container.read(plainGlassProvider), isTrue);
     expect(find.byType(BackdropFilter), findsNothing);
     expect(find.text('काच'), findsOneWidget);
+
+    await container.read(plainGlassProvider.notifier).set(false);
+    await tester.pump();
+    expect(find.byType(BackdropFilter), findsWidgets);
     expect(
       (await SharedPreferences.getInstance()).getBool(kPlainGlassKey),
-      isTrue,
+      isFalse,
     );
+  });
+
+  testWidgets('a saved choice of glass is kept over the default', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({kPlainGlassKey: false});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(plainGlassProvider);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    expect(container.read(plainGlassProvider), isFalse);
   });
 
   test('the tab bar glass is clear, like the Dock, with a graded lens', () {

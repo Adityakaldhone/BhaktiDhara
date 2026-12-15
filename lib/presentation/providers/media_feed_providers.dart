@@ -113,12 +113,19 @@ final watchFeedProvider = StateNotifierProvider.autoDispose<FeedNotifier<WatchVi
   );
 });
 
-final wallpaperFeedProvider = StateNotifierProvider.autoDispose<FeedNotifier<Wallpaper>, FeedState<Wallpaper>>((
-  ref,
-) {
-  final repo = ref.watch(mediaFeedRepositoryProvider);
-  return FeedNotifier<Wallpaper>((deity, offset) => repo.fetchWallpapers(deity: deity, offset: offset));
+/// The wallpaper categories. Kept alive so the Today card and the grid share
+/// one answer; pull to refresh invalidates it.
+final wallpaperCatalogProvider = FutureProvider<WallpaperCatalog>((ref) {
+  return ref.watch(mediaFeedRepositoryProvider).fetchWallpaperCatalog();
 });
+
+/// One category's wallpapers, keyed by its slug. The grid and the viewer
+/// share it, so swiping past the last one loads the next page.
+final wallpaperCategoryFeedProvider = StateNotifierProvider.autoDispose
+    .family<FeedNotifier<Wallpaper>, FeedState<Wallpaper>, String>((ref, slug) {
+      final repo = ref.watch(mediaFeedRepositoryProvider);
+      return FeedNotifier<Wallpaper>((_, offset) => repo.fetchWallpapers(category: slug, offset: offset));
+    });
 
 /// Videos the devotee hearted, kept on the device.
 class LikedVideosNotifier extends StateNotifier<Set<int>> {

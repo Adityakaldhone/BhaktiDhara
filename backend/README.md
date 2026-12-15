@@ -116,6 +116,20 @@ server {
     # Greeting image uploads from the admin dashboard (nginx default is 1 MB)
     client_max_body_size 20m;
 
+    # Wallpaper uploads from the admin panel have no size limit. Only this
+    # one route lifts the limit; the body streams straight to the app.
+    location = /api/v1/admin/wallpapers {
+        client_max_body_size 0;
+        proxy_request_buffering off;
+        proxy_read_timeout 900s;
+        proxy_send_timeout 900s;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
     location / {
         proxy_pass http://127.0.0.1:8000;
         proxy_set_header Host $host;

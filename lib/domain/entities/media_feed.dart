@@ -103,6 +103,8 @@ class Wallpaper {
   final int width;
   final int height;
   final String deity;
+  final String title;
+  final DateTime? createdAt;
 
   const Wallpaper({
     required this.id,
@@ -111,9 +113,14 @@ class Wallpaper {
     required this.width,
     required this.height,
     this.deity = '',
+    this.title = '',
+    this.createdAt,
   });
 
   double get aspectRatio => width > 0 && height > 0 ? width / height : 9 / 16;
+
+  /// Added in the last week: the grid marks it "नवीन".
+  bool isNew(DateTime now) => createdAt != null && now.difference(createdAt!).inDays < 7;
 
   static Wallpaper? fromJson(Object? json, {required String baseUrl}) {
     if (json is! Map) return null;
@@ -121,6 +128,7 @@ class Wallpaper {
     final thumb = resolveMediaUrl(json['thumbUrl'], baseUrl);
     final hd = resolveMediaUrl(json['hdUrl'], baseUrl);
     if (id is! num || thumb == null || hd == null) return null;
+    final created = json['createdAt'];
     return Wallpaper(
       id: id.toInt(),
       thumbUrl: thumb,
@@ -128,6 +136,8 @@ class Wallpaper {
       width: (json['width'] as num?)?.toInt() ?? 0,
       height: (json['height'] as num?)?.toInt() ?? 0,
       deity: json['deity'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      createdAt: created is String ? DateTime.tryParse(created) : null,
     );
   }
 
@@ -138,6 +148,95 @@ class Wallpaper {
     'width': width,
     'height': height,
     'deity': deity,
+    'title': title,
+    'createdAt': ?createdAt?.toIso8601String(),
+  };
+}
+
+/// A group of wallpapers, usually one deity, made in the admin panel.
+class WallpaperCategory {
+  final int id;
+  final String slug;
+  final String deityKey;
+  final Map<String, String> names;
+  final int count;
+  final Wallpaper? cover;
+
+  const WallpaperCategory({
+    required this.id,
+    required this.slug,
+    required this.names,
+    required this.count,
+    this.deityKey = '',
+    this.cover,
+  });
+
+  String name(String lang) => names[lang] ?? names['en'] ?? names['mr'] ?? slug;
+
+  static WallpaperCategory? fromJson(Object? json, {required String baseUrl}) {
+    if (json is! Map) return null;
+    final id = json['id'];
+    final slug = json['slug'];
+    if (id is! num || slug is! String || slug.isEmpty) return null;
+    final rawNames = json['names'];
+    return WallpaperCategory(
+      id: id.toInt(),
+      slug: slug,
+      deityKey: json['deityKey'] as String? ?? '',
+      names: {
+        if (rawNames is Map)
+          for (final e in rawNames.entries)
+            if (e.key is String && e.value is String && (e.value as String).isNotEmpty)
+              e.key as String: e.value as String,
+      },
+      count: (json['count'] as num?)?.toInt() ?? 0,
+      cover: Wallpaper.fromJson(json['cover'], baseUrl: baseUrl),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'slug': slug,
+    'deityKey': deityKey,
+    'names': names,
+    'count': count,
+    'cover': ?cover?.toJson(),
+  };
+}
+
+/// Every category the app shows, and the newest wallpapers for the Today card.
+class WallpaperCatalog {
+  final List<WallpaperCategory> categories;
+  final List<Wallpaper> latest;
+  final int total;
+
+  const WallpaperCatalog({this.categories = const [], this.latest = const [], this.total = 0});
+
+  bool get isEmpty => categories.isEmpty;
+
+  static WallpaperCatalog fromJson(Object? json, {required String baseUrl}) {
+    if (json is! Map) return const WallpaperCatalog();
+    final categories = [
+      if (json['categories'] is List)
+        for (final e in json['categories'] as List)
+          ?WallpaperCategory.fromJson(e, baseUrl: baseUrl),
+    ];
+    final latest = [
+      if (json['latest'] is List)
+        for (final e in json['latest'] as List)
+          ?Wallpaper.fromJson(e, baseUrl: baseUrl),
+    ];
+    return WallpaperCatalog(
+      categories: categories,
+      latest: latest,
+      total: (json['total'] as num?)?.toInt() ?? categories.fold(0, (a, c) => a + c.count),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'categories': [for (final c in categories) c.toJson()],
+    'latest': [for (final w in latest) w.toJson()],
+    'total': total,
   };
 }
 

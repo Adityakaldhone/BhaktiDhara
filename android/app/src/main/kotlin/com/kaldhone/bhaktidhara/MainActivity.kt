@@ -2,10 +2,13 @@ package com.kaldhone.bhaktidhara
 
 import android.Manifest
 import android.app.ActivityManager
+import android.app.WallpaperManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -15,10 +18,35 @@ import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.io.FileInputStream
 
 class MainActivity : FlutterActivity() {
     companion object {
         private const val LOCATION_PERMISSION_REQUEST_CODE = 9109
+
+        // The engine of an activity Android is recreating for a configuration
+        // change, handed to the new activity.
+        private var retainedEngine: FlutterEngine? = null
+    }
+
+    // Android recreates the activity for configuration changes it won't let
+    // apps handle themselves, such as the system colours changing after a new
+    // wallpaper (Android 12+). Keeping the engine across that keeps the Dart
+    // app, its screens and its state as they were, instead of a cold restart.
+    // On a real exit the engine is destroyed as before.
+    override fun provideFlutterEngine(context: Context): FlutterEngine? {
+        val engine = retainedEngine
+        retainedEngine = null
+        return engine
+    }
+
+    override fun shouldDestroyEngineWithHost(): Boolean {
+        if (isChangingConfigurations) {
+            retainedEngine = flutterEngine
+            return false
+        }
+        return true
     }
 
     private var pendingLocationPermissionResult: MethodChannel.Result? = null
@@ -74,6 +102,39 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // Sets a downloaded wallpaper on the home screen, the lock screen or
+        // both. The file is decoded off the main thread; Android scales it.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bhaktidhara/wallpaper")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "setWallpaper") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val path = call.argument<String>("path")
+                val which = when (call.argument<String>("target")) {
+                    "home" -> WallpaperManager.FLAG_SYSTEM
+                    "lock" -> WallpaperManager.FLAG_LOCK
+                    else -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+                }
+                val file = path?.let { File(it) }
+                if (file == null || !file.isFile) {
+                    result.success(false)
+                    return@setMethodCallHandler
+                }
+                val main = Handler(Looper.getMainLooper())
+                Thread {
+                    val ok = try {
+                        FileInputStream(file).use { stream ->
+                            WallpaperManager.getInstance(applicationContext)
+                                .setStream(stream, null, true, which) != 0
+                        }
+                    } catch (_: Throwable) {
+                        false
+                    }
+                    main.post { result.success(ok) }
+                }.start()
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bhaktidhara/vibration")
             .setMethodCallHandler { call, result ->

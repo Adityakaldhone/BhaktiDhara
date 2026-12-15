@@ -47,16 +47,42 @@ class MediaFeedRepository {
     );
   }
 
-  Future<FeedPage<Wallpaper>> fetchWallpapers({String deity = '', int offset = 0}) {
+  /// One category's wallpapers, newest first, [wallpaperPageSize] at a time.
+  Future<FeedPage<Wallpaper>> fetchWallpapers({String category = '', int offset = 0}) {
     return _fetch(
       path: '/api/v1/wallpapers',
       listKey: 'wallpapers',
-      cacheKey: 'wallpapers_v1_$deity',
-      query: {'deity': deity, 'offset': '$offset', 'limit': '$wallpaperPageSize'},
+      cacheKey: 'wallpapers_v2_$category',
+      query: {'category': category, 'offset': '$offset', 'limit': '$wallpaperPageSize'},
       offset: offset,
       parse: (e) => Wallpaper.fromJson(e, baseUrl: _base),
       toJson: (w) => w.toJson(),
     );
+  }
+
+  static const _catalogCacheKey = 'wallpaper_catalog_v1';
+
+  /// The categories made in the admin panel. The last good answer is kept, so
+  /// the grid opens at once and still works offline.
+  Future<WallpaperCatalog> fetchWallpaperCatalog() async {
+    try {
+      final response = await _client.get(Uri.parse('$_base/api/v1/wallpapers/categories')).timeout(_timeout);
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        final catalog = WallpaperCatalog.fromJson(decoded, baseUrl: _base);
+        await _writeCache(_catalogCacheKey, catalog.toJson());
+        return catalog;
+      }
+    } catch (_) {}
+    final cached = await _readCache(_catalogCacheKey);
+    if (cached is Map) return WallpaperCatalog.fromJson(cached, baseUrl: _base);
+    throw const MediaFeedLoadException();
+  }
+
+  /// The last catalog this phone saw, without going to the network.
+  Future<WallpaperCatalog?> cachedWallpaperCatalog() async {
+    final cached = await _readCache(_catalogCacheKey);
+    return cached is Map ? WallpaperCatalog.fromJson(cached, baseUrl: _base) : null;
   }
 
   void recordView(int videoId) => _ping('/api/v1/watch/videos/$videoId/view');

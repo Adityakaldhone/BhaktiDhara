@@ -1543,6 +1543,33 @@
       font-size: 12px;
     }
 
+    /* ── Wallpapers ──────────────────────────────────────────── */
+    .wp-layout { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 900px) { .wp-layout { grid-template-columns: 1fr; } }
+    .wp-cat { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; cursor: pointer; border: 1px solid transparent; }
+    .wp-cat:hover { background: var(--bg-surface-subtle); }
+    .wp-cat.sel { border-color: var(--saffron); background: var(--saffron-light); }
+    .wp-cat.dragging { opacity: .4; }
+    .wp-cat img, .wp-cat .ph { width: 40px; height: 64px; border-radius: 8px; object-fit: cover; flex: none; background: var(--bg-surface-subtle); }
+    .wp-cat .n { flex: 1; min-width: 0; font-size: 14px; }
+    .wp-cat .n small { display: block; color: var(--text-muted); font-size: 12px; }
+    .wp-cat .grip { cursor: grab; color: var(--text-muted); font-size: 16px; padding: 0 2px; }
+    .wp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+    .wp-item { position: relative; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-surface); }
+    .wp-item img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; display: block; }
+    .wp-item.off img { opacity: .35; }
+    .wp-item.picked { outline: 3px solid var(--saffron); }
+    .wp-item .pick { position: absolute; left: 8px; top: 8px; width: 20px; height: 20px; }
+    .wp-item .badges { position: absolute; right: 6px; top: 6px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+    .wp-item .meta { padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; align-items: center; }
+    .wp-item .meta input.inp { width: 100%; padding: 4px 6px; font-size: 12px; }
+    .wp-bulk { display: none; position: sticky; top: 8px; z-index: 5; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 12px; border-radius: 12px; background: var(--bg-surface); border: 1px solid var(--saffron); box-shadow: var(--shadow-sm); }
+    .wp-bulk.on { display: flex; }
+    .wp-bar { height: 6px; border-radius: 3px; background: var(--border-light); overflow: hidden; }
+    .wp-bar i { display: block; height: 100%; width: 0; background: var(--saffron); transition: width .2s; }
+    .wp-up { display: grid; gap: 3px; font-size: 13px; }
+    .wp-up.err { color: var(--red); }
+
     /* ── Announcements & Banners ─────────────────────────────── */
     .ann {
       position: relative;
@@ -2380,6 +2407,13 @@
               d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A1.5 1.5 0 0021.75 19.5V4.5A1.5 1.5 0 0020.25 3H3.75A1.5 1.5 0 002.25 4.5v15A1.5 1.5 0 003.75 21z" />
           </svg>
           Greetings <span class="kbd">8</span>
+        </button>
+        <button type="button" data-view="wallpapers">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M10.5 1.5h3A2.25 2.25 0 0115.75 3.75v16.5a2.25 2.25 0 01-2.25 2.25h-3a2.25 2.25 0 01-2.25-2.25V3.75A2.25 2.25 0 0110.5 1.5zM8.25 15l2.25-2.25 1.5 1.5 2.25-3 1.5 2" />
+          </svg>
+          Wallpapers
         </button>
         <button type="button" data-view="config">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3517,6 +3551,71 @@
             <select class="inp" id="gr-view-cat"></select>
           </div>
           <div id="gr-images" class="gr-grid"></div>
+        </div>
+      </section>
+
+      <!-- WALLPAPERS -->
+      <section class="view" id="view-wallpapers">
+        <div class="topbar">
+          <div class="topbar-header">
+            <div class="eyebrow">Content</div>
+            <h2>Wallpapers</h2>
+            <div class="sub">Categories and wallpapers shown in the app. Changes are live: the app reads them the next time
+              the wallpaper section opens.</div>
+          </div>
+          <div class="row">
+            <span class="pill" id="wp-storage">—</span>
+            <button type="button" class="btn ghost sm" data-refresh="wallpapers">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="wp-layout">
+          <div class="card">
+            <div class="row sp" style="margin-bottom:8px">
+              <h3 style="margin:0">Categories</h3>
+              <button type="button" class="btn sm" id="wp-new-cat">➕ New</button>
+            </div>
+            <small style="color:var(--text-muted)">Drag ⠿ to change the order in the app. Hidden and empty ones don't show.</small>
+            <div id="wp-cats" style="margin-top:10px; display:grid; gap:4px"></div>
+          </div>
+          <div style="display:grid; gap:18px">
+            <div class="card" id="wp-editor">
+              <h3 id="wp-ed-title" style="margin-top:0">New category</h3>
+              <form id="wp-cat-form" class="form-grid">
+                <label class="f">Deity (catalog key, optional)<input class="inp" name="deityKey" list="wp-deities" maxlength="80"
+                    placeholder="Lord Hanuman"></label>
+                <label class="f">Slug (id in links)<input class="inp" name="slug" maxlength="60" placeholder="made from the English name"></label>
+                <label class="f">Marathi name<input class="inp" name="nameMr" maxlength="80" placeholder="हनुमान"></label>
+                <label class="f">Hindi name<input class="inp" name="nameHi" maxlength="80" placeholder="हनुमान"></label>
+                <label class="f">English name<input class="inp" name="nameEn" maxlength="80" placeholder="Hanuman"></label>
+                <div class="switch" style="align-self:end"><span>Visible in the app</span><label class="toggle"><input type="checkbox"
+                      name="active" checked><span></span></label></div>
+                <div class="full row" style="gap:8px">
+                  <button class="btn sm" type="submit" id="wp-save">Save</button>
+                  <button class="btn danger sm" type="button" id="wp-del-cat" hidden>Delete category</button>
+                </div>
+              </form>
+              <datalist id="wp-deities"></datalist>
+            </div>
+            <div class="card" id="wp-files" hidden>
+              <label class="dropzone" id="wp-drop">
+                <input type="file" id="wp-file" accept="image/*" multiple hidden>
+                <div style="font-size:28px">🖼️</div>
+                <div><b>Drop wallpapers here</b> or click to choose</div>
+                <small>Any size. Portrait images only. Phones get a 1600 px copy; the original is kept.</small>
+              </label>
+              <div id="wp-progress" style="display:grid; gap:8px; margin:12px 0"></div>
+              <div class="wp-bulk" id="wp-bulk">
+                <b id="wp-bulk-n">0 selected</b>
+                <select class="inp" id="wp-bulk-move" style="width:auto"></select>
+                <button type="button" class="btn ghost sm" data-wp-bulk="move">Move</button>
+                <button type="button" class="btn ghost sm" data-wp-bulk="hide">Hide</button>
+                <button type="button" class="btn ghost sm" data-wp-bulk="show">Show</button>
+                <button type="button" class="btn danger sm" data-wp-bulk="delete">Delete</button>
+                <button type="button" class="btn ghost sm" id="wp-bulk-clear" style="margin-left:auto">Clear</button>
+              </div>
+              <div id="wp-grid" class="wp-grid"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -5617,6 +5716,199 @@
       </div>`).join('') || '<div class="empty">No images in this category yet</div>';
       }
       $('#gr-view-cat').addEventListener('change', grLoadImages);
+      // ── Wallpapers ─────────────────────────────────────────────
+      let wpCats = [], wpSel = null, wpPicked = new Set(), wpDeitiesLoaded = false;
+      const wpName = (c) => c.nameMr || c.nameEn || c.nameHi || c.deityKey || c.slug;
+      loaders.wallpapers = async () => {
+        const data = await api('/api/v1/admin/wallpapers/categories');
+        wpCats = data.categories || [];
+        const orig = wpCats.reduce((a, c) => a + (c.originalBytes || 0), 0);
+        $('#wp-storage').textContent = `${data.storage?.r2_active ? '☁️ R2 · ' : ''}🖼️ ${fmt(wpCats.reduce((a, c) => a + c.count, 0))} wallpapers · originals ${mb(orig)}`;
+        if (wpSel && !wpCats.some(c => c.id === wpSel)) wpSel = null;
+        if (wpSel == null && wpCats.length) wpSel = wpCats[0].id;
+        wpRenderCats();
+        wpFillEditor();
+        await wpLoadGrid();
+        if (!wpDeitiesLoaded) {
+          wpDeitiesLoaded = true;
+          fetch('/api/v1/catalog').then(r => r.json()).then(c => {
+            $('#wp-deities').innerHTML = (c.deities || []).map(d => `<option value="${esc(d.key)}">${esc(d.nameMr || d.nameEn || '')}</option>`).join('');
+          }).catch(() => { });
+        }
+        stamp();
+      };
+      function wpRenderCats() {
+        $('#wp-cats').innerHTML = wpCats.map(c => `
+      <div class="wp-cat ${c.id === wpSel ? 'sel' : ''}" draggable="true" data-wp-cat="${c.id}">
+        <span class="grip" title="Drag to reorder">⠿</span>
+        ${c.cover ? `<img src="${esc(c.cover.thumbUrl)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
+        <div class="n"><b>${esc(wpName(c))}</b>
+          <small>${esc(c.nameEn || '')} · ${fmt(c.liveCount)}/${fmt(c.count)} live</small></div>
+        ${c.active ? (c.liveCount ? '<span class="pill live">Live</span>' : '<span class="pill">Empty</span>') : '<span class="pill">Hidden</span>'}
+      </div>`).join('') || '<div class="empty">No categories yet. Press ➕ New.</div>';
+      }
+      function wpFillEditor() {
+        const c = wpCats.find(x => x.id === wpSel), f = $('#wp-cat-form');
+        $('#wp-ed-title').textContent = c ? `Edit · ${wpName(c)}` : 'New category';
+        f.deityKey.value = c?.deityKey || ''; f.slug.value = c?.slug || '';
+        f.nameMr.value = c?.nameMr || ''; f.nameHi.value = c?.nameHi || ''; f.nameEn.value = c?.nameEn || '';
+        f.active.checked = c ? c.active : true;
+        $('#wp-save').textContent = c ? 'Save changes' : '➕ Create category';
+        $('#wp-del-cat').hidden = !c;
+        $('#wp-files').hidden = !c;
+        $('#wp-bulk-move').innerHTML = wpCats.filter(x => x.id !== wpSel).map(x => `<option value="${x.id}">Move to: ${esc(wpName(x))}</option>`).join('');
+      }
+      async function wpLoadGrid() {
+        wpPicked.clear(); wpUpdateBulk();
+        if (wpSel == null) { $('#wp-grid').innerHTML = ''; return; }
+        const c = wpCats.find(x => x.id === wpSel);
+        const { wallpapers } = await api('/api/v1/admin/wallpapers?category_id=' + wpSel);
+        const cover = c?.cover?.id;
+        $('#wp-grid').innerHTML = wallpapers.map(w => `
+      <div class="wp-item ${w.active ? '' : 'off'}" data-wp-item="${w.id}">
+        <a href="${esc(w.hdUrl)}" target="_blank" rel="noopener"><img src="${esc(w.thumbUrl)}" loading="lazy" alt=""></a>
+        <input type="checkbox" class="pick" data-wp-pick="${w.id}" aria-label="Select">
+        <div class="badges">${w.id === cover ? '<span class="pill vip">Cover</span>' : ''}${w.active ? '' : '<span class="pill">Hidden</span>'}</div>
+        <div class="meta">
+          <input class="inp" data-wp-title="${w.id}" value="${esc(w.title)}" placeholder="Title (optional)" maxlength="120">
+          <span style="color:var(--text-dim)">${w.width}×${w.height}${w.originalBytes ? ' · ' + mb(w.originalBytes) : ''} · ${fmt(w.downloads)} ⬇</span>
+          ${w.id === cover ? '' : `<button type="button" class="btn ghost sm" data-wp-cover="${w.id}">Cover</button>`}
+          <button type="button" class="btn ghost sm" data-wp-active="${w.id}" data-v="${w.active}">${w.active ? 'Hide' : 'Show'}</button>
+          ${w.hasOriginal ? `<button type="button" class="btn ghost sm" data-wp-orig="${w.id}" title="Open the original upload">Original</button>` : ''}
+          <button type="button" class="btn danger sm" data-wp-del="${w.id}">Delete</button>
+        </div>
+      </div>`).join('') || '<div class="empty">No wallpapers here yet. Drop some above.</div>';
+      }
+      function wpUpdateBulk() {
+        $('#wp-bulk').classList.toggle('on', wpPicked.size > 0);
+        $('#wp-bulk-n').textContent = `${wpPicked.size} selected`;
+        $$('#wp-grid .wp-item').forEach(el => el.classList.toggle('picked', wpPicked.has(+el.dataset.wpItem)));
+      }
+      $('#wp-new-cat').addEventListener('click', () => { wpSel = null; wpRenderCats(); wpFillEditor(); wpLoadGrid(); $('#wp-cat-form').nameMr.focus(); });
+      $('#wp-cats').addEventListener('click', (e) => {
+        const row = e.target.closest('[data-wp-cat]'); if (!row) return;
+        wpSel = +row.dataset.wpCat; wpRenderCats(); wpFillEditor(); wpLoadGrid();
+      });
+      // Drag to reorder
+      let wpDrag = null;
+      $('#wp-cats').addEventListener('dragstart', (e) => { wpDrag = e.target.closest('[data-wp-cat]'); wpDrag?.classList.add('dragging'); });
+      $('#wp-cats').addEventListener('dragover', (e) => {
+        e.preventDefault(); const over = e.target.closest('[data-wp-cat]'); if (!wpDrag || !over || over === wpDrag) return;
+        const r = over.getBoundingClientRect(); over.parentNode.insertBefore(wpDrag, e.clientY > r.top + r.height / 2 ? over.nextSibling : over);
+      });
+      $('#wp-cats').addEventListener('dragend', async () => {
+        if (!wpDrag) return; wpDrag.classList.remove('dragging'); wpDrag = null;
+        const ids = $$('#wp-cats [data-wp-cat]').map(el => +el.dataset.wpCat);
+        await api('/api/v1/admin/wallpapers/categories/reorder', { method: 'POST', body: JSON.stringify({ ids }) });
+        toast('↕️ Order saved'); loaders.wallpapers();
+      });
+      $('#wp-cat-form').addEventListener('submit', async (e) => {
+        e.preventDefault(); const f = e.target;
+        const body = { deityKey: f.deityKey.value.trim(), nameMr: f.nameMr.value.trim(), nameHi: f.nameHi.value.trim(), nameEn: f.nameEn.value.trim(), active: f.active.checked };
+        if (f.slug.value.trim()) body.slug = f.slug.value.trim();
+        if (wpSel == null) {
+          const r = await api('/api/v1/admin/wallpapers/categories', { method: 'POST', body: JSON.stringify(body) });
+          wpSel = r.id; toast('➕ Category created. Now drop wallpapers into it.');
+        } else {
+          await api('/api/v1/admin/wallpapers/categories/' + wpSel, { method: 'PATCH', body: JSON.stringify(body) });
+          toast('💾 Saved');
+        }
+        loaders.wallpapers();
+      });
+      $('#wp-del-cat').addEventListener('click', async () => {
+        const c = wpCats.find(x => x.id === wpSel); if (!c) return;
+        let q = '';
+        if (c.count) {
+          const others = wpCats.filter(x => x.id !== c.id);
+          const choice = await showConfirm({
+            title: `Delete "${esc(wpName(c))}"?`, icon: '🗑️', confirmText: 'Continue', confirmClass: 'btn danger sm',
+            body: `It still has <b>${fmt(c.count)}</b> wallpaper${c.count === 1 ? '' : 's'}. What should happen to ${c.count === 1 ? 'it' : 'them'}?<br><br>
+              <label style="display:block;margin:6px 0"><input type="radio" name="wp-del-mode" value="delete" checked> Delete them too (can't be undone)</label>
+              ${others.length ? `<label style="display:block;margin:6px 0"><input type="radio" name="wp-del-mode" value="move"> Move them to
+                <select class="inp" id="wp-del-target" style="width:auto">${others.map(x => `<option value="${x.id}">${esc(wpName(x))}</option>`).join('')}</select></label>` : ''}`,
+          });
+          if (!choice) return;
+          const mode = document.querySelector('input[name="wp-del-mode"]:checked')?.value || 'delete';
+          q = mode === 'move' ? `?wallpapers=move&move_to=${$('#wp-del-target').value}` : '?wallpapers=delete';
+        } else if (!await showConfirm({ title: `Delete "${esc(wpName(c))}"?`, body: 'This empty category will be removed.', icon: '🗑️', confirmText: 'Delete', confirmClass: 'btn danger sm' })) return;
+        await api('/api/v1/admin/wallpapers/categories/' + c.id + q, { method: 'DELETE' });
+        wpSel = null; toast('🗑️ Category deleted'); loaders.wallpapers();
+      });
+      // Uploads: one request per file, each with its own progress bar.
+      function wpUploadOne(file, categoryId, row) {
+        return new Promise((resolve) => {
+          const xhr = new XMLHttpRequest(), bar = row.querySelector('i'), label = row.querySelector('span');
+          xhr.open('POST', '/api/v1/admin/wallpapers');
+          xhr.setRequestHeader('X-Admin-Secret', secret);
+          xhr.upload.onprogress = (e) => {
+            if (!e.lengthComputable) return;
+            const p = Math.round(e.loaded / e.total * 100); bar.style.width = p + '%';
+            label.textContent = p < 100 ? `⏳ ${file.name} · ${p}% of ${mb(file.size)}` : `⚙️ ${file.name} · making phone copies…`;
+          };
+          xhr.onload = () => {
+            let body = {}; try { body = JSON.parse(xhr.responseText); } catch (_) { }
+            if (xhr.status === 200) {
+              bar.style.width = '100%';
+              label.textContent = `✅ ${file.name}${body.small ? ' · ⚠️ narrower than 1080 px, may look soft on big phones' : ''}`;
+              resolve(true);
+            } else {
+              row.classList.add('err');
+              label.textContent = `❌ ${file.name}: ${typeof body.detail === 'string' ? body.detail : xhr.statusText || 'failed'}`;
+              // Only a dropped connection or a server error is worth retrying;
+              // a refused image (landscape, not an image) would fail again.
+              if (xhr.status === 0 || xhr.status >= 500) {
+                const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'btn ghost sm'; retry.textContent = 'Retry';
+                retry.onclick = async () => { retry.remove(); row.classList.remove('err'); bar.style.width = '0'; if (await wpUploadOne(file, categoryId, row)) loaders.wallpapers(); };
+                row.appendChild(retry);
+              }
+              resolve(false);
+            }
+          };
+          xhr.onerror = () => { xhr.onload(); };
+          const form = new FormData(); form.append('file', file); form.append('category_id', categoryId);
+          xhr.send(form);
+        });
+      }
+      async function wpUpload(files) {
+        if (wpSel == null) return;
+        const categoryId = wpSel, log = $('#wp-progress'); log.innerHTML = ''; let ok = 0;
+        const rows = [...files].map(f => {
+          const row = document.createElement('div'); row.className = 'wp-up';
+          row.innerHTML = `<span>⏸ ${esc(f.name)} · ${mb(f.size)} · waiting</span><div class="wp-bar"><i></i></div>`;
+          log.appendChild(row); return row;
+        });
+        for (const [n, file] of [...files].entries()) { if (await wpUploadOne(file, categoryId, rows[n])) ok++; }
+        toast(`🖼️ Uploaded ${ok}/${files.length}`); loaders.wallpapers();
+      }
+      const wpDrop = $('#wp-drop');
+      $('#wp-file').addEventListener('change', (e) => { if (e.target.files.length) wpUpload(e.target.files); e.target.value = ''; });
+      ['dragenter', 'dragover'].forEach(ev => wpDrop.addEventListener(ev, (e) => { e.preventDefault(); wpDrop.classList.add('over'); }));
+      ['dragleave', 'drop'].forEach(ev => wpDrop.addEventListener(ev, (e) => { e.preventDefault(); wpDrop.classList.remove('over'); }));
+      wpDrop.addEventListener('drop', (e) => { const f = [...e.dataTransfer.files].filter(x => x.type.startsWith('image/') || /\.(heic|heif|tiff?)$/i.test(x.name)); if (f.length) wpUpload(f); });
+      $('#wp-grid').addEventListener('change', async (e) => {
+        const pick = e.target.closest('[data-wp-pick]');
+        if (pick) { pick.checked ? wpPicked.add(+pick.dataset.wpPick) : wpPicked.delete(+pick.dataset.wpPick); wpUpdateBulk(); return; }
+        const t = e.target.closest('[data-wp-title]');
+        if (t) { await api('/api/v1/admin/wallpapers/' + t.dataset.wpTitle, { method: 'PATCH', body: JSON.stringify({ title: t.value }) }); toast('💾 Title saved'); }
+      });
+      $('#wp-grid').addEventListener('click', async (e) => {
+        const cov = e.target.closest('[data-wp-cover]'), act = e.target.closest('[data-wp-active]'), del = e.target.closest('[data-wp-del]'), orig = e.target.closest('[data-wp-orig]');
+        if (cov) { await api('/api/v1/admin/wallpapers/categories/' + wpSel, { method: 'PATCH', body: JSON.stringify({ coverWallpaperId: +cov.dataset.wpCover }) }); toast('🖼️ Cover set'); loaders.wallpapers(); }
+        else if (act) { await api('/api/v1/admin/wallpapers/' + act.dataset.wpActive, { method: 'PATCH', body: JSON.stringify({ active: act.dataset.v !== 'true' }) }); loaders.wallpapers(); }
+        else if (orig) { const r = await api(`/api/v1/admin/wallpapers/${orig.dataset.wpOrig}/original`); window.open(r.url, '_blank', 'noopener'); }
+        else if (del && await showConfirm({ title: 'Delete wallpaper?', body: 'It leaves the app and its files, the original too, are removed. This can\'t be undone.', icon: '🗑️', confirmText: 'Delete', confirmClass: 'btn danger sm' })) {
+          await api('/api/v1/admin/wallpapers/' + del.dataset.wpDel, { method: 'DELETE' }); toast('🗑️ Deleted'); loaders.wallpapers();
+        }
+      });
+      $('#wp-bulk').addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-wp-bulk]'); if (!b || !wpPicked.size) return;
+        const action = b.dataset.wpBulk, ids = [...wpPicked], body = { ids, action };
+        if (action === 'move') { if (!$('#wp-bulk-move').value) return; body.categoryId = +$('#wp-bulk-move').value; }
+        if (action === 'delete' && !await showConfirm({ title: `Delete ${ids.length} wallpapers?`, body: 'Their files, originals too, are removed. This can\'t be undone.', icon: '🗑️', confirmText: 'Delete', confirmClass: 'btn danger sm' })) return;
+        const r = await api('/api/v1/admin/wallpapers/bulk', { method: 'POST', body: JSON.stringify(body) });
+        toast(`✅ ${action}: ${r.count}`); loaders.wallpapers();
+      });
+      $('#wp-bulk-clear').addEventListener('click', () => { wpPicked.clear(); $$('#wp-grid [data-wp-pick]').forEach(x => x.checked = false); wpUpdateBulk(); });
       async function grUpload(files) {
         const category = $('#gr-up-cat').value; if (!category) return;
         const lang = $('#gr-up-lang').value, premium = $('#gr-up-premium').checked, log = $('#gr-progress');

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/theme.dart';
@@ -239,9 +240,12 @@ abstract final class PoojaShareRenderer {
   }
 
   static Future<ui.Image> _snapshot(RenderRepaintBoundary boundary, double pixelRatio) async {
-    // An attached, on-screen boundary is painted by the end of the next frame.
-    WidgetsBinding.instance.ensureVisualUpdate();
-    await WidgetsBinding.instance.endOfFrame;
+    // Let a frame that is due (e.g. after a setState) finish painting. With
+    // none pending, the on-screen boundary is already painted.
+    final binding = WidgetsBinding.instance;
+    if (binding.hasScheduledFrame || binding.schedulerPhase != SchedulerPhase.idle) {
+      await binding.endOfFrame;
+    }
     for (var attempt = 0; attempt < 15 && debugUnpainted(boundary); attempt++) {
       WidgetsBinding.instance.ensureVisualUpdate();
       await WidgetsBinding.instance.endOfFrame;

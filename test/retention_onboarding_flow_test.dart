@@ -38,6 +38,37 @@ Widget _wrapOnboarding(
   );
 }
 
+/// A plain screen with a button that pushes the Mandir, as Home does.
+Widget _wrapMandirLauncher(ProviderContainer container) {
+  return UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(
+      locale: const Locale('hi'),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [Locale('en'), Locale('hi'), Locale('mr')],
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const RealGarbhagrihaScreen(),
+                ),
+              );
+            },
+            child: const Text('open mandir'),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 Future<void> _pumpFrames(WidgetTester tester, int ms) async {
   for (var t = 0; t < ms; t += 100) {
     await tester.pump(const Duration(milliseconds: 100));
@@ -79,9 +110,9 @@ void main() {
         );
   });
 
-  group('Onboarding -> Mandir -> Contextual Reminder -> Home retention flow', () {
+  group('Onboarding -> Today, then Mandir -> Contextual Reminder retention flow', () {
     testWidgets(
-      'selecting Ishta opens the Mandir, and the first back returns Home without the reminder sheet',
+      'selecting Ishta opens Home on Today, not the Mandir',
       (tester) async {
         final container = ProviderContainer(
           overrides: [
@@ -94,12 +125,11 @@ void main() {
         await tester.pumpWidget(_wrapOnboarding(container));
         await tester.pumpAndSettle();
 
-        // Notification and location are asked here, before the Mandir opens.
+        // Notification and location are asked here, during first run.
         expect(
           await AppPermissionService.wasContextualNotificationPrompted(),
           isTrue,
         );
-        expect(await AppPermissionService.wasFirstMandirExitDone(), isFalse);
 
         // Tap Lord Hanuman as Ishta Devta.
         final hanumanTile = find.byKey(const Key('ishta-Lord Hanuman'));
@@ -112,30 +142,14 @@ void main() {
         );
         await tester.pump();
 
-        // Goes straight into RealGarbhagrihaScreen with Hanuman seated & diya lit.
-        expect(find.byType(RealGarbhagrihaScreen), findsOneWidget);
-        expect(find.byType(MandirDashboardScreen), findsNothing);
-        expect(container.read(jyotDeityProvider).key, 'Lord Hanuman');
-        expect(container.read(akhandDiyaProvider)?.everLit, isTrue);
-        expect(AppOpenAdService.instance.isOnboardingPending, isTrue);
-
-        // First back only leaves the Mandir. The reminder sheet waits until
-        // the next Mandir visit.
-        await tester.tap(find.byType(BackButton));
-        await _pumpFrames(tester, 800);
-
-        expect(find.byKey(const Key('mandir-reminder-confirm')), findsNothing);
         expect(find.byType(RealGarbhagrihaScreen), findsNothing);
         expect(find.byType(MandirDashboardScreen), findsOneWidget);
+        expect(container.read(jyotDeityProvider).key, 'Lord Hanuman');
         expect(AppOpenAdService.instance.isOnboardingPending, isFalse);
-        expect(
-          await AppPermissionService.wasContextualNotificationPrompted(),
-          isTrue,
-        );
-        expect(await AppPermissionService.wasFirstMandirExitDone(), isTrue);
+        expect(await AppPermissionService.wasFirstMandirExitDone(), isFalse);
         expect((await AartiReminderService.load()).evening, isFalse);
 
-        // Home hides AkhandJyotBar and NityaAartiShelf; it opens on Today.
+        // Home opens on Today, without the old jyot bar and shelf.
         expect(find.byKey(const Key('home-akhand-jyot-bar')), findsNothing);
         expect(find.byKey(const Key('home-nitya-aarti-shelf')), findsNothing);
         expect(find.byType(AkhandJyotBar), findsNothing);
@@ -147,7 +161,7 @@ void main() {
     );
 
     testWidgets(
-      'first Mandir back skips the reminder sheet and still returns Home',
+      'the first ever Mandir visit only records the exit, without the reminder sheet',
       (tester) async {
         final container = ProviderContainer(
           overrides: [
@@ -157,24 +171,18 @@ void main() {
         );
         addTearDown(container.dispose);
 
-        await tester.pumpWidget(_wrapOnboarding(container));
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.byKey(const Key('ishta-Lord Ganesha')));
-        await _pumpFrames(tester, 500);
+        await tester.pumpWidget(_wrapMandirLauncher(container));
+        await tester.tap(find.text('open mandir'));
+        await _pumpFrames(tester, 400);
         expect(find.byType(RealGarbhagrihaScreen), findsOneWidget);
 
         await tester.tap(find.byType(BackButton));
         await _pumpFrames(tester, 800);
 
         expect(find.byKey(const Key('mandir-reminder-dismiss')), findsNothing);
-        expect(find.byType(MandirDashboardScreen), findsOneWidget);
         expect(find.byType(RealGarbhagrihaScreen), findsNothing);
-        expect(
-          await AppPermissionService.wasContextualNotificationPrompted(),
-          isTrue,
-        );
         expect(await AppPermissionService.wasFirstMandirExitDone(), isTrue);
+        expect(await AppPermissionService.wasReturnReminderSheetShown(), isFalse);
         expect((await AartiReminderService.load()).any, isFalse);
 
         await _drainWidgetTree(tester);
@@ -195,35 +203,7 @@ void main() {
         );
         addTearDown(container.dispose);
 
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: MaterialApp(
-              locale: const Locale('hi'),
-              localizationsDelegates: const [
-                AppLocalizations.delegate,
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
-              ],
-              supportedLocales: const [Locale('en'), Locale('hi'), Locale('mr')],
-              home: Builder(
-                builder: (context) => Scaffold(
-                  body: TextButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const RealGarbhagrihaScreen(),
-                        ),
-                      );
-                    },
-                    child: const Text('open mandir'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
+        await tester.pumpWidget(_wrapMandirLauncher(container));
         await tester.tap(find.text('open mandir'));
         await _pumpFrames(tester, 400);
 

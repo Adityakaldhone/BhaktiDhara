@@ -14,9 +14,11 @@ class CardShareService {
 
   /// Direct Play Store link with install attribution — no redirect server to
   /// run, pay for, or secure.
-  static String playStoreLink() {
+  /// [medium] and [campaign] say what was shared, so installs are counted
+  /// against it; they default to greeting images.
+  static String playStoreLink({String medium = 'greeting_image', String campaign = 'greetings'}) {
     final referrer = Uri.encodeComponent(
-      'utm_source=whatsapp&utm_medium=greeting_image&utm_campaign=greetings',
+      'utm_source=whatsapp&utm_medium=$medium&utm_campaign=$campaign',
     );
     return 'https://play.google.com/store/apps/details?id=$_packageId&referrer=$referrer';
   }
