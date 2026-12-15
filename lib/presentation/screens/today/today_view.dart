@@ -22,6 +22,7 @@ import '../../providers/greeting_providers.dart';
 import '../../providers/jaap_providers.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/media_feed_providers.dart';
+import '../../../domain/entities/media_feed.dart';
 import '../../providers/nitya_onboarding_providers.dart';
 import '../../providers/remote_config_provider.dart';
 import '../../providers/today_providers.dart';
@@ -221,6 +222,7 @@ class TodayContent extends ConsumerWidget {
           // Today's aarti, then the cards, then the rest of the day.
           _TodayAartiCard(lang: lang),
           const SizedBox(height: 16),
+          _WallpaperCard(lang: lang),
           _TilePair([
             if (showJaap) _NaamjapCard(lang: lang),
             if (showRashi) _RashiCard(lang: lang),
@@ -230,7 +232,6 @@ class TodayContent extends ConsumerWidget {
             _PujaVidhiCard(lang: lang),
             _AartiCollectionCard(lang: lang, onOpen: onShowAllDeities),
           ]),
-          _WallpaperCard(lang: lang),
           if (showPanchang) ...[
             const SizedBox(height: 12),
             _PanchangCard(lang: lang),
@@ -250,6 +251,26 @@ class TodayContent extends ConsumerWidget {
 
 // ── Today's cards ────────────────────────────────────────────────────────────
 
+/// The categories whose covers fan out on Today's wallpaper card: Radha,
+/// Shiva and Krishna (back left, back right, front centre), by catalog key.
+/// A deity without a visible category is filled in from the others, so the
+/// card never shows a gap.
+@visibleForTesting
+List<WallpaperCategory> wallpaperCardCategories(WallpaperCatalog catalog) {
+  const featured = ['Radha', 'Lord Shiva', 'Lord Krishna'];
+  final withCover = [for (final c in catalog.categories) if (c.cover != null) c];
+  final picked = <WallpaperCategory>[];
+  for (final key in featured) {
+    final match = withCover.where((c) => c.deityKey == key && !picked.contains(c));
+    if (match.isNotEmpty) picked.add(match.first);
+  }
+  for (final c in withCover) {
+    if (picked.length >= 3) break;
+    if (!picked.contains(c)) picked.insert(0, c);
+  }
+  return picked;
+}
+
 /// "देवांचे वॉलपेपर": opens the deity grid. Shown only when the admin has
 /// switched wallpapers on and at least one category has wallpapers.
 class _WallpaperCard extends ConsumerWidget {
@@ -264,16 +285,18 @@ class _WallpaperCard extends ConsumerWidget {
     if (!ref.watch(wallpapersEnabledProvider)) return const SizedBox.shrink();
     final catalog = ref.watch(wallpaperCatalogProvider).valueOrNull;
     if (catalog == null || catalog.isEmpty) return const SizedBox.shrink();
-    final names = [for (final c in catalog.categories.take(3)) c.name(lang)];
+    final shown = wallpaperCardCategories(catalog);
+    // Named in reading order: left, front, right.
+    final named = shown.length == 3 ? [shown[0], shown[2], shown[1]] : shown;
+    final names = [for (final c in named) c.name(lang)];
     final more = catalog.categories.length - names.length;
     final line = more > 0
         ? '${names.join(', ')} ${_t(lang, 'व $more देवता', 'और $more देवता', 'and $more more')}'
         : names.join(', ');
     final title = _t(lang, 'देवांचे वॉलपेपर', 'देवताओं के वॉलपेपर', 'Deity wallpapers');
-    // Oldest of the three at the back, newest in front and in the middle.
-    final faces = catalog.latest.take(3).toList().reversed.toList();
+    final faces = [for (final c in shown) c.cover!];
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Semantics(
         button: true,
         label: '$title, $line',
@@ -426,7 +449,7 @@ class _TodayTile extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -434,23 +457,28 @@ class _TodayTile extends StatelessWidget {
                   children: [
                     BhaktiGlyph(
                       glyph,
-                      size: 24,
+                      size: 26,
                       color: glyphColor,
                       tone: glyphTone,
                       filled: glyphFilled,
                     ),
                     const SizedBox(width: 8),
+                    // Large enough to read at a glance; a long title (English
+                    // "Aarti collection") shrinks to fit instead of cutting off.
                     Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _body(18, weight: FontWeight.w700),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          style: _body(21, weight: FontWeight.w800),
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Expanded(child: child),
               ],
             ),
@@ -522,7 +550,7 @@ class _NaamjapCard extends ConsumerWidget {
       child: Column(
         children: [
           SizedBox.square(
-            dimension: 104,
+            dimension: 84,
             child: CustomPaint(
               painter: _RingPainter(
                 progress: count / goal,
@@ -535,21 +563,21 @@ class _NaamjapCard extends ConsumerWidget {
                   children: [
                     Text(
                       '$count',
-                      style: _body(26, weight: FontWeight.w800, height: 1.1)
+                      style: _body(24, weight: FontWeight.w800, height: 1.1)
                           .copyWith(
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                     ),
                     Text(
                       '/ $goal',
-                      style: _body(15, color: BhaktiColors.inkMuted),
+                      style: _body(14, color: BhaktiColors.inkMuted),
                     ),
                   ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           _cta(action, _naamInk),
         ],
       ),
@@ -587,34 +615,12 @@ class _RashiCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFBE7BF),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const BhaktiGlyph(
-                  BhaktiGlyphKind.rashi,
-                  size: 34,
-                  color: _rashiInk,
-                  tone: _gold,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  _t(lang, '12 राशी', '12 राशियाँ', '12 signs'),
-                  style: _body(20, weight: FontWeight.w800),
-                ),
-              ),
-            ],
+          Text(
+            _t(lang, '12 राशी', '12 राशियाँ', '12 signs'),
+            style: _body(20, weight: FontWeight.w800),
           ),
-          const SizedBox(height: 10),
-          Text(line, style: _body(16, color: _softInk, height: 1.35)),
+          const SizedBox(height: 6),
+          Text(line, style: _body(16, color: _softInk, height: 1.3)),
           const Spacer(),
           const SizedBox(height: 8),
           _cta(_t(lang, 'भविष्य पाहा', 'राशिफल देखें', 'Read'), _rashiInk),
@@ -666,13 +672,13 @@ class _PujaVidhiCard extends ConsumerWidget {
             status,
             style: _body(15, weight: FontWeight.w700, color: _vidhiInk),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           for (final step in shown) ...[
             _CheckRow(
               label: nityaStepLabel(step, lang),
               done: done.contains(step),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
           ],
         ],
       ),
@@ -753,15 +759,15 @@ class _AartiCollectionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            height: 56,
+            height: 46,
             child: Stack(
               children: [
                 for (var i = 0; i < _faces.length; i++)
                   Positioned(
-                    left: i * 36.0,
+                    left: i * 30.0,
                     child: Container(
-                      width: 56,
-                      height: 56,
+                      width: 46,
+                      height: 46,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: const Color(0xFFFFE2C4),
@@ -772,11 +778,11 @@ class _AartiCollectionCard extends StatelessWidget {
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: OverflowBox(
-                        maxHeight: 84,
+                        maxHeight: 70,
                         alignment: Alignment.topCenter,
                         child: Image.asset(
                           MandirTheme.getDeityImageAsset(_faces[i]),
-                          height: 84,
+                          height: 70,
                           fit: BoxFit.fitHeight,
                           errorBuilder: (_, _, _) => const SizedBox.shrink(),
                         ),
@@ -786,8 +792,8 @@ class _AartiCollectionCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
-          Text(line, style: _body(16, color: _softInk, height: 1.35)),
+          const SizedBox(height: 6),
+          Text(line, style: _body(16, color: _softInk, height: 1.3)),
           const Spacer(),
           const SizedBox(height: 8),
           _cta(_t(lang, 'उघडा', 'खोलें', 'Open'), BhaktiColors.saffronText),

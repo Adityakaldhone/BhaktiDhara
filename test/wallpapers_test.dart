@@ -5,6 +5,7 @@ import 'package:nitya_aarti/data/repositories/media_feed_repository.dart';
 import 'package:nitya_aarti/domain/entities/media_feed.dart';
 import 'package:nitya_aarti/presentation/providers/locale_provider.dart';
 import 'package:nitya_aarti/presentation/providers/media_feed_providers.dart';
+import 'package:nitya_aarti/presentation/screens/today/today_view.dart';
 import 'package:nitya_aarti/presentation/screens/wallpapers_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -62,6 +63,7 @@ Widget _app(_FakeRepo repo, {String lang = 'mr'}) => ProviderScope(
 );
 
 void main() {
+  cardFacesTests();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('deity grid opens a deity, its wallpapers, and the viewer', (tester) async {
@@ -150,5 +152,45 @@ void main() {
     final again = WallpaperCatalog.fromJson(catalog.toJson(), baseUrl: 'https://bhaktidharaapp.in');
     expect(again.categories.single.slug, 'vitthal');
     expect(again.latest.single.createdAt, catalog.latest.single.createdAt);
+  });
+}
+
+WallpaperCategory _cat(int id, String key, {bool cover = true}) => WallpaperCategory(
+  id: id,
+  slug: 'c$id',
+  deityKey: key,
+  names: {'en': key},
+  count: 5,
+  cover: cover ? _w(id) : null,
+);
+
+void cardFacesTests() {
+  group("Today wallpaper card", () {
+    test('shows Radha, Shiva and Krishna with Krishna in front', () {
+      final catalog = WallpaperCatalog(
+        categories: [
+          _cat(1, 'Lord Rama'),
+          _cat(2, 'Lord Krishna'),
+          _cat(3, 'Lord Shiva'),
+          _cat(4, 'Radha'),
+        ],
+        latest: [_w(9)],
+        total: 20,
+      );
+      expect([for (final c in wallpaperCardCategories(catalog)) c.deityKey], ['Radha', 'Lord Shiva', 'Lord Krishna']);
+    });
+
+    test('fills a missing deity from the other categories', () {
+      final catalog = WallpaperCatalog(
+        categories: [
+          _cat(1, 'Lord Rama'),
+          _cat(2, 'Lord Krishna'),
+          _cat(3, 'Lord Shiva', cover: false),
+        ],
+        latest: [_w(9)],
+        total: 10,
+      );
+      expect([for (final c in wallpaperCardCategories(catalog)) c.deityKey], ['Lord Rama', 'Lord Krishna']);
+    });
   });
 }
