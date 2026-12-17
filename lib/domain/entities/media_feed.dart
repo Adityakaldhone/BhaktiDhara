@@ -33,9 +33,22 @@ class WatchVideo {
   final String? posterUrl;
   final String title;
   final String channel;
+
+  /// YouTube channel id (UC…) for videos that came from a channel sync.
+  final String channelId;
+  final String? channelAvatar;
   final String deity;
   final bool vertical;
   final VideoSeries? series;
+
+  /// aarti, bhajan, mantra, katha or empty: guessed from the title.
+  final String topic;
+
+  /// When the channel uploaded it, as the server sent it (ISO 8601).
+  final String? publishedAt;
+
+  /// Hearts given in this app (not YouTube's likes).
+  final int likes;
 
   const WatchVideo({
     required this.id,
@@ -45,13 +58,32 @@ class WatchVideo {
     this.posterUrl,
     this.title = '',
     this.channel = '',
+    this.channelId = '',
+    this.channelAvatar,
     this.deity = '',
     this.vertical = false,
     this.series,
+    this.topic = '',
+    this.publishedAt,
+    this.likes = 0,
   });
 
   /// Link shared with friends: the YouTube page, or null for our own videos.
   String? get shareUrl => isYoutube ? 'https://youtu.be/$youtubeId' : null;
+
+  /// The video on YouTube, where people can comment on it.
+  Uri? get youtubeUri => isYoutube
+      ? Uri.parse(vertical ? 'https://www.youtube.com/shorts/$youtubeId' : 'https://www.youtube.com/watch?v=$youtubeId')
+      : null;
+
+  /// The channel's page in YouTube.
+  Uri? get channelUri =>
+      RegExp(r'^UC[A-Za-z0-9_-]{22}$').hasMatch(channelId) ? Uri.parse('https://www.youtube.com/channel/$channelId') : null;
+
+  /// Opens the channel in YouTube with its subscribe prompt.
+  Uri? get subscribeUri => RegExp(r'^UC[A-Za-z0-9_-]{22}$').hasMatch(channelId)
+      ? Uri.parse('https://www.youtube.com/channel/$channelId?sub_confirmation=1')
+      : null;
 
   static WatchVideo? fromJson(Object? json, {required String baseUrl}) {
     if (json is! Map) return null;
@@ -75,9 +107,14 @@ class WatchVideo {
       posterUrl: resolveMediaUrl(json['posterUrl'], baseUrl),
       title: json['title'] as String? ?? '',
       channel: json['channel'] as String? ?? '',
+      channelId: json['channelId'] as String? ?? '',
+      channelAvatar: _httpsUrl(json['channelAvatar']),
       deity: json['deity'] as String? ?? '',
       vertical: json['vertical'] == true,
       series: VideoSeries.fromJson(json['series']),
+      topic: json['topic'] as String? ?? '',
+      publishedAt: json['publishedAt'] as String?,
+      likes: (json['likes'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -89,9 +126,62 @@ class WatchVideo {
     'posterUrl': posterUrl,
     'title': title,
     'channel': channel,
+    'channelId': channelId,
+    'channelAvatar': channelAvatar,
     'deity': deity,
     'vertical': vertical,
     if (series != null) 'series': series!.toJson(),
+    'topic': topic,
+    'publishedAt': ?publishedAt,
+    'likes': likes,
+  };
+}
+
+/// One video the devotee watched, kept only on this phone.
+class WatchHistoryEntry {
+  final WatchVideo video;
+  final DateTime watchedAt;
+
+  /// Seconds reached and the video's length; 0 while unknown.
+  final int position;
+  final int duration;
+
+  const WatchHistoryEntry({required this.video, required this.watchedAt, this.position = 0, this.duration = 0});
+
+  /// 0 to 1; 0 when the length is unknown.
+  double get progress => duration > 0 ? (position / duration).clamp(0.0, 1.0) : 0;
+
+  /// Watched to (nearly) the end. Short videos loop, so one full pass counts.
+  bool get finished => progress >= 0.9;
+
+  /// Started but not finished: worth a "continue" button.
+  bool get resumable => !finished && position >= 10 && duration > 0;
+
+  WatchHistoryEntry copyWith({DateTime? watchedAt, int? position, int? duration}) => WatchHistoryEntry(
+    video: video,
+    watchedAt: watchedAt ?? this.watchedAt,
+    position: position ?? this.position,
+    duration: duration ?? this.duration,
+  );
+
+  static WatchHistoryEntry? fromJson(Object? json, {required String baseUrl}) {
+    if (json is! Map) return null;
+    final video = WatchVideo.fromJson(json['video'], baseUrl: baseUrl);
+    final at = DateTime.tryParse(json['at'] as String? ?? '');
+    if (video == null || at == null) return null;
+    return WatchHistoryEntry(
+      video: video,
+      watchedAt: at,
+      position: (json['pos'] as num?)?.toInt() ?? 0,
+      duration: (json['dur'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'video': video.toJson(),
+    'at': watchedAt.toIso8601String(),
+    'pos': position,
+    'dur': duration,
   };
 }
 
@@ -247,12 +337,13 @@ class DeityCount {
 
   const DeityCount(this.deity, this.count);
 
-  static List<DeityCount> listFrom(Object? json) {
+  /// [key] names the field: `deity`, or `topic` for the kinds of video.
+  static List<DeityCount> listFrom(Object? json, {String key = 'deity'}) {
     if (json is! List) return const [];
     return [
       for (final e in json)
-        if (e is Map && e['deity'] is String && (e['deity'] as String).isNotEmpty)
-          DeityCount(e['deity'] as String, (e['count'] as num?)?.toInt() ?? 0),
+        if (e is Map && e[key] is String && (e[key] as String).isNotEmpty)
+          DeityCount(e[key] as String, (e['count'] as num?)?.toInt() ?? 0),
     ];
   }
 }
@@ -264,11 +355,15 @@ class FeedPage<T> {
   final int nextOffset;
   final List<DeityCount> deities;
 
+  /// Watch only: how many videos of each kind (aarti, bhajan, ...).
+  final List<DeityCount> topics;
+
   const FeedPage({
     required this.items,
     required this.hasMore,
     required this.nextOffset,
     this.deities = const [],
+    this.topics = const [],
   });
 }
 
@@ -284,3 +379,7 @@ String? resolveMediaUrl(Object? raw, String baseUrl) {
   if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) return null;
   return value;
 }
+
+/// A channel picture comes straight from YouTube's image servers: https only.
+String? _httpsUrl(Object? value) =>
+    value is String && value.startsWith('https://') ? value : null;

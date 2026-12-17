@@ -110,6 +110,8 @@ from app.push_service import (
 from app.gemini_service import consult_vedic_ai, get_cached_horoscope
 from app.greetings import init_greetings_db, public_router as greetings_public_router, build_admin_router as build_greetings_admin_router
 from app.wallpapers import init_wallpapers_db, public_router as wallpapers_public_router, build_admin_router as build_wallpapers_admin_router
+from app.watch import init_watch_db, public_router as watch_public_router, build_admin_router as build_watch_admin_router
+from app.watch_channels import build_admin_router as build_watch_channels_admin_router, run_watch_sync
 from app.granth import router as granth_router
 from app.voice_agent.router import router as voice_router
 from app.rights.inventory import WEB_LYRIC_PAGES
@@ -165,6 +167,7 @@ async def lifespan(app: FastAPI):
     await init_db()
     await init_greetings_db()
     await init_wallpapers_db()
+    await init_watch_db()
     try:
         logger.info("Copyright review index: %s", await init_rights())
     except Exception:
@@ -217,6 +220,16 @@ async def lifespan(app: FastAPI):
         replace_existing=True,
         max_instances=1,
         misfire_grace_time=3600,
+    )
+    # Watch tab: new uploads from the YouTube channels added in the admin panel.
+    scheduler.add_job(
+        run_watch_sync,
+        trigger="interval",
+        hours=3,
+        id="watch_channel_sync",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
     )
     # 4. Schedule Daily 12:00 AM IST Greetings Generation (18:30 UTC) using Cloudflare Workers AI FLUX.
     # GREETING_AUTOGEN_MODE:
@@ -359,6 +372,9 @@ app.include_router(greetings_public_router)
 app.include_router(build_greetings_admin_router(require_admin))
 app.include_router(wallpapers_public_router)
 app.include_router(build_wallpapers_admin_router(require_admin))
+app.include_router(watch_public_router)
+app.include_router(build_watch_admin_router(require_admin))
+app.include_router(build_watch_channels_admin_router(require_admin))
 app.include_router(granth_router)
 app.include_router(voice_router)
 app.include_router(build_rights_router(require_admin))

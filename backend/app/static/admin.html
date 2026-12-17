@@ -1560,6 +1560,20 @@
     .wp-item.off img { opacity: .35; }
     .wp-item.picked { outline: 3px solid var(--saffron); }
     .wp-item .pick { position: absolute; left: 8px; top: 8px; width: 20px; height: 20px; }
+    .wv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .wv-item { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-surface); display: flex; flex-direction: column; }
+    .wv-item a.thumb { position: relative; display: block; }
+    .wv-item img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+    .wv-item.short img { aspect-ratio: 9 / 16; }
+    .wv-item.off img { opacity: .35; }
+    .wv-item .kind { position: absolute; left: 6px; top: 6px; padding: 1px 7px; border-radius: 999px; font: 700 11px/1.6 inherit; color: #fff; background: rgba(0, 0, 0, .62); }
+    .wv-item .meta { padding: 8px; display: grid; gap: 6px; font-size: 12px; }
+    .wv-item .meta b { font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .wv-ch { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .wv-ch:last-child { border-bottom: 0; }
+    .wv-ch img, .wv-ch .ph { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--bg-surface-subtle); }
+    .wp-item .num { position: absolute; left: 34px; top: 7px; padding: 1px 7px; border-radius: 999px; font: 700 12px/1.6 inherit; color: #fff; background: rgba(0, 0, 0, .62); }
+    .wp-item.found { outline: 3px solid var(--saffron); box-shadow: 0 0 0 6px rgba(232, 89, 30, .25); }
     .wp-item .badges { position: absolute; right: 6px; top: 6px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
     .wp-item .meta { padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; align-items: center; }
     .wp-item .meta input.inp { width: 100%; padding: 4px 6px; font-size: 12px; }
@@ -2414,6 +2428,12 @@
               d="M10.5 1.5h3A2.25 2.25 0 0115.75 3.75v16.5a2.25 2.25 0 01-2.25 2.25h-3a2.25 2.25 0 01-2.25-2.25V3.75A2.25 2.25 0 0110.5 1.5zM8.25 15l2.25-2.25 1.5 1.5 2.25-3 1.5 2" />
           </svg>
           Wallpapers
+        </button>
+        <button type="button" data-view="watch">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5v10.5H3.75z M10.5 9.75l4 2.25-4 2.25z" />
+          </svg>
+          Watch
         </button>
         <button type="button" data-view="config">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3564,6 +3584,10 @@
               the wallpaper section opens.</div>
           </div>
           <div class="row">
+            <form id="wp-find" class="row" style="gap:6px" title="The number shown in analytics, e.g. “wallpaper set · 189”">
+              <input class="inp" id="wp-find-id" type="number" min="1" placeholder="Find # (e.g. 189)" style="width:150px">
+              <button class="btn ghost sm" type="submit">Find</button>
+            </form>
             <span class="pill" id="wp-storage">—</span>
             <button type="button" class="btn ghost sm" data-refresh="wallpapers">↻ Refresh</button>
           </div>
@@ -3615,6 +3639,94 @@
               </div>
               <div id="wp-grid" class="wp-grid"></div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WATCH -->
+      <section class="view" id="view-watch">
+        <div class="topbar">
+          <div class="topbar-header">
+            <div class="eyebrow">Content</div>
+            <h2>Watch</h2>
+            <div class="sub">YouTube channels whose new videos join the app's Watch tab. The server checks them every 3 hours.
+              Videos only play in YouTube's own player: views and YouTube ad earnings go to the channel.</div>
+          </div>
+          <div class="row">
+            <span class="pill" id="wv-summary">—</span>
+            <button type="button" class="btn ghost sm" id="wv-sync-all">⟳ Check all channels now</button>
+            <button type="button" class="btn ghost sm" data-refresh="watch">↻ Refresh</button>
+          </div>
+        </div>
+        <div style="display:grid; gap:18px">
+          <div class="card">
+            <h3 style="margin-top:0">Add a channel</h3>
+            <form id="wv-add" class="form-grid">
+              <label class="f full">Channel link, @handle, or a link to one of its videos
+                <input class="inp" name="input" required maxlength="300" placeholder="https://www.youtube.com/@yourchannel"></label>
+              <label class="f">New videos
+                <select class="inp" name="trusted">
+                  <option value="false">Wait for my review (other channels)</option>
+                  <option value="true">Go live straight away (mine, friends')</option>
+                </select></label>
+              <label class="f">Language
+                <select class="inp" name="lang">
+                  <option value="all">All languages</option><option value="mr">Marathi only</option>
+                  <option value="hi">Hindi only</option><option value="en">English only</option>
+                </select></label>
+              <label class="f">Deity for all its videos (optional)
+                <input class="inp" name="deity" list="wv-deities" maxlength="60" placeholder="Leave empty: guessed from each title"></label>
+              <div class="full row" style="gap:8px"><button class="btn sm" type="submit" id="wv-add-btn">➕ Add and fetch videos</button>
+                <small style="color:var(--text-muted)">Ask before adding someone else's channel. Its newest 15 videos come in now; later uploads every 3 hours.</small></div>
+            </form>
+            <datalist id="wv-deities">
+              <option value="Lord Ganesha"></option><option value="Lord Hanuman"></option><option value="Lord Shiva"></option>
+              <option value="Lord Krishna"></option><option value="Radha"></option><option value="Lord Rama"></option>
+              <option value="Lord Vitthal"></option><option value="Goddess Durga"></option><option value="Goddess Lakshmi"></option>
+              <option value="Lord Vishnu"></option><option value="Lord Datta"></option><option value="Swami Samarth"></option>
+              <option value="Sai Baba"></option><option value="Gajanan Maharaj"></option><option value="Lord Khandoba"></option>
+              <option value="Lord Shani"></option><option value="Khatu Shyam"></option><option value="Lord Venkatesh"></option>
+              <option value="Goddess Tuljabhavani"></option>
+            </datalist>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0">Channels</h3>
+            <div id="wv-channels"></div>
+          </div>
+          <div class="card">
+            <div class="row sp" style="margin-bottom:8px">
+              <h3 style="margin:0">Waiting for review <span class="pill" id="wv-pending-n">0</span></h3>
+            </div>
+            <small style="color:var(--text-muted)">From channels set to "wait for my review". Approve to show in the app; Skip to leave it out.</small>
+            <div id="wv-pending" class="wv-grid" style="margin-top:12px"></div>
+          </div>
+          <div class="card">
+            <details id="wv-skipped-box">
+              <summary class="row sp" style="cursor:pointer; list-style:none">
+                <h3 style="margin:0">Skipped <span class="pill" id="wv-skipped-n">0</span></h3>
+                <small style="color:var(--text-muted)">Show ▾</small>
+              </summary>
+              <small style="color:var(--text-muted); display:block; margin-top:6px">Left out automatically because the title had no devotional word, or skipped by you. Approve anyway to show one in the app.</small>
+              <div id="wv-skipped" class="wv-grid" style="margin-top:12px"></div>
+            </details>
+          </div>
+          <div class="card">
+            <details id="wv-blocked-box">
+              <summary class="row sp" style="cursor:pointer; list-style:none">
+                <h3 style="margin:0">Can't play in the app <span class="pill" id="wv-blocked-n">0</span></h3>
+                <small style="color:var(--text-muted)">Show ▾</small>
+              </summary>
+              <small style="color:var(--text-muted); display:block; margin-top:6px">The channel owner switched off "Allow embedding" (or made the video private), so YouTube refuses to play these inside any app. Nothing to approve: they come back by themselves if the owner allows embedding again (checked every week).</small>
+              <div id="wv-blocked" class="wv-grid" style="margin-top:12px"></div>
+            </details>
+          </div>
+          <div class="card">
+            <div class="row sp" style="margin-bottom:8px">
+              <h3 style="margin:0">In the app <span class="pill" id="wv-live-n">0</span></h3>
+              <select class="inp" id="wv-live-filter" style="width:auto"><option value="">All channels</option></select>
+            </div>
+            <small style="color:var(--text-muted)">Change a deity to move a video under another chip in the app. Hide removes it from the app.</small>
+            <div id="wv-live" class="wv-grid" style="margin-top:12px"></div>
           </div>
         </div>
       </section>
@@ -5768,6 +5880,7 @@
       <div class="wp-item ${w.active ? '' : 'off'}" data-wp-item="${w.id}">
         <a href="${esc(w.hdUrl)}" target="_blank" rel="noopener"><img src="${esc(w.thumbUrl)}" loading="lazy" alt=""></a>
         <input type="checkbox" class="pick" data-wp-pick="${w.id}" aria-label="Select">
+        <span class="num" title="Wallpaper number, as shown in analytics">#${w.id}</span>
         <div class="badges">${w.id === cover ? '<span class="pill vip">Cover</span>' : ''}${w.active ? '' : '<span class="pill">Hidden</span>'}</div>
         <div class="meta">
           <input class="inp" data-wp-title="${w.id}" value="${esc(w.title)}" placeholder="Title (optional)" maxlength="120">
@@ -5784,6 +5897,20 @@
         $('#wp-bulk-n').textContent = `${wpPicked.size} selected`;
         $$('#wp-grid .wp-item').forEach(el => el.classList.toggle('picked', wpPicked.has(+el.dataset.wpItem)));
       }
+      // Opens the category that holds wallpaper #N and points at it, to match
+      // the numbers analytics shows ("wallpaper set · 189").
+      $('#wp-find').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = +$('#wp-find-id').value;
+        if (!id) return;
+        const { wallpapers } = await api('/api/v1/admin/wallpapers');
+        const w = wallpapers.find(x => x.id === id);
+        if (!w) { toast(`No wallpaper #${id}. It may have been deleted.`); return; }
+        if (w.categoryId == null) { toast(`Wallpaper #${id} isn't in any category.`); return; }
+        wpSel = w.categoryId; wpRenderCats(); wpFillEditor(); await wpLoadGrid();
+        const el = document.querySelector(`[data-wp-item="${id}"]`);
+        if (el) { el.classList.add('found'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => el.classList.remove('found'), 4000); }
+      });
       $('#wp-new-cat').addEventListener('click', () => { wpSel = null; wpRenderCats(); wpFillEditor(); wpLoadGrid(); $('#wp-cat-form').nameMr.focus(); });
       $('#wp-cats').addEventListener('click', (e) => {
         const row = e.target.closest('[data-wp-cat]'); if (!row) return;
@@ -5909,6 +6036,115 @@
         toast(`✅ ${action}: ${r.count}`); loaders.wallpapers();
       });
       $('#wp-bulk-clear').addEventListener('click', () => { wpPicked.clear(); $$('#wp-grid [data-wp-pick]').forEach(x => x.checked = false); wpUpdateBulk(); });
+
+      // ── Watch: YouTube channels ────────────────────────────────
+      let wvChannels = [], wvVideos = [];
+      const wvThumb = (v) => `https://i.ytimg.com/vi/${encodeURIComponent(v.youtubeId)}/${v.vertical ? 'oar2' : 'hqdefault'}.jpg`;
+      const wvLink = (v) => `https://www.youtube.com/${v.vertical ? 'shorts/' : 'watch?v='}${encodeURIComponent(v.youtubeId)}`;
+      function wvCard(v, buttons) {
+        return `<div class="wv-item ${v.vertical ? 'short' : ''} ${v.active ? '' : 'off'}">
+          <a class="thumb" href="${wvLink(v)}" target="_blank" rel="noopener"><img loading="lazy" src="${wvThumb(v)}"
+            onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${encodeURIComponent(v.youtubeId)}/hqdefault.jpg'" alt="">
+            <span class="kind">${v.vertical ? 'Short' : 'Long'} · #${v.id}</span></a>
+          <div class="meta"><b title="${esc(v.titleEn)}">${esc(v.titleEn)}</b><span style="color:var(--text-muted)">${esc(v.channel)}</span>
+            ${buttons}</div></div>`;
+      }
+      loaders.watch = async () => {
+        const [{ channels }, { videos }] = await Promise.all([api('/api/v1/admin/watch/channels'), api('/api/v1/admin/watch/videos')]);
+        wvChannels = channels; wvVideos = videos;
+        const live = videos.filter(v => v.status === 'live'), pending = videos.filter(v => v.status === 'pending');
+        $('#wv-summary').textContent = `📺 ${fmt(channels.length)} channels · ${fmt(live.filter(v => v.active).length)} in the app · ${fmt(pending.length)} to review`;
+        $('#wv-channels').innerHTML = channels.map(c => `
+          <div class="wv-ch">
+            ${c.avatarUrl ? `<img src="${esc(c.avatarUrl)}" alt="" referrerpolicy="no-referrer">` : '<span class="ph"></span>'}
+            <div style="display:grid; gap:3px; min-width:0">
+              <div class="row" style="gap:8px; flex-wrap:wrap"><a href="${esc(c.url)}" target="_blank" rel="noopener"><b>${esc(c.title || c.channelId)}</b></a>
+                ${c.handle ? `<small style="color:var(--text-muted)">@${esc(c.handle)}</small>` : ''}
+                <span class="pill">${c.trusted ? '✅ goes live' : '👀 review'}</span>${c.active ? '' : '<span class="pill">⏸ switched off</span>'}
+                ${c.deity ? `<span class="pill">${esc(c.deity)}</span>` : ''}${c.lang !== 'all' ? `<span class="pill">${esc(c.lang)}</span>` : ''}</div>
+              <small style="color:var(--text-muted)">${fmt(c.live)} live · ${fmt(c.pending)} to review · ${fmt(c.skipped)} skipped${c.blocked ? ` · <span title="The channel owner switched off embedding, so YouTube refuses to play these inside any app. Checked again every week.">🚫 ${fmt(c.blocked)} can't play outside YouTube</span>` : ''} · checked ${timeAgo(c.lastSyncedAt)}
+                ${c.lastError ? ` · <span style="color:var(--danger, #c0392b)">⚠️ ${esc(c.lastError)}</span>` : ''}</small>
+            </div>
+            <div class="row" style="gap:6px; flex-wrap:wrap; justify-content:flex-end">
+              <button type="button" class="btn ghost sm" data-wv-sync="${c.id}">⟳ Check now</button>
+              ${c.pending ? `<button type="button" class="btn ghost sm" data-wv-approve-all="${c.id}">✅ Approve ${fmt(c.pending)}</button>` : ''}
+              <button type="button" class="btn ghost sm" data-wv-trust="${c.id}" data-v="${c.trusted}">${c.trusted ? 'Make review' : 'Trust (go live)'}</button>
+              <button type="button" class="btn ghost sm" data-wv-active="${c.id}" data-v="${c.active}">${c.active ? 'Switch off' : 'Switch on'}</button>
+              <button type="button" class="btn danger sm" data-wv-del="${c.id}">Remove</button>
+            </div>
+          </div>`).join('') || '<div class="empty">No channels yet. Add yours above.</div>';
+        $('#wv-pending-n').textContent = fmt(pending.length);
+        $('#wv-pending').innerHTML = pending.map(v => wvCard(v, `<div class="row" style="gap:6px">
+            <button type="button" class="btn sm" data-wv-status="${v.id}" data-v="live">Approve</button>
+            <button type="button" class="btn ghost sm" data-wv-status="${v.id}" data-v="skipped">Skip</button></div>`)).join('')
+          || '<div class="empty">Nothing waiting.</div>';
+        const skipped = videos.filter(v => v.status === 'skipped');
+        $('#wv-skipped-n').textContent = fmt(skipped.length);
+        $('#wv-skipped').innerHTML = skipped.map(v => wvCard(v, `<div class="row" style="gap:6px">
+            <button type="button" class="btn sm" data-wv-status="${v.id}" data-v="live">Approve anyway</button>
+            <button type="button" class="btn ghost sm" data-wv-status="${v.id}" data-v="pending">Move to review</button></div>`)).join('')
+          || '<div class="empty">Nothing skipped.</div>';
+        const blocked = videos.filter(v => v.status === 'blocked');
+        $('#wv-blocked-n').textContent = fmt(blocked.length);
+        $('#wv-blocked').innerHTML = blocked.map(v => wvCard(v, `<div class="row" style="gap:6px">
+            <a class="btn ghost sm" href="https://www.youtube.com/watch?v=${esc(v.youtubeId || '')}" target="_blank" rel="noopener">Open on YouTube</a></div>`)).join('')
+          || '<div class="empty">Every video can play in the app.</div>';
+        const filter = $('#wv-live-filter'), keep = filter.value;
+        filter.innerHTML = '<option value="">All channels</option>' + channels.map(c => `<option value="${esc(c.channelId)}">${esc(c.title || c.channelId)}</option>`).join('');
+        filter.value = keep;
+        wvRenderLive();
+      };
+      function wvRenderLive() {
+        const ch = $('#wv-live-filter').value;
+        const live = wvVideos.filter(v => v.status === 'live' && (!ch || v.channelId === ch));
+        $('#wv-live-n').textContent = fmt(live.length);
+        $('#wv-live').innerHTML = live.slice(0, 200).map(v => wvCard(v, `
+            <input class="inp" data-wv-deity="${v.id}" list="wv-deities" value="${esc(v.deity)}" placeholder="Deity" style="padding:4px 8px; font-size:12px">
+            <button type="button" class="btn ghost sm" data-wv-hide="${v.id}" data-v="${v.active}">${v.active ? 'Hide' : 'Show'}</button>`)).join('')
+          || '<div class="empty">No videos in the app yet.</div>';
+      }
+      $('#wv-live-filter').addEventListener('change', wvRenderLive);
+      $('#wv-add').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.target), btn = $('#wv-add-btn');
+        const body = { input: f.get('input'), trusted: f.get('trusted') === 'true', lang: f.get('lang'), deity: f.get('deity') || '' };
+        btn.disabled = true; btn.textContent = '⏳ Reading the channel…';
+        try {
+          const r = await api('/api/v1/admin/watch/channels', { method: 'POST', body: JSON.stringify(body) });
+          const a = r.added || {};
+          toast(a.error ? `➕ ${esc(r.channel.title)} added, but its videos could not be read yet: ${esc(a.error)}`
+            : `➕ ${esc(r.channel.title)}: ${a.live || 0} live, ${a.pending || 0} to review, ${a.skipped || 0} skipped`
+              + (a.blocked ? `, 🚫 ${a.blocked} can't play outside YouTube (the owner turned off embedding)` : ''));
+          e.target.reset(); loaders.watch();
+        } finally { btn.disabled = false; btn.textContent = '➕ Add and fetch videos'; }
+      });
+      $('#wv-sync-all').addEventListener('click', async (e) => {
+        e.target.disabled = true;
+        try { const r = await api('/api/v1/admin/watch/channels/sync-all', { method: 'POST' }); toast(`⟳ ${r.channels ?? 0} channels: ${r.live ?? 0} new live, ${r.pending ?? 0} to review`); loaders.watch(); }
+        finally { e.target.disabled = false; }
+      });
+      $('#view-watch').addEventListener('click', async (e) => {
+        const t = e.target.closest('button'); if (!t) return;
+        const d = t.dataset, patchCh = (id, body) => api('/api/v1/admin/watch/channels/' + id, { method: 'PATCH', body: JSON.stringify(body) });
+        const patchV = (id, body) => api('/api/v1/admin/watch/videos/' + id, { method: 'PATCH', body: JSON.stringify(body) });
+        if (d.wvSync) { t.disabled = true; try { const r = await api(`/api/v1/admin/watch/channels/${d.wvSync}/sync`, { method: 'POST' }); toast(`⟳ ${r.added.live} new live, ${r.added.pending} to review`); } finally { loaders.watch(); } }
+        else if (d.wvApproveAll) { const r = await api(`/api/v1/admin/watch/channels/${d.wvApproveAll}/approve-all`, { method: 'POST' }); toast(`✅ Approved ${r.approved}`); loaders.watch(); }
+        else if (d.wvTrust) { await patchCh(d.wvTrust, { trusted: d.v !== 'true' }); loaders.watch(); }
+        else if (d.wvActive) { await patchCh(d.wvActive, { active: d.v !== 'true' }); toast(d.v === 'true' ? '⏸ Its videos are hidden from the app' : '▶️ Its videos are back'); loaders.watch(); }
+        else if (d.wvDel) {
+          const c = wvChannels.find(x => x.id === +d.wvDel);
+          if (await showConfirm({ title: `Remove ${esc(c?.title || 'channel')}?`, body: `Its ${fmt((c?.live || 0) + (c?.pending || 0) + (c?.skipped || 0))} videos leave the app. Nothing changes on YouTube.`, icon: '🗑️', confirmText: 'Remove', confirmClass: 'btn danger sm' })) {
+            await api('/api/v1/admin/watch/channels/' + d.wvDel, { method: 'DELETE' }); toast('🗑️ Channel removed'); loaders.watch();
+          }
+        }
+        else if (d.wvStatus) { await patchV(d.wvStatus, { status: d.v }); toast(d.v === 'live' ? '✅ Approved' : d.v === 'pending' ? '👀 Moved to review' : '⏭️ Skipped'); loaders.watch(); }
+        else if (d.wvHide) { await patchV(d.wvHide, { active: d.v !== 'true' }); loaders.watch(); }
+      });
+      $('#view-watch').addEventListener('change', async (e) => {
+        const i = e.target.closest('[data-wv-deity]'); if (!i) return;
+        await api('/api/v1/admin/watch/videos/' + i.dataset.wvDeity, { method: 'PATCH', body: JSON.stringify({ deity: i.value.trim() }) });
+        toast('💾 Deity saved');
+      });
       async function grUpload(files) {
         const category = $('#gr-up-cat').value; if (!category) return;
         const lang = $('#gr-up-lang').value, premium = $('#gr-up-premium').checked, log = $('#gr-progress');

@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Set wallpaper from the Wallpapers section (normal permission, no prompt). -->
     <uses-permission android:name="android.permission.SET_WALLPAPER"/>
+    <!-- Lets the app ask for a wallpaper the size of the screen, so it is not enlarged. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER_HINTS" />
     <!-- Required: WakelockPlus — keeps screen on during pooja -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- Required: Naam Jaap bead / mala vibration -->

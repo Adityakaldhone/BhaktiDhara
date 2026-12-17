@@ -72,7 +72,21 @@ async def init_watch_db() -> None:
                 created_at TIMESTAMP NOT NULL
             )
         """)
-        for column in ("series_key TEXT DEFAULT ''", "episode INTEGER DEFAULT 0", "episodes_total INTEGER DEFAULT 0"):
+        for column in (
+            "series_key TEXT DEFAULT ''", "episode INTEGER DEFAULT 0", "episodes_total INTEGER DEFAULT 0",
+            # Channel sync (watch_channels.py): which channel a video came from,
+            # whether it is live / waiting for review, and when YouTube last
+            # confirmed it is still public and embeddable.
+            "channel_id TEXT DEFAULT ''", "status TEXT DEFAULT 'live'",
+            "published_at TEXT DEFAULT ''", "checked_at TEXT DEFAULT ''",
+            # 1 when the admin pressed Skip, so automatic re-checks leave it alone.
+            "skipped_by_admin INTEGER DEFAULT 0",
+            # aarti, bhajan, mantra, katha or '' (guessed from the title);
+            # NULL until fill_topics() has looked at it.
+            "topic TEXT",
+            # Hearts given in the app (not YouTube's likes).
+            "likes INTEGER DEFAULT 0",
+        ):
             try:
                 await db.execute(f"ALTER TABLE watch_videos ADD COLUMN {column}")
             except Exception:
@@ -80,10 +94,32 @@ async def init_watch_db() -> None:
         await db.execute(
             "CREATE INDEX IF NOT EXISTS idx_watch_videos_live ON watch_videos(active, sort_order, id)"
         )
+        # Kinds are only ever guessed from titles, so guess them all again on
+        # start: a word added to watch_channels.TOPIC_WORDS reaches old videos.
+        await db.execute("UPDATE watch_videos SET topic = NULL")
+        await db.execute("CREATE INDEX IF NOT EXISTS idx_watch_videos_channel ON watch_videos(channel_id, status)")
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS watch_channels (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                channel_id TEXT NOT NULL UNIQUE,
+                handle TEXT DEFAULT '',
+                title TEXT DEFAULT '',
+                avatar_url TEXT DEFAULT '',
+                trusted INTEGER DEFAULT 0,
+                active INTEGER DEFAULT 1,
+                deity TEXT DEFAULT '',
+                lang TEXT DEFAULT 'all',
+                last_synced_at TEXT DEFAULT '',
+                last_error TEXT DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+        """)
         await db.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_watch_videos_yt ON watch_videos(youtube_id) WHERE youtube_id IS NOT NULL"
         )
         await db.commit()
+        while await fill_topics(db):
+            pass
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -156,10 +192,21 @@ def video_json(row, lang: str) -> Dict[str, Any]:
         "posterUrl": poster_url,
         "title": _title(row, lang),
         "channel": row["channel"] or "",
+        "channelId": _col(row, "channel_id"),
+        "channelAvatar": _col(row, "channel_avatar"),
+        "channelUrl": f"https://www.youtube.com/channel/{_col(row, 'channel_id')}" if _col(row, "channel_id") else None,
         "deity": row["deity"] or "",
         "vertical": bool(row["vertical"]),
+        "topic": _col(row, "topic"),
+        "likes": int(row["likes"] or 0) if "likes" in row.keys() else 0,
+        "publishedAt": _col(row, "published_at") or None,
         "series": _series_json(row, lang),
     }
+
+
+def _col(row, name: str) -> str:
+    """A column that older rows or plain SELECTs may not carry."""
+    return (row[name] or "") if name in row.keys() else ""
 
 
 def _series_json(row, lang: str) -> Optional[Dict[str, Any]]:
@@ -185,6 +232,7 @@ def _admin_json(row) -> Dict[str, Any]:
         "titleMr": row["title_mr"], "titleHi": row["title_hi"], "titleEn": row["title_en"],
         "lang": row["lang"], "sourceNote": row["source_note"], "active": bool(row["active"]),
         "sortOrder": row["sort_order"], "views": row["views"], "createdAt": row["created_at"],
+        "status": _col(row, "status") or "live",
     })
     return data
 
@@ -241,38 +289,116 @@ def _delete_video_file(name: Optional[str]) -> None:
 
 # ── Public API ───────────────────────────────────────────────────────────────
 
+async def fill_topics(db) -> int:
+    """Guess the kind of every video not looked at yet. Every way a video is
+    added leaves topic NULL, and a title edit resets it, so this one place
+    keeps them all labelled."""
+    from app.watch_channels import guess_topic
+
+    async with db.execute(
+        "SELECT id, title_en, title_hi, title_mr FROM watch_videos WHERE topic IS NULL LIMIT 500"
+    ) as cur:
+        rows = await cur.fetchall()
+    for r in rows:
+        title = " ".join(x or "" for x in (r[1], r[2], r[3]))
+        await db.execute("UPDATE watch_videos SET topic = ? WHERE id = ?", (guess_topic(title), r[0]))
+    if rows:
+        await db.commit()
+    return len(rows)
+
+
 public_router = APIRouter()
+
+
+# Shown to the public: live, not hidden, and from a channel that is switched
+# on (videos added one by one have no channel).
+_LIVE = """v.active = 1 AND v.status = 'live' AND v.lang IN (?, 'all')
+    AND (v.channel_id = '' OR EXISTS (
+        SELECT 1 FROM watch_channels c WHERE c.channel_id = v.channel_id AND c.active = 1))"""
+FORMATS = {"short": " AND v.vertical = 1", "long": " AND v.vertical = 0"}
 
 
 @public_router.get("/api/v1/watch/videos")
 async def public_videos(
     lang: str = Query("mr"),
     deity: str = Query(""),
+    format: str = Query("", description="short, long, or empty for both"),
+    topic: str = Query("", description="aarti, bhajan, mantra, katha, or empty for all"),
+    q: str = Query("", max_length=80, description="words in the title or channel name"),
+    channel: str = Query("", max_length=40, description="one YouTube channel id (UC...)"),
+    order: str = Query("", description="new: strictly newest first; empty: newest, taking turns between channels"),
     offset: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=50),
 ):
     lang = _clean_lang(lang)
-    where = "active = 1 AND lang IN (?, 'all')"
+    fmt = FORMATS.get(format.strip().lower(), "")
+    where = _LIVE + fmt
     args: List[Any] = [lang]
     if deity.strip():
-        where += " AND deity = ?"
+        where += " AND v.deity = ?"
         args.append(deity.strip())
+    if channel.strip():
+        where += " AND v.channel_id = ?"
+        args.append(channel.strip())
+    if topic.strip():
+        where += " AND v.topic = ?"
+        args.append(topic.strip().lower())
+    words = [w for w in re.split(r"\s+", q.strip())[:5] if w]
+    if words:
+        def like(w: str) -> str:
+            return "%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        each = []
+        for w in words:
+            each.append("(v.title_mr LIKE ? ESCAPE '\\' OR v.title_hi LIKE ? ESCAPE '\\'"
+                        " OR v.title_en LIKE ? ESCAPE '\\' OR v.channel LIKE ? ESCAPE '\\')")
+            args.extend([like(w)] * 4)
+        # A channel name typed without its spaces ("jivanrang") or its
+        # YouTube handle finds the channel's videos too.
+        squashed = like("".join(words))
+        where += (" AND ((" + " AND ".join(each) + ") OR REPLACE(v.channel, ' ', '') LIKE ? ESCAPE '\\'"
+                  " OR v.channel_id IN (SELECT channel_id FROM watch_channels WHERE handle LIKE ? ESCAPE '\\'))")
+        args.extend([squashed, squashed])
+    newest = "COALESCE(NULLIF(published_at, ''), created_at) DESC, id DESC"
+    # "new" (the home shelves and the endless feed): the newest upload always
+    # comes first, whichever channel it is from. Otherwise newest first, but
+    # taking turns between channels, so one busy channel cannot fill the
+    # feed: every channel's newest video, then every channel's second newest.
+    ordering = f"sort_order, {newest}" if order.strip().lower() == "new" else f"sort_order, turn, {newest}"
+    query = f"""
+        SELECT * FROM (
+            SELECT v.*, c.avatar_url AS channel_avatar,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY CASE WHEN v.channel_id = '' THEN 'v' || v.id ELSE v.channel_id END
+                       ORDER BY COALESCE(NULLIF(v.published_at, ''), v.created_at) DESC, v.id DESC
+                   ) AS turn
+            FROM watch_videos v LEFT JOIN watch_channels c ON c.channel_id = v.channel_id
+            WHERE {where}
+        )
+        ORDER BY {ordering}
+        LIMIT ? OFFSET ?"""
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
-        async with db.execute(
-            f"SELECT * FROM watch_videos WHERE {where} ORDER BY sort_order, id DESC LIMIT ? OFFSET ?",
-            (*args, limit + 1, offset),
-        ) as cur:
+        if offset == 0:
+            await fill_topics(db)
+        async with db.execute(query, (*args, limit + 1, offset)) as cur:
             rows = await cur.fetchall()
         deities: List[Dict[str, Any]] = []
+        topics: List[Dict[str, Any]] = []
         if offset == 0:
             async with db.execute(
-                """SELECT deity, COUNT(*) AS n FROM watch_videos
-                   WHERE active = 1 AND lang IN (?, 'all') AND deity != ''
-                   GROUP BY deity ORDER BY n DESC""",
+                f"""SELECT v.deity AS deity, COUNT(*) AS n FROM watch_videos v
+                   WHERE {_LIVE + fmt} AND v.deity != ''
+                   GROUP BY v.deity ORDER BY n DESC""",
                 (lang,),
             ) as cur:
                 deities = [{"deity": r["deity"], "count": r["n"]} for r in await cur.fetchall()]
+            async with db.execute(
+                f"""SELECT v.topic AS topic, COUNT(*) AS n FROM watch_videos v
+                   WHERE {_LIVE + fmt} AND v.topic != ''
+                   GROUP BY v.topic ORDER BY n DESC""",
+                (lang,),
+            ) as cur:
+                topics = [{"topic": r["topic"], "count": r["n"]} for r in await cur.fetchall()]
     has_more = len(rows) > limit
     rows = rows[:limit]
     return {
@@ -280,6 +406,7 @@ async def public_videos(
         "hasMore": has_more,
         "nextOffset": offset + len(rows),
         "deities": deities,
+        "topics": topics,
     }
 
 
@@ -289,6 +416,24 @@ async def public_record_view(video_id: int):
         await db.execute("UPDATE watch_videos SET views = views + 1 WHERE id = ? AND active = 1", (video_id,))
         await db.commit()
     return {"status": "ok"}
+
+
+class LikeBody(BaseModel):
+    liked: bool
+
+
+@public_router.post("/api/v1/watch/videos/{video_id}/like")
+async def public_like(video_id: int, body: LikeBody):
+    """A heart given or taken back in the app. Anonymous: only the count is kept."""
+    change = "likes + 1" if body.liked else "MAX(likes - 1, 0)"
+    async with aiosqlite.connect(DB_PATH) as db:
+        cur = await db.execute(f"UPDATE watch_videos SET likes = {change} WHERE id = ? AND active = 1", (video_id,))
+        await db.commit()
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Video not found")
+        async with db.execute("SELECT likes FROM watch_videos WHERE id = ?", (video_id,)) as c:
+            row = await c.fetchone()
+    return {"likes": row[0]}
 
 
 @public_router.get(VIDEO_URL_PREFIX + "/{file_name}", include_in_schema=False)
@@ -327,16 +472,23 @@ class VideoUpdate(BaseModel):
     sourceNote: Optional[str] = None
     active: Optional[bool] = None
     sortOrder: Optional[int] = None
+    status: Optional[str] = None  # live, pending, skipped (see watch_channels.STATUSES)
 
 
 def build_admin_router(require_admin) -> APIRouter:
     router = APIRouter(prefix="/api/v1/admin/watch", dependencies=[Depends(require_admin)])
 
     @router.get("/videos")
-    async def admin_videos():
+    async def admin_videos(status_filter: str = Query("", alias="status")):
+        where, args = "", []
+        if status_filter.strip():
+            where, args = "WHERE status = ?", [status_filter.strip()]
         async with aiosqlite.connect(DB_PATH) as db:
             db.row_factory = aiosqlite.Row
-            async with db.execute("SELECT * FROM watch_videos ORDER BY sort_order, id DESC") as cur:
+            async with db.execute(
+                f"SELECT * FROM watch_videos {where} ORDER BY sort_order, COALESCE(NULLIF(published_at, ''), created_at) DESC, id DESC",
+                args,
+            ) as cur:
                 rows = await cur.fetchall()
         return {"videos": [_admin_json(r) for r in rows]}
 
@@ -442,6 +594,8 @@ def build_admin_router(require_admin) -> APIRouter:
             value = getattr(payload, field)
             if value is not None:
                 updates[column] = _clean_text(value, limit)
+        if any(c.startswith("title_") for c in updates):
+            updates["topic"] = None  # guessed again from the new title
         if payload.lang is not None:
             updates["lang"] = _clean_lang(payload.lang)
         if payload.vertical is not None:
@@ -450,6 +604,12 @@ def build_admin_router(require_admin) -> APIRouter:
             updates["active"] = int(payload.active)
         if payload.sortOrder is not None:
             updates["sort_order"] = payload.sortOrder
+        if payload.status is not None:
+            if payload.status not in ("live", "pending", "skipped"):
+                raise HTTPException(status_code=400, detail="status must be live, pending or skipped")
+            updates["status"] = payload.status
+            # Remembered so a later word-list change never undoes the admin's Skip.
+            updates["skipped_by_admin"] = int(payload.status == "skipped")
         if not updates:
             return {"status": "ok"}
         sets = ", ".join(f"{k} = ?" for k in updates)

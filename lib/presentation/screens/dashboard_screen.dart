@@ -20,11 +20,13 @@ import '../providers/aarti_providers.dart';
 import '../providers/bhakti_darshan_providers.dart';
 import '../providers/deity_affinity_provider.dart';
 import '../providers/locale_provider.dart';
+import '../providers/media_feed_providers.dart';
 import '../providers/premium_provider.dart';
 import '../providers/remote_config_provider.dart';
 import '../providers/review_provider.dart';
 import '../providers/subscription_provider.dart';
 import '../widgets/app_banner_ad.dart';
+import 'watch_screen.dart';
 import '../widgets/akhand_jyot_bar.dart' show openGarbhagriha;
 import '../../core/design/bhakti_tokens.dart';
 import '../../core/design/glass_tab_bar.dart';
@@ -46,7 +48,9 @@ import '../providers/granth_providers.dart';
 /// Order must match the [IndexedStack] children in the dashboard.
 /// [mandir] never becomes the current tab: tapping it opens the Garbhagriha.
 /// The five tabs of the redesign. [home] is आज (Today).
-enum _DashTab { home, aarti, mandir, panchang, granth }
+/// Five tabs show at a time: Watch takes Panchang's place while the
+/// `watch_tab` flag is on (Panchang stays reachable from its card on Today).
+enum _DashTab { home, aarti, mandir, panchang, watch, granth }
 
 /// Screen 1 — BhaktiDhara Dashboard (pixel-perfect match to UI mockup)
 /// Space below a tab's last row so it can scroll clear of the floating tab
@@ -499,9 +503,17 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
     final l10n = AppLocalizations.of(context)!;
     final localeCode = ref.watch(localeProvider).languageCode;
 
-    // Five fixed tabs: remote flags hide rows inside a tab, never a tab.
-    const tabs = _DashTab.values;
-    final currentTab = _tab;
+    // Five tabs. Remote flags hide rows inside a tab; the one exception is
+    // Watch, which replaces Panchang once the admin switches it on.
+    final watchOn = ref.watch(watchTabEnabledProvider);
+    final tabs = [
+      _DashTab.home,
+      _DashTab.aarti,
+      _DashTab.mandir,
+      watchOn ? _DashTab.watch : _DashTab.panchang,
+      _DashTab.granth,
+    ];
+    final currentTab = tabs.contains(_tab) ? _tab : _DashTab.home;
     final navIndex = tabs.indexOf(currentTab);
 
     final tabStack = IndexedStack(
@@ -520,6 +532,16 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
             _DashTab.panchang,
             _visitedTabs.contains(_DashTab.panchang)
                 ? const PanchangHubTab()
+                : const SizedBox.shrink(),
+          ),
+          (
+            _DashTab.watch,
+            _visitedTabs.contains(_DashTab.watch)
+                ? WatchScreen(
+                    active: currentTab == _DashTab.watch,
+                    bottomInset:
+                        MediaQuery.paddingOf(context).bottom + _tabBarClearance,
+                  )
                 : const SizedBox.shrink(),
           ),
           (
@@ -764,6 +786,12 @@ class _MandirDashboardScreenState extends ConsumerState<MandirDashboardScreen> {
         icon: Icons.calendar_month_outlined,
         activeIcon: Icons.calendar_month_rounded,
         label: t('पंचांग', 'पंचांग', 'Panchang'),
+      ),
+      _DashTab.watch => GlassTabItem(
+        key: const Key('nav-tab-watch'),
+        icon: Icons.smart_display_outlined,
+        activeIcon: Icons.smart_display_rounded,
+        label: t('पहा', 'देखें', 'Watch'),
       ),
       _DashTab.granth => GlassTabItem(
         key: const Key('nav-tab-granth'),

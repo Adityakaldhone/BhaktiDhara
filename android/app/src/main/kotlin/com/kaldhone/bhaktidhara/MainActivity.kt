@@ -5,6 +5,8 @@ import android.app.ActivityManager
 import android.app.WallpaperManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.graphics.Rect
 import android.media.AudioAttributes
 import android.os.Build
 import android.os.Handler
@@ -104,7 +106,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
 
         // Sets a downloaded wallpaper on the home screen, the lock screen or
-        // both. The file is decoded off the main thread; Android scales it.
+        // both, fitted to the screen. The work runs off the main thread.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bhaktidhara/wallpaper")
             .setMethodCallHandler { call, result ->
                 if (call.method != "setWallpaper") {
@@ -123,11 +125,24 @@ class MainActivity : FlutterActivity() {
                     return@setMethodCallHandler
                 }
                 val main = Handler(Looper.getMainLooper())
+                val (screenW, screenH) = screenSize()
                 Thread {
                     val ok = try {
+                        val manager = WallpaperManager.getInstance(applicationContext)
+                        // Many launchers ask for a wallpaper twice the screen's
+                        // width so it can slide between home pages; Android then
+                        // enlarges a portrait image until it fills that, showing
+                        // only a strip of it. Ask for exactly the screen, and
+                        // name the centred part of the image that has the
+                        // screen's shape, so the whole picture fits as seen.
+                        try {
+                            manager.suggestDesiredDimensions(screenW, screenH)
+                        } catch (_: Throwable) {
+                            // Without the hint the crop still keeps the centre.
+                        }
+                        val crop = centreCrop(file, screenW, screenH)
                         FileInputStream(file).use { stream ->
-                            WallpaperManager.getInstance(applicationContext)
-                                .setStream(stream, null, true, which) != 0
+                            manager.setStream(stream, crop, true, which) != 0
                         }
                     } catch (_: Throwable) {
                         false
@@ -247,5 +262,41 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         pendingLocationPermissionResult = null
         super.onDestroy()
+    }
+
+    /** The full screen in pixels, the way the wallpaper is shown. */
+    private fun screenSize(): Pair<Int, Int> {
+        val (w, h) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = windowManager.maximumWindowMetrics.bounds
+            bounds.width() to bounds.height()
+        } else {
+            val metrics = android.util.DisplayMetrics()
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.getRealMetrics(metrics)
+            metrics.widthPixels to metrics.heightPixels
+        }
+        // Wallpapers are set for portrait.
+        return minOf(w, h) to maxOf(w, h)
+    }
+
+    /** The largest centred part of the image with the screen's shape. */
+    private fun centreCrop(file: File, screenW: Int, screenH: Int): Rect? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        val imageW = bounds.outWidth
+        val imageH = bounds.outHeight
+        if (imageW <= 0 || imageH <= 0 || screenW <= 0 || screenH <= 0) return null
+        val screenRatio = screenW.toDouble() / screenH
+        return if (imageW.toDouble() / imageH > screenRatio) {
+            // Wider than the screen: trim the sides.
+            val w = (imageH * screenRatio).toInt().coerceIn(1, imageW)
+            val left = (imageW - w) / 2
+            Rect(left, 0, left + w, imageH)
+        } else {
+            // Taller than the screen: trim top and bottom.
+            val h = (imageW / screenRatio).toInt().coerceIn(1, imageH)
+            val top = (imageH - h) / 2
+            Rect(0, top, imageW, top + h)
+        }
     }
 }
