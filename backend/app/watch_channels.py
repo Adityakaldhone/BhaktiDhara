@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -37,6 +38,20 @@ CHANNEL_ID_RE = re.compile(r"\b(UC[A-Za-z0-9_-]{22})\b")
 HANDLE_RE = re.compile(r"(?:youtube\.com/|^|\s)@([A-Za-z0-9._-]{3,100})")
 LEGACY_PATH_RE = re.compile(r"youtube\.com/((?:c|user)/[A-Za-z0-9._-]{1,100})")
 FEED_URL = "https://www.youtube.com/feeds/videos.xml"
+
+# A channel's public feed lists only its newest 15 uploads. YouTube keeps two
+# more playlists per channel, its short videos (UUSH…) and its long ones
+# (UULF…), each with a feed of its own newest 15: read together, up to 30.
+SHORTS_PLAYLIST, LONG_PLAYLIST = "UUSH", "UULF"
+
+# With a YouTube Data API key (backend/.env) the whole upload history is read
+# too, up to this many of each kind. Without one, the feeds above are all.
+API_URL = "https://www.googleapis.com/youtube/v3/playlistItems"
+HISTORY_PER_KIND = 100
+
+
+def youtube_api_key() -> str:
+    return os.getenv("YOUTUBE_API_KEY", "").strip()
 MAX_FEED_BYTES = 2 * 1024 * 1024
 MAX_PAGE_BYTES = 3 * 1024 * 1024
 RECHECK_AFTER = timedelta(days=25)  # YouTube's rule: refresh stored data within 30 days
@@ -62,12 +77,15 @@ DEITY_WORDS: List[tuple] = [
     ("Lord Shani", ["shani dev", "shani", "शनि", "शनी"]),
     ("Lord Shiva", ["shiv", "shiva", "shivaya", "shivay", "shiv ji", "mahadev", "bholenath", "shankar", "mahakal", "shambhu", "शिव",
                     "महादेव", "भोले", "शंकर", "शंभू", "शम्भू", "महाकाल", "नमः शिवाय"]),
-    ("Lord Krishna", ["krishna", "kanha", "govind", "gopal", "murli", "कृष्ण", "कान्हा", "गोविंद", "गोपाल",
+    ("Lord Krishna", ["krishna", "kanha", "kanhaji", "govind", "gopal", "murli", "shyam", "govardhan",
+                      "goverdhan", "vrindavan", "barsana", "कृष्ण", "कान्हा", "गोविंद", "गोपाल",
                       "मुरली", "श्याम"]),
-    ("Radha", ["radha", "radhe", "राधा", "राधे"]),
-    ("Lord Rama", ["shri ram", "sri ram", "jai shree ram", "ramayan", "sitaram", "राम", "रघुपति", "सीताराम",
-                   "रामायण"]),
-    ("Goddess Lakshmi", ["lakshmi", "laxmi", "mahalaxmi", "लक्ष्मी", "महालक्ष्मी"]),
+    ("Radha", ["radha", "radhe", "radhakrishna", "radhekrishna", "radhey", "राधा", "राधे"]),
+    ("Lord Rama", ["shri ram", "sri ram", "jai shree ram", "jai shri ram", "ram ji", "ramji", "ram", "ramayan",
+                   "sitaram", "siyaram", "raghupati", "ayodhya", "ram lalla", "ramlala", "राम", "रघुपति", "सीताराम",
+                   "सियाराम", "रामायण", "अयोध्या"]),
+    ("Goddess Lakshmi", ["lakshmi", "laxmi", "mahalaxmi", "mahalakshmi", "ambabai", "kolhapur", "लक्ष्मी",
+                         "महालक्ष्मी", "अंबाबाई", "करवीर"]),
     ("Goddess Tuljabhavani", ["tulja bhavani", "tuljabhavani", "तुळजा भवानी", "तुळजाभवानी", "भवानी"]),
     ("Goddess Durga", ["durga", "ambe", "devi", "maiya", "mata rani", "मैया", "माता रानी", "देवी", "navratri", "sherawali", "दुर्गा", "अंबे", "नवरात्र", "शेरावाली"]),
     ("Lord Vishnu", ["vishnu", "narayan", "विष्णु", "विष्णू", "नारायण"]),
@@ -80,7 +98,17 @@ DEVOTIONAL_WORDS = [
     "जप", "सत्संग", "प्रवचन", "स्तुति", "स्तुती", "नाम", "धून", "श्लोक", "जय",
     # Short English words that need a whole-word match ("god", not "Godzilla").
     "god", "gods", "goddess", "heaven", "temple", "holi", "devi", "muni", "yama", "diwali",
-    "deepavali", "navratri", "dussehra", "dasara",
+    "deepavali", "navratri", "dussehra", "dasara", "devotional", "chhath", "chhat", "kedarnath", "badrinath",
+    "vaishno", "amarnath", "somnath", "jyotirling", "sawan", "savan", "kanwar", "kawad", "sita", "veda", "vedas", "bhaktigeet", "bhaktigeete", "bhaktigeete",
+    "bhakti geet", "kuldevi", "kuldevta", "kulswami", "kuldaivat", "mauli", "jogwa", "gondhal", "palkhi", "wari",
+    # Marathi and folk deities that have no picture of their own in the app.
+    "kalubai", "ekvira", "ekavira", "jogeshwari", "yamai", "renuka", "saptashrungi", "mhasoba", "biroba",
+    "jyotiba", "jotiba", "sidhnath", "siddhnath", "bhojling", "bhairav", "bhairavnath", "dnyaneshwar",
+    "tukaram", "namdev", "eknath", "sant",
+    "भक्तीगीत", "भक्तिगीत", "भक्ती गीत", "कुलदेवी", "कुलदैवत", "कुलस्वामी", "कुलस्वामिनी", "माऊली", "माउली", "जोगवा",
+    "गोंधळ", "पालखी", "वारी", "काळूबाई", "काळुबाई", "एकवीरा", "एकविरा", "जोगेश्वरी", "यमाई", "रेणुका", "सप्तशृंगी",
+    "म्हसोबा", "बिरोबा", "ज्योतिबा", "जोतिबा", "सिद्धनाथ", "सिध्दनाथ", "भोजलिंग", "भोजलींग", "भैरव", "भैरवनाथ",
+    "ज्ञानेश्वर", "तुकाराम", "नामदेव", "एकनाथ", "संत",
 ]
 
 # Epics, puranas and their people: story channels rarely name a deity in the
@@ -88,16 +116,18 @@ DEVOTIONAL_WORDS = [
 # "mahabharata" and "#mahabharatha".
 STORY_STEMS = [
     "mahabharat", "ramayan", "ramcharit", "puran", "bhagwat", "bhagavat", "gita", "geeta", "upanishad",
-    "veda", "vedic", "sanatan", "hindu", "mytholog", "dharma", "devta", "devata", "rishi",
+    "vedic", "sanatan", "hindu", "mytholog", "dharma", "devta", "devata", "rishi",
     "avatar", "asura", "rakshas", "yaksh", "apsara", "swarg", "naraka", "kailash", "vaikunth",
     "pandav", "kaurav", "bhishma", "karna", "arjun", "draupadi", "kunti", "yudhishthir", "bheem",
     "duryodhan", "drona", "shakuni", "abhimanyu", "eklavya", "shantanu", "ganga", "kurukshetra",
-    "ravan", "sita", "lakshman", "hanumant", "vibhishan", "kumbhkaran", "meghnad",
+    "ravan", "lakshman", "hanumant", "vibhishan", "kumbhkaran", "meghnad",
     "narasimha", "narsimha", "narsingh", "prahlad", "holika", "hiranyakashyap", "dhruv", "vaman",
     "parshuram", "parashuram", "samudra manthan", "yamraj", "chitragupt",
     "indra", "brahma", "narad", "markandey", "savitri", "nachiket", "kaliyug", "satyug", "dwapar",
     "treta", "karma", "moksha", "vanvas", "vanvaas", "swayamvar", "yagya", "yajna", "tapasya",
     "mandir", "janmashtami", "shivratri",
+    # Marathi adds endings to names ("Ambabaichi", "Jyotibachya").
+    "ambabai", "kalubai", "ekvira", "jyotiba", "jotiba", "sidhnath", "khandob", "vitthal", "pandurang",
     "bhai dooj", "bhaubeej", "raksha bandhan", "ekadashi", "purnima", "chaturthi", "makar sankranti",
     "वनवास", "स्वयंवर", "यज्ञ", "तपस्या", "मंदिर", "दिवाली", "होली", "नवरात्रि", "दशहरा",
     "जन्माष्टमी", "शिवरात्रि", "भाई दूज", "एकादशी", "पूर्णिमा", "चतुर्थी",
@@ -155,13 +185,30 @@ def guess_topic(title: str) -> str:
     return ""
 
 
+# Hashtags run words together ("#meremahadev", "#chhathpuja"): inside one, a
+# name is looked for anywhere. Only names this long, so "ram" doesn't turn up
+# in "#instagram".
+_HASHTAG_MIN = 5
+
+
+def _in_hashtags(text: str) -> bool:
+    tags = re.findall(r"#(\w+)", text)
+    if not tags:
+        return False
+    names = [w for _, ws in DEITY_WORDS for w in ws] + DEVOTIONAL_WORDS + STORY_STEMS
+    names = [w.replace(" ", "") for w in names if w.isascii() and len(w.replace(" ", "")) >= _HASHTAG_MIN]
+    return any(n in tag for tag in tags for n in names)
+
+
 def is_devotional(title: str) -> bool:
     text = (title or "").lower()
     if guess_deity(text):
         return True
     if any(_has_word(text, w) for w in DEVOTIONAL_WORDS):
         return True
-    return any(_has_stem(text, w) for w in STORY_STEMS)
+    if any(_has_stem(text, w) for w in STORY_STEMS):
+        return True
+    return _in_hashtags(text)
 
 
 # ── Talking to YouTube (public pages only) ───────────────────────────────────
@@ -250,10 +297,8 @@ async def resolve_channel(text: str) -> Dict[str, str]:
     return {"channel_id": channel_id, "title": title[:120], "avatar_url": avatar[:500], "handle": handle[:100]}
 
 
-async def fetch_feed(channel_id: str) -> tuple:
-    """(entries, channel name) from the channel's public feed, newest first."""
-    async with httpx.AsyncClient(timeout=15) as client:
-        res = await _get(client, FEED_URL, MAX_FEED_BYTES, params={"channel_id": channel_id})
+async def _read_feed(client: httpx.AsyncClient, params: Dict[str, str]) -> tuple:
+    res = await _get(client, FEED_URL, MAX_FEED_BYTES, params=params)
     if res.status_code == 404:
         raise ValueError("YouTube has no channel with that id")
     if res.status_code != 200:
@@ -276,6 +321,69 @@ async def fetch_feed(channel_id: str) -> tuple:
     return entries, (name or "").strip()
 
 
+async def _api_history(client: httpx.AsyncClient, tail: str, key: str) -> List[Dict[str, Any]]:
+    """The channel's older uploads from the YouTube Data API: one quota unit
+    per 50 videos. The key goes in a header, so it never shows in logs."""
+    out: List[Dict[str, Any]] = []
+    for prefix, short in ((SHORTS_PLAYLIST, True), (LONG_PLAYLIST, False)):
+        token, got = "", 0
+        while got < HISTORY_PER_KIND:
+            params = {"part": "snippet,contentDetails", "maxResults": "50", "playlistId": prefix + tail}
+            if token:
+                params["pageToken"] = token
+            res = await client.get(API_URL, params=params, headers={"X-Goog-Api-Key": key})
+            if res.status_code == 404:
+                break  # the channel has none of this kind
+            if res.status_code != 200:
+                logger.warning("YouTube API answered %s for %s", res.status_code, prefix + tail)
+                break
+            data = res.json()
+            for item in data.get("items", []):
+                details, snippet = item.get("contentDetails") or {}, item.get("snippet") or {}
+                vid, title = details.get("videoId", ""), (snippet.get("title") or "").strip()
+                if not watch.YOUTUBE_ID_RE.match(vid or "") or title in ("Private video", "Deleted video"):
+                    continue
+                out.append({"video_id": vid, "title": title[:200], "short": short,
+                            "published": (details.get("videoPublishedAt") or snippet.get("publishedAt") or "")[:40]})
+                got += 1
+            token = data.get("nextPageToken") or ""
+            if not token:
+                break
+    return out
+
+
+async def fetch_feed(channel_id: str, deep: bool = False) -> tuple:
+    """(entries, channel name), newest first: the channel's feed plus its
+    short-video and long-video feeds, and with [deep] and an API key its
+    older uploads too. The two playlists also say which videos are short."""
+    async with httpx.AsyncClient(timeout=15) as client:
+        entries, name = await _read_feed(client, {"channel_id": channel_id})
+        found = {e["video_id"]: e for e in entries}
+        tail = channel_id[2:]
+        extra: List[Dict[str, Any]] = []
+        for prefix, short in ((SHORTS_PLAYLIST, True), (LONG_PLAYLIST, False)):
+            try:
+                more, _ = await _read_feed(client, {"playlist_id": prefix + tail})
+            except (httpx.HTTPError, ValueError, ET.ParseError):
+                continue  # a channel with no shorts has no shorts playlist
+            for e in more:
+                e["short"] = short
+            extra += more
+        key = youtube_api_key()
+        if deep and key:
+            try:
+                extra += await _api_history(client, tail, key)
+            except (httpx.HTTPError, ValueError) as e:
+                logger.warning("YouTube API history for %s not read: %s", channel_id, e)
+        for e in extra:
+            if e["video_id"] in found:
+                found[e["video_id"]]["short"] = e["short"]
+            else:
+                found[e["video_id"]] = e
+    ordered = sorted(found.values(), key=lambda e: e["published"], reverse=True)
+    return ordered, name
+
+
 # ── Sync ─────────────────────────────────────────────────────────────────────
 
 def _channel_json(row, counts: Dict[str, Dict[str, int]]) -> Dict[str, Any]:
@@ -292,11 +400,12 @@ def _channel_json(row, counts: Dict[str, Dict[str, int]]) -> Dict[str, Any]:
     }
 
 
-async def sync_channel(channel: Dict[str, Any]) -> Dict[str, int]:
-    """Adds the channel's new uploads. Returns how many went where."""
+async def sync_channel(channel: Dict[str, Any], deep: bool = False) -> Dict[str, int]:
+    """Adds the channel's new uploads. Returns how many went where. [deep]
+    also reads older uploads when a YouTube API key is set."""
     result = {"live": 0, "pending": 0, "skipped": 0, "blocked": 0}
     try:
-        entries, feed_name = await fetch_feed(channel["channel_id"])
+        entries, feed_name = await fetch_feed(channel["channel_id"], deep=deep)
     except (httpx.HTTPError, ValueError, ET.ParseError) as e:
         async with aiosqlite.connect(DB_PATH) as db:
             await db.execute("UPDATE watch_channels SET last_error = ?, last_synced_at = ? WHERE id = ?",
@@ -437,6 +546,25 @@ async def recheck_blocked(limit: int = RECHECK_BATCH) -> int:
 
 
 _sync_lock = asyncio.Lock()
+_history_tasks: set = set()
+
+
+def read_history_later(channel: Dict[str, Any]) -> bool:
+    """Older uploads take a while (each is checked with YouTube), so they are
+    read after the admin's request has answered. Needs the API key."""
+    if not youtube_api_key():
+        return False
+
+    async def run():
+        try:
+            await sync_channel(channel, deep=True)
+        except Exception as e:  # noqa: BLE001 - background work must not crash the server
+            logger.warning("Older uploads of %s not read: %s", channel.get("channel_id"), e)
+
+    task = asyncio.create_task(run())
+    _history_tasks.add(task)
+    task.add_done_callback(_history_tasks.discard)
+    return True
 
 
 async def run_watch_sync() -> Dict[str, Any]:
@@ -451,7 +579,7 @@ async def run_watch_sync() -> Dict[str, Any]:
         totals = {"channels": len(channels), "live": 0, "pending": 0, "errors": 0}
         for ch in channels:
             try:
-                r = await sync_channel(ch)
+                r = await sync_channel(ch, deep=True)
                 totals["live"] += r["live"]
                 totals["pending"] += r["pending"]
             except ValueError as e:
@@ -537,7 +665,9 @@ def build_admin_router(require_admin) -> APIRouter:
             added = await sync_channel(dict(row))
         except ValueError as e:
             added = {"error": str(e)}
-        return {"status": "ok", "channel": _channel_json(await _channel_row(new_id), await _counts()), "added": added}
+        history = "error" not in added and read_history_later(dict(row))
+        return {"status": "ok", "channel": _channel_json(await _channel_row(new_id), await _counts()), "added": added,
+                "readingHistory": history}
 
     @router.patch("/channels/{channel_db_id}")
     async def admin_update_channel(channel_db_id: int, payload: ChannelUpdate):
@@ -572,7 +702,7 @@ def build_admin_router(require_admin) -> APIRouter:
             added = await sync_channel(dict(row))
         except ValueError as e:
             raise HTTPException(status_code=502, detail=str(e))
-        return {"status": "ok", "added": added}
+        return {"status": "ok", "added": added, "readingHistory": read_history_later(dict(row))}
 
     @router.post("/channels/{channel_db_id}/approve-all")
     async def admin_approve_all(channel_db_id: int):

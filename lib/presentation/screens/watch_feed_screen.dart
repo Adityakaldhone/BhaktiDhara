@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -335,56 +336,72 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen> with WidgetsB
       // A long-video feed with no shorts in it: nothing to swipe.
       return const Center(child: CircularProgressIndicator(color: WatchColors.saffron));
     }
-    return PageView.builder(
-      key: const Key('watch-feed'),
-      controller: _pages,
-      scrollDirection: Axis.vertical,
-      // One extra page at the end: a spinner while more load, then the end.
-      itemCount: shorts.length + 1,
-      onPageChanged: (i) => _onShortPage(i, shorts),
-      itemBuilder: (context, i) {
-        if (i >= shorts.length) {
-          if (more) {
-            WidgetsBinding.instance.addPostFrameCallback((_) => _loadMore());
-            return const Center(child: CircularProgressIndicator(color: WatchColors.saffron));
-          }
-          return _EndCard(lang: lang, onRestart: () => _pages?.jumpToPage(0));
+    // The next short becomes the current one only once the swipe has settled:
+    // switching players and saving the history mid-swipe made it hitch.
+    return NotificationListener<ScrollEndNotification>(
+      onNotification: (n) {
+        final page = _pages?.hasClients == true ? _pages!.page : null;
+        if (n.depth == 0 && page != null) {
+          final i = page.round();
+          if (i != _currentShort) _onShortPage(i, shorts);
         }
-        final video = shorts[i];
-        final live = _appVisible && i == _currentShort;
-        return LayoutBuilder(
-          key: ValueKey('watch-video-${video.id}'),
-          builder: (context, box) {
-            // As big as fits with the channel row under it.
-            var h = box.maxHeight - _ChannelRow.height - 8;
-            var w = h * 9 / 16;
-            if (w > box.maxWidth) {
-              w = box.maxWidth;
-              h = w * 16 / 9;
-            }
-            return Column(
-              children: [
-                _Frame(
-                  video: video,
-                  width: w,
-                  height: h,
-                  child: live
-                      ? _InlinePlayer(
-                          key: ValueKey('player-${video.id}'),
-                          video: video,
-                          startAt: _startFor(video),
-                          onUnplayable: () => _skipShort(i),
-                          onProgress: (pos, dur) => _progress(video, pos, dur),
-                        )
-                      : _Poster(video: video),
-                ),
-                const SizedBox(height: 8),
-                _ChannelRow(video: video, lang: lang),
-              ],
-            );
-          },
-        );
+        return false;
       },
+      child: PageView.builder(
+        key: const Key('watch-feed'),
+        controller: _pages,
+        scrollDirection: Axis.vertical,
+        physics: const _ShortsPagePhysics(),
+        // The shorts above and below stay built, with their players loaded and
+        // paused, so a swipe starts the next one at once instead of on black.
+        allowImplicitScrolling: true,
+        // One extra page at the end: a spinner while more load, then the end.
+        itemCount: shorts.length + 1,
+        itemBuilder: (context, i) {
+          if (i >= shorts.length) {
+            if (more) {
+              WidgetsBinding.instance.addPostFrameCallback((_) => _loadMore());
+              return const Center(child: CircularProgressIndicator(color: WatchColors.saffron));
+            }
+            return _EndCard(lang: lang, onRestart: () => _pages?.jumpToPage(0));
+          }
+          final video = shorts[i];
+          final near = _appVisible && (i - _currentShort).abs() <= 1;
+          return LayoutBuilder(
+            key: ValueKey('watch-video-${video.id}'),
+            builder: (context, box) {
+              // As big as fits with the channel row under it.
+              var h = box.maxHeight - _ChannelRow.height - 8;
+              var w = h * 9 / 16;
+              if (w > box.maxWidth) {
+                w = box.maxWidth;
+                h = w * 16 / 9;
+              }
+              return Column(
+                children: [
+                  _Frame(
+                    video: video,
+                    width: w,
+                    height: h,
+                    child: near
+                        ? _InlinePlayer(
+                            key: ValueKey('player-${video.id}'),
+                            video: video,
+                            active: i == _currentShort,
+                            startAt: _startFor(video),
+                            onUnplayable: () => _skipShort(i),
+                            onProgress: (pos, dur) => _progress(video, pos, dur),
+                          )
+                        : _Poster(video: video),
+                  ),
+                  const SizedBox(height: 8),
+                  _ChannelRow(video: video, lang: lang),
+                ],
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -471,6 +488,20 @@ class _WatchFeedScreenState extends ConsumerState<WatchFeedScreen> with WidgetsB
       ],
     );
   }
+}
+
+/// A firm, quick snap like Shorts and Reels: settles in about 0.18 s instead
+/// of Flutter's slower default page spring.
+class _ShortsPagePhysics extends PageScrollPhysics {
+  const _ShortsPagePhysics({super.parent});
+
+  @override
+  _ShortsPagePhysics applyTo(ScrollPhysics? ancestor) => _ShortsPagePhysics(parent: buildParent(ancestor));
+
+  static const double _stiffness = 520;
+
+  @override
+  SpringDescription get spring => SpringDescription(mass: 1, stiffness: _stiffness, damping: 2 * math.sqrt(_stiffness));
 }
 
 class _TopBar extends StatelessWidget {
@@ -725,9 +756,10 @@ class _NightMessage extends StatelessWidget {
 }
 
 class _Poster extends StatelessWidget {
-  const _Poster({required this.video});
+  const _Poster({required this.video, this.showPlay = true});
 
   final WatchVideo video;
+  final bool showPlay;
 
   @override
   Widget build(BuildContext context) {
@@ -735,14 +767,15 @@ class _Poster extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         WatchPoster(video: video, decodeWidth: screenDecodeWidth(context)),
-        Center(
-          child: Container(
-            width: 64,
-            height: 64,
-            decoration: const BoxDecoration(color: Color(0x8C120B07), shape: BoxShape.circle),
-            child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 40),
+        if (showPlay)
+          Center(
+            child: Container(
+              width: 64,
+              height: 64,
+              decoration: const BoxDecoration(color: Color(0x8C120B07), shape: BoxShape.circle),
+              child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 40),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -779,7 +812,7 @@ class _EndCard extends StatelessWidget {
 /// through the `WatchPlayer` channel: `error:<code>` when YouTube won't play
 /// it here, and `time:<seconds>:<length>` every few seconds while it plays.
 @visibleForTesting
-String watchPlayerHtml(WatchVideo video, {int startAt = 0}) {
+String watchPlayerHtml(WatchVideo video, {int startAt = 0, bool active = true}) {
   const head = '''
 <!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -790,23 +823,34 @@ String watchPlayerHtml(WatchVideo video, {int startAt = 0}) {
   if (!video.isYoutube) {
     final src = const HtmlEscape(HtmlEscapeMode.attribute).convert(video.videoUrl ?? '');
     final poster = const HtmlEscape(HtmlEscapeMode.attribute).convert(video.posterUrl ?? '');
-    return '''$head<video id="v" src="$src" poster="$poster" autoplay loop playsinline controls controlsList="nodownload"></video><script>
+    return '''$head<video id="v" src="$src" poster="$poster" ${active ? 'autoplay' : 'preload="auto"'} loop playsinline controls controlsList="nodownload"></video><script>
 function report(m){try{WatchPlayer.postMessage(m);}catch(e){}}
-var v=document.getElementById('v');
+var v=document.getElementById('v'),active=$active;
+v.addEventListener('playing',function(){if(active)report('playing');});
+window.wpActivate=function(){active=true;v.play();};
+window.wpDeactivate=function(){active=false;v.pause();v.currentTime=0;};
 v.addEventListener('loadedmetadata',function(){if($start>0&&$start<v.duration-5)v.currentTime=$start;});
 setInterval(function(){if(!v.paused&&v.duration>0)report('time:'+Math.floor(v.currentTime)+':'+Math.floor(v.duration));},5000);
 </script></body></html>''';
   }
   final id = video.youtubeId!;
+  // A player off screen loads silently and pauses as soon as it can play, so
+  // it is ready the moment it is swiped to (wpActivate). wpDeactivate pauses
+  // it and goes back to the start, as Shorts do.
   return '''$head<div id="player"></div><script>
 var tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
-var player,created=false;
+var player,created=false,ready=false,active=$active,start=$start;
 function report(m){try{WatchPlayer.postMessage(m);}catch(e){}}
+function go(){try{player.unMute();player.setVolume(100);player.playVideo();}catch(e){}}
+function prime(){try{player.mute();player.playVideo();}catch(e){}}
+window.wpActivate=function(){active=true;if(ready)go();};
+window.wpDeactivate=function(){active=false;if(ready){try{player.pauseVideo();player.seekTo(0,true);}catch(e){}}};
 function onYouTubeIframeAPIReady(){if(created)return;created=true;
 player=new YT.Player('player',{height:'100%',width:'100%',videoId:'$id',host:'https://www.youtube.com',
-playerVars:{autoplay:1,mute:0,playsinline:1,rel:0,controls:1,fs:0,iv_load_policy:3,enablejsapi:1,loop:1,playlist:'$id',start:$start,origin:'$_kEmbedOrigin'},
-events:{onReady:function(){try{player.unMute();player.setVolume(100);player.playVideo();}catch(e){}
-setInterval(function(){try{if(player.getPlayerState()===1){report('time:'+Math.floor(player.getCurrentTime())+':'+Math.floor(player.getDuration()));}}catch(e){}},5000);},
+playerVars:{autoplay:0,playsinline:1,rel:0,controls:1,fs:0,iv_load_policy:3,enablejsapi:1,loop:1,playlist:'$id',start:start,origin:'$_kEmbedOrigin'},
+events:{onReady:function(){ready=true;if(active){go();}else{prime();}
+setInterval(function(){try{if(active&&player.getPlayerState()===1){report('time:'+Math.floor(player.getCurrentTime())+':'+Math.floor(player.getDuration()));}}catch(e){}},5000);},
+onStateChange:function(e){if(e.data!==1)return;if(active){report('playing');}else{try{player.pauseVideo();player.seekTo(start,true);}catch(x){}}},
 onError:function(e){report('error:'+e.data);}}});}
 window.onYouTubeIframeAPIReady=onYouTubeIframeAPIReady;if(window.YT&&window.YT.Player){onYouTubeIframeAPIReady();}
 </script></body></html>''';
@@ -816,12 +860,17 @@ class _InlinePlayer extends StatefulWidget {
   const _InlinePlayer({
     super.key,
     required this.video,
+    this.active = true,
     required this.startAt,
     required this.onUnplayable,
     required this.onProgress,
   });
 
   final WatchVideo video;
+
+  /// On screen and playing. A player that isn't loads the video, paused and
+  /// silent, so it can start the moment it comes on screen.
+  final bool active;
   final int startAt;
   final VoidCallback onUnplayable;
   final void Function(int position, int duration) onProgress;
@@ -832,6 +881,13 @@ class _InlinePlayer extends StatefulWidget {
 
 class _InlinePlayerState extends State<_InlinePlayer> {
   WebViewController? _controller;
+
+  /// The video has started playing on screen: until then its picture shows
+  /// instead of a black player. Nothing covers it once it plays.
+  bool _started = false;
+
+  /// YouTube refused it while it was waiting off screen.
+  bool _failed = false;
 
   @override
   void initState() {
@@ -853,15 +909,34 @@ class _InlinePlayerState extends State<_InlinePlayer> {
         ..setBackgroundColor(Colors.black)
         ..addJavaScriptChannel('WatchPlayer', onMessageReceived: _onMessage)
         ..setNavigationDelegate(NavigationDelegate(onNavigationRequest: _onNavigation))
-        ..loadHtmlString(watchPlayerHtml(widget.video, startAt: widget.startAt), baseUrl: '$_kEmbedOrigin/');
+        ..loadHtmlString(
+          watchPlayerHtml(widget.video, startAt: widget.startAt, active: widget.active),
+          baseUrl: '$_kEmbedOrigin/',
+        );
       _controller = controller;
     } catch (_) {
       // No WebView (tests, broken system WebView): the poster stays.
     }
   }
 
+  @override
+  void didUpdateWidget(_InlinePlayer old) {
+    super.didUpdateWidget(old);
+    if (old.active == widget.active) return;
+    if (widget.active && _failed) {
+      widget.onUnplayable();
+      return;
+    }
+    if (!widget.active && _started) setState(() => _started = false);
+    _controller?.runJavaScript(widget.active ? 'wpActivate()' : 'wpDeactivate()').catchError((_) {});
+  }
+
   void _onMessage(JavaScriptMessage message) {
     final text = message.message;
+    if (text == 'playing') {
+      if (mounted && !_started && widget.active) setState(() => _started = true);
+      return;
+    }
     if (text.startsWith('time:')) {
       final parts = text.split(':');
       final pos = parts.length == 3 ? int.tryParse(parts[1]) : null;
@@ -871,7 +946,8 @@ class _InlinePlayerState extends State<_InlinePlayer> {
     }
     if (!text.startsWith('error:')) return;
     BackendService.trackEvent('watch_unplayable', item: '${widget.video.id}');
-    widget.onUnplayable();
+    _failed = true;
+    if (widget.active) widget.onUnplayable();
   }
 
   NavigationDecision _onNavigation(NavigationRequest request) {
@@ -893,7 +969,14 @@ class _InlinePlayerState extends State<_InlinePlayer> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
-    if (controller == null) return const ColoredBox(color: Colors.black);
-    return WebViewWidget(controller: controller);
+    if (controller == null) return _Poster(video: widget.video);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        WebViewWidget(controller: controller),
+        // Taken away the moment it plays, so YouTube's player is never covered.
+        if (!_started) IgnorePointer(child: _Poster(video: widget.video, showPlay: false)),
+      ],
+    );
   }
 }

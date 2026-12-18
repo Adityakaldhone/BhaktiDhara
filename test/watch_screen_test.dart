@@ -346,8 +346,21 @@ void main() {
     expect(html, contains('WatchPlayer.postMessage'));
     expect(html, contains('onError'));
     expect(html, contains("videoId:'A0000000001'"));
-    expect(html, contains('start:42'));
+    expect(html, contains('start=42'));
     expect(html, contains("'time:'"));
+    // On screen it plays straight away.
+    expect(html, contains('active=true'));
+  });
+
+  test('a player waiting off screen loads paused and silent, ready to start', () {
+    final html = watchPlayerHtml(_v(1), active: false);
+    expect(html, contains('active=false'));
+    expect(html, contains('autoplay:0'));
+    expect(html, contains('player.mute()'));
+    expect(html, contains('window.wpActivate'));
+    expect(html, contains('window.wpDeactivate'));
+    // It tells the app when it really plays, so the picture can go.
+    expect(html, contains("report('playing')"));
   });
 
   test('video JSON carries the kind and upload time', () {

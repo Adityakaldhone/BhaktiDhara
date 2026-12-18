@@ -1773,6 +1773,7 @@ async def admin_system_endpoint():
         "uptime_seconds": int((datetime.now(timezone.utc) - STARTED_AT).total_seconds()),
         "gemini_model": os.getenv("GEMINI_MODEL", ""),
         "gemini_key_configured": bool(os.getenv("GEMINI_API_KEY")),
+        "youtube_key_configured": bool(os.getenv("YOUTUBE_API_KEY", "").strip()),
         "default_admin_secret": (not ADMIN_SECRET) or (ADMIN_SECRET == _INSECURE_DEFAULT_ADMIN_SECRET),
         "next_precache_run": job.next_run_time.isoformat() if job and job.next_run_time else None,
         "precache_items": len(build_precache_items(ist_today_str())),

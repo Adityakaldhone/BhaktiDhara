@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Rect
 import android.media.AudioAttributes
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.VibrationAttributes
@@ -18,6 +19,9 @@ import android.os.VibratorManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterSurfaceView
+import android.view.Surface
+import android.view.SurfaceHolder
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -100,6 +104,69 @@ class MainActivity : FlutterActivity() {
         } catch (_: Throwable) {
         }
         return super.getDartEntrypointArgs()?.plus(args) ?: args
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        useHighestRefreshRate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        useHighestRefreshRate()
+    }
+
+    /**
+     * Newer Android lets each surface vote for a frame rate, and one that
+     * doesn't vote gets the phone's "normal" rate (60 on many 120 Hz phones).
+     * Flutter draws everything into this one surface, so it votes for the
+     * screen's fastest rate. It is only a vote: when nothing moves, no frames
+     * are drawn and the screen still slows down to save battery.
+     */
+    override fun onFlutterSurfaceViewCreated(flutterSurfaceView: FlutterSurfaceView) {
+        super.onFlutterSurfaceViewCreated(flutterSurfaceView)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        flutterSurfaceView.holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) = voteFastest(holder)
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = voteFastest(holder)
+            override fun surfaceDestroyed(holder: SurfaceHolder) {}
+        })
+        if (flutterSurfaceView.holder.surface?.isValid == true) voteFastest(flutterSurfaceView.holder)
+    }
+
+    private fun voteFastest(holder: SurfaceHolder) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        try {
+            val rate = display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: return
+            holder.surface.setFrameRate(rate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+        } catch (_: Exception) {
+            // An old or unusual display: Android picks the rate.
+        }
+    }
+
+    /**
+     * Many phones keep an app at 60 Hz unless it asks for more, which made
+     * swiping feel less smooth than YouTube or Instagram on a 120 Hz screen.
+     * Asks for the fastest mode at the screen's current resolution; Android
+     * still lowers it for battery saver or when the screen is still.
+     */
+    @Suppress("DEPRECATION")
+    private fun useHighestRefreshRate() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return  // display modes arrived in Android 6
+        try {
+            val display = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else windowManager.defaultDisplay)
+                ?: return
+            val current = display.mode
+            val best = display.supportedModes
+                .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+                .maxByOrNull { it.refreshRate } ?: return
+            if (best.modeId == window.attributes.preferredDisplayModeId) return
+            val attrs = window.attributes
+            attrs.preferredDisplayModeId = best.modeId
+            window.attributes = attrs
+        } catch (_: Exception) {
+            // Some displays refuse: stay at the default rate.
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

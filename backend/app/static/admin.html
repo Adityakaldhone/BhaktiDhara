@@ -6114,7 +6114,8 @@
           const a = r.added || {};
           toast(a.error ? `➕ ${esc(r.channel.title)} added, but its videos could not be read yet: ${esc(a.error)}`
             : `➕ ${esc(r.channel.title)}: ${a.live || 0} live, ${a.pending || 0} to review, ${a.skipped || 0} skipped`
-              + (a.blocked ? `, 🚫 ${a.blocked} can't play outside YouTube (the owner turned off embedding)` : ''));
+              + (a.blocked ? `, 🚫 ${a.blocked} can't play outside YouTube (the owner turned off embedding)` : '')
+              + (r.readingHistory ? ' · older videos are being read in the background' : ' · newest 15 short + 15 long read (add YOUTUBE_API_KEY for older videos)'));
           e.target.reset(); loaders.watch();
         } finally { btn.disabled = false; btn.textContent = '➕ Add and fetch videos'; }
       });
@@ -6127,7 +6128,7 @@
         const t = e.target.closest('button'); if (!t) return;
         const d = t.dataset, patchCh = (id, body) => api('/api/v1/admin/watch/channels/' + id, { method: 'PATCH', body: JSON.stringify(body) });
         const patchV = (id, body) => api('/api/v1/admin/watch/videos/' + id, { method: 'PATCH', body: JSON.stringify(body) });
-        if (d.wvSync) { t.disabled = true; try { const r = await api(`/api/v1/admin/watch/channels/${d.wvSync}/sync`, { method: 'POST' }); toast(`⟳ ${r.added.live} new live, ${r.added.pending} to review`); } finally { loaders.watch(); } }
+        if (d.wvSync) { t.disabled = true; try { const r = await api(`/api/v1/admin/watch/channels/${d.wvSync}/sync`, { method: 'POST' }); toast(`⟳ ${r.added.live} new live, ${r.added.pending} to review` + (r.readingHistory ? ' · older videos are being read in the background, check again in a few minutes' : '')); } finally { loaders.watch(); } }
         else if (d.wvApproveAll) { const r = await api(`/api/v1/admin/watch/channels/${d.wvApproveAll}/approve-all`, { method: 'POST' }); toast(`✅ Approved ${r.approved}`); loaders.watch(); }
         else if (d.wvTrust) { await patchCh(d.wvTrust, { trusted: d.v !== 'true' }); loaders.watch(); }
         else if (d.wvActive) { await patchCh(d.wvActive, { active: d.v !== 'true' }); toast(d.v === 'true' ? '⏸ Its videos are hidden from the app' : '▶️ Its videos are back'); loaders.watch(); }
@@ -6275,6 +6276,7 @@
         const upText = up > 86400 ? Math.floor(up / 86400) + 'd ' + Math.floor(up % 86400 / 3600) + 'h' : Math.floor(up / 3600) + 'h ' + Math.floor(up % 3600 / 60) + 'm';
         const warnings = [];
         if (sv.default_admin_secret) warnings.push('⚠️ ADMIN_SECRET is set to the default value — update <span class="mono">.env</span> before deploying.');
+        if (!sv.youtube_key_configured) warnings.push('ℹ️ YOUTUBE_API_KEY is not configured — Watch reads only each channel\'s newest 15 short and 15 long videos, not older uploads.');
         if (!sv.gemini_key_configured) warnings.push('⚠️ GEMINI_API_KEY is not configured — horoscope and panchang generation will be skipped.');
         $('#sys-banner').innerHTML = warnings.map(w => `<div class="banner">${w}</div>`).join('');
         const t = s.api.today, geminiToday = (t.horoscope_gemini || 0) + (t.panchang_gemini || 0) + (t.precache_gemini || 0);

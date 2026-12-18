@@ -33,7 +33,7 @@ def env(tmp_path, monkeypatch):
     feeds = {}
     blocked = set()
 
-    async def fake_feed(channel_id):
+    async def fake_feed(channel_id, deep=False):
         return feeds.get(channel_id, []), f"name-{channel_id[:4]}"
 
     async def fake_oembed(video_id):
@@ -330,3 +330,90 @@ def test_search_finds_a_channel_by_name_without_spaces_or_by_handle(env, monkeyp
     assert found("jivanrang_19") == ours
     assert found("rang aarti") == ours  # words still match across title and channel
     assert found("rangjivan") == set()
+
+
+def _xml(entries):
+    """A YouTube feed: (id, published, short)."""
+    body = "".join(
+        f"<entry><yt:videoId>{i}</yt:videoId><title>Ganpati aarti {i}</title><published>{p}</published>"
+        f"<link rel='alternate' href='https://www.youtube.com/{'shorts/' if s else 'watch?v='}{i}'/></entry>"
+        for i, p, s in entries)
+    return ("<feed xmlns='http://www.w3.org/2005/Atom' xmlns:yt='http://www.youtube.com/xml/schemas/2015'>"
+            f"<author><name>Ours</name></author>{body}</feed>")
+
+
+def test_fetch_feed_reads_short_and_long_feeds_and_the_api_history(monkeypatch):
+    import httpx
+    tail = OURS[2:]
+    v = {n: _vid(n) for n in range(1, 8)}
+    seen = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        q = dict(request.url.params)
+        if request.url.host == "www.youtube.com":
+            feeds = {
+                ("channel_id", OURS): [(v[1], "2026-12-10", False), (v[2], "2026-12-11", False)],
+                ("playlist_id", "UUSH" + tail): [(v[2], "2026-12-11", False), (v[3], "2026-12-09", False)],
+                ("playlist_id", "UULF" + tail): [(v[1], "2026-12-10", False), (v[4], "2026-12-08", False)],
+            }
+            key = next(((k, val) for k, val in q.items() if k in ("channel_id", "playlist_id")), None)
+            return httpx.Response(200, text=_xml(feeds[key])) if key in feeds else httpx.Response(404)
+        # The Data API: two pages of short videos, no long playlist.
+        if q["playlistId"] == "UULF" + tail:
+            return httpx.Response(404)
+        item = lambda i, p: {"contentDetails": {"videoId": i, "videoPublishedAt": p}, "snippet": {"title": f"old {i}"}}
+        if q.get("pageToken") == "2":
+            return httpx.Response(200, json={"items": [item(v[6], "2026-11-01"),
+                                                       {"contentDetails": {"videoId": v[7]}, "snippet": {"title": "Private video"}}]})
+        return httpx.Response(200, json={"items": [item(v[3], "2026-12-09"), item(v[5], "2026-11-20")], "nextPageToken": "2"})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(wc.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(answer), **kw))
+
+    entries, name = asyncio.run(wc.fetch_feed(OURS))
+    assert name == "Ours"
+    assert [(e["video_id"], e["short"]) for e in entries] == [
+        (v[2], True), (v[1], False), (v[3], True), (v[4], False)]
+    assert not any(r.url.host == "www.googleapis.com" for r in seen)  # no key: feeds only
+
+    monkeypatch.setenv("YOUTUBE_API_KEY", "test-key")
+    entries, _ = asyncio.run(wc.fetch_feed(OURS, deep=True))
+    assert [e["video_id"] for e in entries] == [v[2], v[1], v[3], v[4], v[5], v[6]]
+    assert {e["video_id"]: e["short"] for e in entries}[v[6]] is True
+    api = [r for r in seen if r.url.host == "www.googleapis.com"]
+    assert api and all(r.headers["X-Goog-Api-Key"] == "test-key" and "test-key" not in str(r.url) for r in api)
+
+
+def test_marathi_and_folk_deities_count_as_devotional():
+    for title in [
+        "Top 06 झाली नजर काळूबाई घेवा पदर | Zali Nazar Kalubai Gheva Padar",
+        "Top 06 Nesali Pitambar Jari | Ambabaichi Gaani",
+        "TOP 06 सावर अंबाबाई पैठणीचा घोळ | Superhit Ambabai Bhaktigeete",
+        "Ram ram liye ja !! Ram ji status video",
+        "तुझपे ही टिकती है हमरी नजरिया !! #radhakrishna",
+        "aai ekavira mauli | ekvira aai vedio",
+        "shiri kulswami sidhnath Bhojling Prasanna",
+        "ram aaye hai song vedio| aayodhya vedio",
+    ]:
+        assert wc.is_devotional(title), title
+    for title in ["Golmaal 3 | Netflix India", "clear data in jobforge app", "Ramesh ki kahani",
+                  "haldi kunku tayari | decoration ideas", "santa claus is coming"]:
+        assert not wc.is_devotional(title), title
+
+
+def test_sitar_and_vedang_are_not_devotional():
+    assert not wc.is_devotional("How he fell in love with sitar")
+    assert not wc.is_devotional("If you like Vedang Raina")
+    assert wc.is_devotional("Sita swayamvar")
+    assert wc.is_devotional("The four Vedas explained")
+
+
+def test_names_inside_hashtags_count_but_short_ones_do_not():
+    for title in ["Bhola Nache | Official Music Video | #meremahadev #hansrajraghuwanshi",
+                  "Chhat mahaparva #andrast #ytshorts #chhathpuja", "Happy Goverdhan #ytshorts",
+                  "Shyam pyare #ytshorts #love", "AR Rahman Song | #mahadevstatus #status"]:
+        assert wc.is_devotional(title), title
+    for title in ["#ytshorts #status #song #nature #love", "#heenaprajapati", "Follow me on #instagram",
+                  "MAA TUJHE SALAM #independenceday", "Tu kya jane | #lyrics #status #lovesong"]:
+        assert not wc.is_devotional(title), title
